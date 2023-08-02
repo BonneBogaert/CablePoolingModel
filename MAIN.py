@@ -134,14 +134,12 @@ def soc_rule(model, t):
                 model.soc[t-1]
                 + efficiency * model.charge_i[t] + efficiency * model.charge_c[t]
                 - efficiency * model.discharge_i[t] - efficiency * model.discharge_c[t]
-                - model.curtail_renewable[t]
             )
         else:
             return model.soc[t] == (
                 model.soc[t-1]
                 + efficiency * model.charge_i[t]
                 - efficiency * model.discharge_i[t]
-                - model.curtail_renewable[t]
             )
 model.soc_con = pyo.Constraint(timesteps, rule=soc_rule)
 
