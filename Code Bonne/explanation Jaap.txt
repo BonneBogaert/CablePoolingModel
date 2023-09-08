@@ -73,7 +73,6 @@ he has tried binary variables(booleans), not able to run (1.5h), now its 30s
 soc is random and starts at 50 MW (maybe better at 0, else crash under 50)
 calculate new state of charge
 
-
 --calculate transport costs
 
 per year and per week

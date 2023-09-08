@@ -1,12 +1,10 @@
 
 import pyomo.environ as pyo
 import pandas as pd
-from GUI import GUI
+import subprocess
+import threading
 
 class Computation:
-    def __init__(self):
-        self.gui = GUI(self)
-    
     @staticmethod
     def define_model(timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, min_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs):
         # Define the Pyomo model
@@ -79,10 +77,10 @@ class Computation:
 
             # Combined charge and discharge rates at both markets must be respected
             model.charge_discharge_con.add(
-                model.charge_i[t] + model.charge_c[t] <= charge_rate
+                model.charge_i[t] + model.charge_c[t] <= charge_rate/4
             )
             model.charge_discharge_con.add(
-                model.discharge_i[t] + model.discharge_c[t] <= discharge_rate
+                model.discharge_i[t] + model.discharge_c[t] <= discharge_rate/4
             )
 
             # Charge rate on Price C market cannot exceed Volume C (when Volume C is positive)
@@ -134,9 +132,9 @@ class Computation:
                 )
                 
         return model        
-        
+
     @staticmethod
-    def solve_model(model):
+    def solve_model(gui, model):
         # Solve model
         # solvers: Gurobi, CPLEX, GLPK, CBC, SCIP, BARON, PICO, IPOPT, BONMIN, Couenne
         # working solvers: Gurobi
@@ -150,75 +148,14 @@ class Computation:
         solver = pyo.SolverFactory('gurobi')
         solver.options['MIPGap'] = 0.01  # Adjust the MIP gap tolerance
         solver.options['Threads'] = 4 # Set the number of threads
-
+        
         results = solver.solve(model, tee=True)
-
-        print(results.solver.termination_condition)
-        print(results.solver.status)
-        print(results.solver.message)
+        
         print("solver time: ", results.solver.time)
         
         return results.solver
-    
-    @staticmethod
-    def export_model(model, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs, weekly_intervals_count):
-        # Export results to Excel file
-        # Export model
-
-        # Export results to Excel file
-        output_df = pd.DataFrame({
-            'Charge I': [model.charge_i[t].value for t in timesteps],
-            'Discharge I': [model.discharge_i[t].value for t in timesteps],
-            'Charge C': [model.charge_c[t].value if price_c[t] is not None else None for t in timesteps],
-            'Discharge C': [model.discharge_c[t].value if price_c[t] is not None else None for t in timesteps],
-            'Curtailment Renewable': [model.curtail_renewable[t].value for t in timesteps],
-            'State of Charge': [model.soc[t].value for t in timesteps],
-            'Income Price C': [
-                price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value
-                if price_c[t] is not None and volume_c[t] is not None
-                else None
-                for t in timesteps
-            ],
-            'Income Price I': [
-                price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                - price_i_charge[t] * efficiency * model.charge_i[t].value
-                for t in timesteps
-            ],
-            'Profit': [
-                price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                - price_i_charge[t] * efficiency * model.charge_i[t].value
-                - charge_cost * model.charge_i[t].value
-                - discharge_cost * model.discharge_i[t].value
-                + (price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value
-                - charge_cost * model.charge_c[t].value - discharge_cost * model.discharge_c[t].value) * (price_c[t] is not None and volume_c[t] is not None)
-                - curtailment_cost * model.curtail_renewable[t].value
-                if price_c[t] is not None and volume_c[t] is not None
-                else (
-                    price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                    - price_i_charge[t] * efficiency * model.charge_i[t].value
-                    - charge_cost * model.charge_i[t].value
-                    - discharge_cost * model.discharge_i[t].value
-                    - curtailment_cost * model.curtail_renewable[t].value
-                )
-                for t in timesteps
-            ],
-            'Revenue': [
-                price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                - price_i_charge[t] * efficiency * model.charge_i[t].value
-                + (price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value) * (price_c[t] is not None and volume_c[t] is not None)
-                if price_c[t] is not None and volume_c[t] is not None
-                else (
-                    price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                    - price_i_charge[t] * efficiency * model.charge_i[t].value
-                )
-                for t in timesteps
-            ]
-        })
-        output_df.to_excel('VentolinesWMW_output.xlsx', index=False)  
-        
-        #self.gui.print_endtime() 
-        
-    def start_computation(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, min_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs):
+                
+    def start_computation(self, gui, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, min_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs):
         modelDefined = self.define_model(
             timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
             efficiency, max_soc, min_soc, charge_cost, discharge_cost,
@@ -231,7 +168,5 @@ class Computation:
             weekly_intervals, weekly_intervals_count
         )
         
-        solver_results = self.solve_model(modelConstrained)
-        self.export_model(modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs, weekly_intervals_count)
-        
-        return [solver_results, modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs, weekly_intervals_count]
+        solver_results = self.solve_model(gui, modelConstrained)
+        gui.post_process_results([solver_results, modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs, weekly_intervals_count])
