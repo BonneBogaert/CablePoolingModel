@@ -120,8 +120,8 @@ class GUI:
         label = ctk.CTkLabel(master=input_frame, text="Input variables", font=("Roboto", self.font_size_big))
         label.grid(row=0, column=0, padx=20, pady=12, columnspan=3, sticky="w")
 
-        input_names = ["Efficiency (%)", "Max_soc (MWh)", "Min_soc (MWh)", "Charge_rate (MW)", "Discharge_rate (MW)", "Charge_cost (€)", "Discharge_cost (€)", "Curtailment_cost (€/MWh)", "KWcontract_costs (€/MWh)", "KWmax_costs (€/MWh)", "Vastrecht (€/year)"]
-        self.placeholder_values = ["0.922", "112", "0", "56", "56", "41.79", "41.79", "74.48", "54480", "3840", "0"]
+        input_names = ["Efficiency (%)", "Charge_rate (MW)", "Discharge_rate (MW)", "Charge_cost (€)", "Discharge_cost (€)", "Curtailment_cost (€/MWh)", "KWcontract_costs (€/MWh)", "KWmax_costs (€/MWh)", "Vastrecht (€/year)"]
+        self.placeholder_values = ["0.922", "56", "56", "41.79", "41.79", "74.48", "54480", "3840", "0"]
         
         self.input_entries = []
         
@@ -149,7 +149,7 @@ class GUI:
         self.Bess_slider = Bess_slider 
         
         Bess_slider.configure(width=input_frame.winfo_width()//1.7)
-        self.BESS_CValue = 2
+        self.BESS_CValue = 2.0
         self.Bess_slider.set(self.BESS_CValue)
         self.slider_event(self.BESS_CValue)
         
@@ -262,8 +262,8 @@ class GUI:
                     
             computation_thread = threading.Thread(target=lambda: self.computation.start_computation(self, 
                 self.timesteps, self.price_i_charge, self.price_i_discharge, self.price_c, self.volume_c, 
-                self.renewable_generation, final_entries[0], final_entries[3], final_entries[4], final_entries[1], final_entries[2], 
-                final_entries[5], final_entries[6], final_entries[7], self.weekly_intervals, self.weekly_intervals_count, final_entries[8], final_entries[9]
+                self.renewable_generation, final_entries[0], final_entries[1], final_entries[2], self.BESS_CValue, 
+                final_entries[3], final_entries[4], final_entries[5], self.weekly_intervals, self.weekly_intervals_count, final_entries[6], final_entries[7]
             ))
             
             # Start the thread
@@ -521,7 +521,7 @@ class GUI:
                 table_value.grid(row=2, column=0, padx=15, sticky="nsew")
                 self.table_value = table_value
                                                 
-                total_cost = total_kwmax_costs + KWcontract_cost + self.final_entries[10] #vastrecht
+                total_cost = total_kwmax_costs + KWcontract_cost + self.final_entries[len(self.final_entries)-1] #vastrecht
                 
                 table_bot_label = ctk.CTkLabel(master=self.graph_frame_table, text=(f"Total cost: €{total_cost: .2f}"), font=("Roboto", self.font_size_medium, "bold"))
                 table_bot_label.grid(row=3, column=0, padx=15, pady=(0, 15), sticky="sw") 
@@ -581,18 +581,18 @@ class GUI:
             'Profit': [
                 self.price_i_discharge[t] * self.final_entries[0] * self.modelling_results[1].discharge_i[t].value
                 - self.price_i_charge[t] * self.final_entries[0] * self.modelling_results[1].charge_i[t].value
-                - self.final_entries[5] * self.modelling_results[1].charge_i[t].value
-                - self.final_entries[6] * self.modelling_results[1].discharge_i[t].value
+                - self.final_entries[3] * self.modelling_results[1].charge_i[t].value
+                - self.final_entries[4] * self.modelling_results[1].discharge_i[t].value
                 + (self.price_c[t] * self.final_entries[0] * self.modelling_results[1].discharge_c[t].value - self.price_c[t] * self.final_entries[0] * self.modelling_results[1].charge_c[t].value
-                - self.final_entries[5] * self.modelling_results[1].charge_c[t].value - self.final_entries[6] * self.modelling_results[1].discharge_c[t].value) * (self.price_c[t] is not None and self.volume_c[t] is not None)
-                - self.final_entries[7] * self.modelling_results[1].curtail_renewable[t].value
+                - self.final_entries[3] * self.modelling_results[1].charge_c[t].value - self.final_entries[4] * self.modelling_results[1].discharge_c[t].value) * (self.price_c[t] is not None and self.volume_c[t] is not None)
+                - self.final_entries[4] * self.modelling_results[1].curtail_renewable[t].value
                 if self.price_c[t] is not None and self.volume_c[t] is not None
                 else (
                     self.price_i_discharge[t] * self.final_entries[0] * self.modelling_results[1].discharge_i[t].value
                     - self.price_i_charge[t] * self.final_entries[0] * self.modelling_results[1].charge_i[t].value
-                    - self.final_entries[5] * self.modelling_results[1].charge_i[t].value
-                    - self.final_entries[6] * self.modelling_results[1].discharge_i[t].value
-                    - self.final_entries[7] * self.modelling_results[1].curtail_renewable[t].value
+                    - self.final_entries[3] * self.modelling_results[1].charge_i[t].value
+                    - self.final_entries[4] * self.modelling_results[1].discharge_i[t].value
+                    - self.final_entries[5] * self.modelling_results[1].curtail_renewable[t].value
                 )
                 for t in self.timesteps
             ],

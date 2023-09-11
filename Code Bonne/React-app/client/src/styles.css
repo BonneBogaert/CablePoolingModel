@@ -1,0 +1,151 @@
+/* styles.css */
+
+:root {
+  --primary-light-green: #A8E6CF;
+  --primary-border-focus: 1px solid var(--primary-light-green);
+  --primary-box-shadow-focus: 0 0 5px rgba(168, 230, 207, 0.5);
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+body {
+  background-color: #fff; /* White background */
+  font-family: 'Roboto', sans-serif;
+  color: #000; /* Black text color */
+}
+
+.logo-container img {
+  width: 150px;
+  height: auto;
+}
+
+.title-container {
+  display: flex;
+  justify-content: center; 
+  align-items: center; 
+  flex: 1;
+  font-size: 32px; 
+  font-weight: bold;
+}
+
+.content-container {
+  display: flex;
+  height: calc(100vh); 
+  gap: 20px;
+  overflow: hidden;
+  padding: 10px;
+}
+
+.content-vertical-container {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1; /* This ensures it takes the remaining space */
+  gap: 20px;  /* This creates the space between slim and large boxes */
+  width: 100%;
+}
+
+.content-box {
+  padding: 15px;
+  position: relative;
+  background-color: #f5f5f5;
+}
+
+.content-box.small {
+  flex-basis: 30%;
+}
+
+.content-box.slim {
+  flex-grow: 1;
+  height: calc(20% - 30px); /* Adjusting height to account for padding */
+}
+
+.content-box.large {
+  flex-grow: 1;
+  height: calc(80% - 30px); /* Adjusting height to account for padding */
+}
+
+.box-title {
+  font-family: 'Roboto', sans-serif;  /* Use the Roboto font */
+  font-size: 20px;  /* Set the font size */
+  margin-bottom: 20px; /* Add margin to separate title from list below */  
+}
+
+.field-container {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  margin-right: 5px;
+  margin-left: 5px;
+}
+
+.label_input {
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  flex: 1;
+}
+
+.entry_input_field {
+  width: 20%;
+  padding: 5px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;  /* This will round the corners of the input field */
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  outline: none;  /* This will remove the browser default outline on focus */
+}
+
+.entry_input_field:focus {
+  border: var(--primary-border-focus);
+  box-shadow: var(--primary-box-shadow-focus);
+}
+
+.button-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;  /* Space between the slider and the button container */
+  width: 100%;  /* Ensures it spans the entire width of the content box */
+}
+
+.solve-button-container {
+  display: flex;
+  justify-content: center; 
+  margin-top: 30px;
+  height: 100%;            /* Takes up the full height of its container */
+  width: 100%;             /* Takes up the full width of its parent */
+}
+
+.button-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  flex: 1;
+}
+
+.button {
+  background-color: var(--primary-light-green);
+  border: none;
+  padding: 8px 16px;
+  text-align: center;
+  display: inline-block;
+  font-family: 'Roboto', sans-serif;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  border-radius: 15px; /* This gives the button rounded corners */
+}
+
+.button:hover {
+  background-color: #8BC4A9; /* Slightly darker shade for hover effect */
+}
+
+.button-label {
+  font-family: 'Roboto', sans-serif;
+  font-weight: bold;
+  font-size: 14px;
+  margin-left: 10px;
+}
+

@@ -6,7 +6,7 @@ import threading
 
 class Computation:
     @staticmethod
-    def define_model(timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, min_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs):
+    def define_model(timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs):
         # Define the Pyomo model
         model = pyo.ConcreteModel()
 
@@ -16,7 +16,7 @@ class Computation:
         model.charge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
         model.discharge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
         model.curtail_renewable = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-        model.soc = pyo.Var(timesteps, within=pyo.NonNegativeReals, bounds=(min_soc, max_soc))
+        model.soc = pyo.Var(timesteps, within=pyo.NonNegativeReals, bounds=(0, max_soc))
         model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals)
         model.grid_max_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals)
 
@@ -46,7 +46,7 @@ class Computation:
         return model
         
     @staticmethod
-    def define_constraints(model, timesteps, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, min_soc, weekly_intervals, weekly_intervals_count):
+    def define_constraints(model, timesteps, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, weekly_intervals, weekly_intervals_count):
         # Define model constraints
         # Define constraints
         model.charge_discharge_con = pyo.ConstraintList()
@@ -118,7 +118,7 @@ class Computation:
 
         model.min_soc_con = pyo.ConstraintList()
         for t in timesteps:
-            model.min_soc_con.add(model.soc[t] >= min_soc)
+            model.min_soc_con.add(model.soc[t] >= 0)
 
         # Maximum grid charge peak constraint
         model.grid_charge_peak_con = pyo.Constraint(timesteps, rule=lambda model, t: model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_charge_peak)
@@ -155,16 +155,18 @@ class Computation:
         
         return results.solver
                 
-    def start_computation(self, gui, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, min_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs):
+    def start_computation(self, gui, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs):
+        max_soc = Bess_value * charge_rate
+                
         modelDefined = self.define_model(
             timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-            efficiency, max_soc, min_soc, charge_cost, discharge_cost,
+            efficiency, max_soc, charge_cost, discharge_cost,
             curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs
         )
         
         modelConstrained = self.define_constraints(
             modelDefined, timesteps, price_c, volume_c, renewable_generation, 
-            efficiency, charge_rate, discharge_rate, max_soc, min_soc, 
+            efficiency, charge_rate, discharge_rate, max_soc, 
             weekly_intervals, weekly_intervals_count
         )
         

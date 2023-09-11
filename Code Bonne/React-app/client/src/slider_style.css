@@ -1,0 +1,44 @@
+.slider-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  margin-left: 5px;
+}
+
+.slider-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;  
+  width: 100%;
+}
+
+input[type="range"] {
+  width: 50%;  /* Slider will now be 50% the width of its container */
+  margin: 10px 10px;  
+}
+
+/* Center the track vertically */
+input[type="range"] {
+  margin-top: auto;
+  margin-bottom: auto;
+  display: block;
+}
+
+/* For Chrome and newer versions of Opera to style the track */
+input[type="range"]::-webkit-slider-runnable-track {
+  background: var(--primary-light-green);
+  height: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* For Chrome and newer versions of Opera to style the thumb */
+input[type="range"]::-webkit-slider-thumb {
+  background-color: var(--primary-light-green);
+  border-radius: 50%; 
+  cursor: pointer;
+  height: 20px;
+  width: 20px;
+  -webkit-appearance: none; /* this line is crucial, it removes default styles */
+  margin-top: -8px; /* Adjusts for the height difference */
+}
