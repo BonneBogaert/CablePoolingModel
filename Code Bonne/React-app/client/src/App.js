@@ -3,10 +3,9 @@ import DropdownMenu from './DropdownMenu';
 import './styles.css';
 import './slider_style.css'
 
-class YourComponentName extends React.Component {
-  state = {
-      inputFields: [
-          { label: "Efficiency (%)", placeholder: "0.922" },
+function WebApp() {
+  const [inputFields, setInputFields] = useState([
+    { label: "Efficiency (%)", placeholder: "0.922" },
           { label: "Charge_rate (MW)", placeholder: "56" },
           { label: "Discharge_rate (MW)", placeholder: "56" },
           { label: "Charge_cost (€)", placeholder: "41.79" },
@@ -15,10 +14,22 @@ class YourComponentName extends React.Component {
           { label: "KWcontract_costs (€/MWh)", placeholder: "54480" },
           { label: "KWmax_costs (€/MWh)", placeholder: "3840" },
           { label: "Vastrecht (€/year)", placeholder: "0" }
-      ]
-  };
+  ]);
 
-  render() {
+  const [data, setData] = useState([{}])
+
+        useEffect(() => {
+          fetch('/members').then(
+            res => res.json()
+          ).then(
+            data => {
+              setData(data); 
+              console.log(data)
+            }
+          )
+        }, [])
+
+
       return (
           <div className="container">
               <header className="header">
@@ -35,7 +46,7 @@ class YourComponentName extends React.Component {
                   <div className="box-content"> {/* <-- This is the new wrapping div */}
                       <div className="box-title">Input fields</div>
 
-                      {this.state.inputFields.map((field, index) => (
+                      {inputFields.map((field, index) => (
                           <div key={index} className="field-container">
                               <label className="label_input" htmlFor={`input${index}`}>{field.label}</label>
                               <input 
@@ -79,7 +90,7 @@ class YourComponentName extends React.Component {
                   </div>
           </div>
       );
-  }
+  
 }
 
-export default YourComponentName;
+export default WebApp;
