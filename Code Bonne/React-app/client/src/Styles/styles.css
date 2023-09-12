@@ -1,0 +1,88 @@
+/* styles.css */
+
+:root {
+  --primary-light-green: #A8E6CF;
+  --primary-border-focus: 1px solid var(--primary-light-green);
+  --primary-box-shadow-focus: 0 0 5px rgba(168, 230, 207, 0.5);
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+body {
+  background-color: #fff; /* White background */
+  font-family: 'Roboto', sans-serif;
+  color: #000; /* Black text color */
+}
+
+.logo-container img {
+  width: 150px;
+  height: auto;
+}
+
+.title-container {
+  display: flex;
+  justify-content: center; 
+  align-items: center; 
+  flex: 1;
+  font-size: 32px; 
+  font-weight: bold;
+}
+
+.content-container {
+  display: flex;
+  height: calc(100vh); 
+  gap: 20px;
+  overflow: hidden;
+  padding: 10px;
+}
+
+.content-vertical-container {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1; /* This ensures it takes the remaining space */
+  gap: 20px;  /* This creates the space between slim and large boxes */
+  width: 100%;
+}
+
+.content-box {
+  padding: 15px;
+  position: relative;
+  background-color: #f5f5f5;
+}
+
+.content-box.small {
+  flex-basis: 30%;
+}
+
+.content-box.slim {
+  flex-grow: 1;
+  height: calc(18% - 30px);
+}
+
+.content-box.large {
+  flex-grow: 1;
+  height: calc(82% - 30px); 
+}
+
+.field-container {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  margin-right: 5px;
+  margin-left: 5px;
+}
+
+hr {
+  border: 0;                /* Removes default border */
+  height: 2px;              /* Sets the height of the line */
+  background-color: #ccc;   /* Sets the color of the line */
+  margin-left: 5px;
+  margin-top: 20px;
+  margin-bottom: 15px;
+  margin-right: 40px;
+}

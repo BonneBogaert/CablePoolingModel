@@ -1,0 +1,44 @@
+
+.button-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;  /* Space between the slider and the button container */
+    width: 100%;  /* Ensures it spans the entire width of the content box */
+  }
+  
+  .solve-button-container {
+    display: flex;
+    justify-content: center; 
+    margin-top: 30px;
+    height: 100%;            /* Takes up the full height of its container */
+    width: 100%;             /* Takes up the full width of its parent */
+  }
+  
+  .button-label {
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+  }
+  
+  .button {
+    background-color: var(--primary-light-green);
+    border: none;
+    padding: 8px 16px;
+    text-align: center;
+    display: inline-block;
+    font-family: 'Roboto', sans-serif;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    border-radius: 15px; /* This gives the button rounded corners */
+  }
+  
+  .button:hover {
+    background-color: #8BC4A9; /* Slightly darker shade for hover effect */
+  }
+  
+  .button-label {
+    font-family: 'Roboto', sans-serif;
+    font-weight: bold;
+    font-size: 14px;
+    margin-left: 10px;
+  }

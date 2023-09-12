@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import './dropdown_style.css';
+import './Styles/style_dropdown.css';
 
-function DropdownMenu() {
+function DropdownMenu({setIsSolverSelected}) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [selectedSolver, setSelectedSolver] = useState('Choose Solver');
 
@@ -17,6 +17,8 @@ function DropdownMenu() {
                         onClick={() => {
                             setSelectedSolver('glpk');
                             setIsMenuOpen(false);
+
+                            setIsSolverSelected(true);
                         }} 
                         className="dropdown-option">
                         glpk
@@ -25,6 +27,8 @@ function DropdownMenu() {
                         onClick={() => {
                             setSelectedSolver('gurobi');
                             setIsMenuOpen(false);
+
+                            setIsSolverSelected(true);
                         }} 
                         className="dropdown-option">
                         gurobi
