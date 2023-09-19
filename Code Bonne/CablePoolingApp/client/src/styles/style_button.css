@@ -1,0 +1,46 @@
+
+.button-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;  /* Space between the slider and the button container */
+}
+
+.solve-button-container {
+  display: flex;
+  justify-content: center; 
+  margin-top: 30px;
+  height: 100%;            /* Takes up the full height of its container */
+  width: 100%;             /* Takes up the full width of its parent */
+}
+
+.button {
+  background-color: var(--primary-light-green);
+  border: none;
+  padding: 8px 16px;
+  text-align: center;
+  display: inline-block;
+  cursor: pointer;  
+  transition: background-color 0.3s;  
+  font-size: var(--text_label_size);
+  border-radius: 15px; /* This gives the button rounded corners */
+}
+
+.button:hover {
+  background-color: #8BC4A9; /* Slightly darker shade for hover effect */
+}
+
+.day-button {
+  padding: 0.5vh 0.8vw;
+  border-radius: 15px;
+  font-size: var(--text_entry_size);
+  background-color: var(--primary-light-green); /* A light gray */
+  cursor: pointer;
+  outline: none; 
+  border-width: 0px;
+  margin: 0 0.2vw;
+}
+
+.day-button:hover {
+  background-color: #8BC4A9; /* A bit darker gray on hover */
+}

@@ -1,0 +1,29 @@
+.slider-label {
+  font-size: var(--text_label_size);
+}
+
+.slider-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Center the track vertically */
+input[type="range"] {
+  width: 40%;
+  margin-top: auto;
+  margin-bottom: auto;
+  display: block;
+  background: linear-gradient(to right, var(--primary-light-green), var(--primary-light-green)); /* Green background for dynamic gradient effect */
+}
+
+/* For Chrome to style the track */
+input[type="range"]::-webkit-slider-runnable-track {
+  
+}
+
+/* For Chrome to style the thumb */
+input[type="range"]::-webkit-slider-thumb {
+  background-color: var(--primary-light-green);
+  border-radius: 50%; 
+}

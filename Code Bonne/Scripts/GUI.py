@@ -259,12 +259,12 @@ class GUI:
                     final_entries.append(float(input_value.get()))
                     
             self.final_entries = final_entries
-                    
+                                
             computation_thread = threading.Thread(target=lambda: self.computation.start_computation(self, 
                 self.timesteps, self.price_i_charge, self.price_i_discharge, self.price_c, self.volume_c, 
                 self.renewable_generation, final_entries[0], final_entries[1], final_entries[2], self.BESS_CValue, 
                 final_entries[3], final_entries[4], final_entries[5], self.weekly_intervals, self.weekly_intervals_count, final_entries[6], final_entries[7]
-            ))
+            ))                        
             
             # Start the thread
             computation_thread.start()

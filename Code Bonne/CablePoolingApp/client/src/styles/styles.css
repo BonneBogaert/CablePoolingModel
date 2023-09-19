@@ -1,0 +1,134 @@
+/* styles.css */
+
+:root {
+  --primary-light-green: #A8E6CF;
+  --primary-border-focus: 1px solid var(--primary-light-green);
+  --primary-box-shadow-focus: 0 0 5px rgba(168, 230, 207, 0.5);
+
+  --text_title_size:2vw;
+  --text_content_title_size:1.2vw;
+  --text_label_size:0.8vw;
+  --text_entry_size:0.7vw;
+  --subtitle_label_size:1vw;
+
+  --gap_size: 1vw;
+  --padding_size: 1.5vw;
+  --logo_width: 9vw;
+  --header_height: 8vh;
+  --padding_text: 1.2vh;
+  --padding_label: 0.9vh;
+
+  font-family: 'Roboto', sans-serif;
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0px var(--padding_text);
+  height: var(--header_height);
+}
+
+body {
+  background-color: #f5f5f5; /* White background */  
+  color: #000; /* Black text color */
+}
+
+.logo-container img {
+  width: var(--logo_width);
+}
+
+.content-container {
+  display: flex;
+  gap: var(--gap_size);
+  padding: var(--padding_text);
+  overflow: hidden;
+  min-height: 88vh; /*change whenever padding changes*/
+}
+
+.content-box {
+  padding: var(--padding_size);
+  position: relative;
+  background-color: #fff;
+}
+
+.content-box.small {
+  flex: 0 0 20%;
+}
+
+.content-box.large {
+  background-color: rgba(168, 230, 207, 0.6);
+  flex: 0 0 80%;
+}
+
+.field-container {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--padding_text);
+}
+
+.result-container {
+  display: flex; 
+  min-height: 72.5vh;
+  gap: var(--gap_size); 
+  overflow: hidden; /* Ensure nothing overflows out of this container */
+  position: relative;
+}
+
+.table-content {
+  flex: 0 0 30%;
+  background-color: #fff;
+}
+
+.table-content-box {
+  padding: var(--padding_size);
+}
+
+.graph-content {
+  flex: 0 0 60%;
+  background-color: #fff;
+}
+
+.graph-content-box {
+  padding: var(--padding_size);
+  overflow-y: auto;  /* This allows for vertical scrolling if content exceeds height */
+  max-height: calc(72.5vh - (2 * var(--padding_size)));  /* adjust if needed based on your exact layout */
+  display: flex;
+  flex-direction: column;
+}
+
+.graph-item.large {
+  flex: 1 0 90%;
+  overflow: hidden;  /* This ensures content of graph items doesn't overflow */
+  padding: 0 1vw;
+}
+
+.cell-style {
+  border-color: black;
+  border-style: solid;
+  border-width: 1px;
+  padding: 0.1vh 0.2vw
+}
+
+.table-style {
+  max-height: 25vh;
+  overflow-y: auto;
+}
+
+.data-table {
+  border-collapse: collapse; 
+}
+
+.cell-style.thick-border-top {
+  border-top-width: 2px;
+}
+
+hr {
+  border: 0;
+  height: 0.2vh;
+  background-color: #ccc;
+  margin-top: var(--padding_label);
+  margin-bottom: var(--padding_text);
+  margin-right: 2vw;
+}

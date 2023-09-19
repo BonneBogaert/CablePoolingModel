@@ -1,0 +1,82 @@
+.label_input {
+  font-size: var(--text_label_size);
+  flex: 1;
+}
+
+.entry_input_field {
+  width: 20%;
+  padding: 0.6vh 0.6vw;
+  border: 1px solid #ccc;
+  border-radius: 0.3vw;  /* This will round the corners of the input field */
+  font-size: var(--text_entry_size);
+  outline: none;  /* This will remove the browser default outline on focus */
+}
+
+.entry_input_field_day {
+  width: 8%;
+  padding: 0 0.6vw;
+  border: 1px solid #ccc;
+  border-radius: 0.3vw;  /* This will round the corners of the input field */
+  font-size: var(--text_entry_size);
+  outline: none;  /* This will remove the browser default outline on focus */
+  text-align: center;
+}
+
+.entry_input_field:focus {
+  border: var(--primary-border-focus);
+  box-shadow: var(--primary-box-shadow-focus);
+}
+
+.box-title {
+  font-size: var(--text_content_title_size); 
+  margin-bottom: 0.8vw;
+}
+
+.year-label {
+  font-size: var(--text_label_size); 
+  margin-right: var(--padding_text);
+}
+
+.table-label {
+  font-size: var(--text_label_size);
+  margin: 0.6vw 0;
+  display: block;
+}
+
+.title-container {
+  display: flex;
+  justify-content: center; 
+  flex: 1;
+  font-size: var(--text_title_size);
+  font-weight: bold;
+}
+
+.table-text {
+  font-size: var(--text_label_size);
+}
+
+.button-label {
+  font-weight: bold;
+  font-size: var(--text_label_size);
+}
+
+.subtitle-label {
+  font-weight: bold;
+  font-size: var(--subtitle_label_size);
+}
+
+.info-label {
+  font-size: var(--text_label_size);
+  color: blue;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: none;
+}

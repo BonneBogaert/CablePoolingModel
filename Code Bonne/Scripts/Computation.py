@@ -1,8 +1,6 @@
 
 import pyomo.environ as pyo
-import pandas as pd
-import subprocess
-import threading
+import pandas
 
 class Computation:
     @staticmethod
@@ -157,6 +155,26 @@ class Computation:
                 
     def start_computation(self, gui, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs):
         max_soc = Bess_value * charge_rate
+        print("max_soc: ", max_soc)
+        
+        #print all the input data
+        print("timesteps: ", timesteps)
+        print("price_i_charge: ", price_i_charge)
+        print("price_i_discharge: ", price_i_discharge)
+        print("price_c: ", price_c)
+        print("volume_c: ", volume_c)
+        print("renewable_generation: ", renewable_generation)
+        print("efficiency: ", efficiency)
+        print("charge_rate: ", charge_rate)
+        print("discharge_rate: ", discharge_rate)
+        print("Bess_value: ", Bess_value)
+        print("charge_cost: ", charge_cost)
+        print("discharge_cost: ", discharge_cost)
+        print("curtailment_cost: ", curtailment_cost)
+        print("weekly_intervals: ", weekly_intervals)
+        print("weekly_intervals_count: ", weekly_intervals_count)
+        print("KWcontract_costs: ", KWcontract_costs)
+        print("KWmax_costs: ", KWmax_costs)
                 
         modelDefined = self.define_model(
             timesteps, price_i_charge, price_i_discharge, price_c, volume_c,

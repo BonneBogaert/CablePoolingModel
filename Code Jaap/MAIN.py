@@ -7,13 +7,13 @@ Created on Tue Aug  1 11:14:25 2023
 """
 
 import os
-os.environ['GRB_LICENSE_FILE'] = '/Users/jaapgoris/GRB_HOME/gurobi.lic'
+os.environ['GRB_LICENSE_FILE'] = 'gurobi.lic'
 
 import pyomo.environ as pyo
 import pandas as pd
 
 # Load dataset
-df = pd.read_excel('/Users/jaapgoris/Desktop/Import_Data/Model4.xlsx')
+df = pd.read_excel('Model4a.xlsx')
 
 # Define sets
 timesteps = df.index.tolist()
@@ -35,7 +35,7 @@ curtailment_cost = 74.48
 weekly_intervals = [timesteps[i:i + 672] for i in range(0, len(timesteps), 672)]
 weekly_intervals_count = len(weekly_intervals)
 KWcontract_costs = 54480
-KWmax_costs = 3840
+KWmax_costs = 3840 #0,96*4000=3840
 
 # Define model
 model = pyo.ConcreteModel()
@@ -56,11 +56,7 @@ def objective_rule(model):
         sum(
             price_i_discharge[t] * efficiency * model.discharge_i[t]
             - price_i_charge[t] * efficiency * model.charge_i[t]
-            - charge_cost * model.charge_i[t]
-            - discharge_cost * model.discharge_i[t]
-            + (price_c[t] * efficiency * model.discharge_c[t] - price_c[t] * efficiency * model.charge_c[t]
-               - charge_cost * model.charge_c[t] - discharge_cost * model.discharge_c[t]) * (price_c[t] is not None and volume_c[t] is not None)
-            - curtailment_cost * model.curtail_renewable[t]
+            - charge_cost * model.charge_i[t]            
             if price_c[t] is not None and volume_c[t] is not None
             else (
                 price_i_discharge[t] * efficiency * model.discharge_i[t]
@@ -164,7 +160,7 @@ for w in range(weekly_intervals_count):
 
 # Solve model
 solver = pyo.SolverFactory('gurobi')
-results = solver.solve(model)
+results = solver.solve(model, tee=True)
 
 # Calculate total KWmax costs
 total_kwmax_costs = sum(model.grid_max_charge_peak[w].value * KWmax_costs for w in range(weekly_intervals_count))
