@@ -68,7 +68,7 @@ function ImportButton({setYearDataset,
           const priceC = Object.values(timestepsList.reduce((acc, t) => {
             let price = jsonData[t]['Price C'];
             if (price) {
-                price = parseFloat(price.replace('€', '').trim());
+                price = parseFloat(price.replace('€', '').replace(',', '.').replace(' ', '').trim());
             } else {
                 price = null;
             }
@@ -78,7 +78,10 @@ function ImportButton({setYearDataset,
           setPriceC(priceC);       
           const volumeC = Object.values(timestepsList.reduce((acc, t) => {const volume = jsonData[t]['Volume C']; acc[t] = volume ? volume : null; return acc;}, {}));
           setVolumeC(volumeC);   
-          const renewableGeneration = Object.values(timestepsList.reduce((acc, t) => {acc[t] = jsonData[t]['Renewable Energy Generation']; return acc;}, {}));     
+          const renewableGeneration = Object.values(timestepsList.reduce((acc, t) => {
+            acc[t] = parseFloat(jsonData[t]['Renewable Energy Generation']);
+            return acc;
+        }, {}));
           setRenewableGeneration(renewableGeneration);
                 
           if (typeof cellValue === 'number') {
@@ -94,21 +97,18 @@ function ImportButton({setYearDataset,
   
           const maxPrice = Math.max(Math.max(...priceICharge), Math.max(...priceIDischarge));
           const minPrice = Math.min(Math.min(...priceICharge), Math.min(...priceIDischarge));
-          const averagePriceICharge = priceICharge.reduce((a, b) => a + b, 0) / priceICharge.length;
-          const averagePriceIDischarge = priceIDischarge.reduce((a, b) => a + b, 0) / priceIDischarge.length;
-          const averageChargeAndDischarge = (averagePriceICharge + averagePriceIDischarge) / 2;
-          setImbalanceDetails([maxPrice, minPrice, averageChargeAndDischarge]);
+          setImbalanceDetails([maxPrice, minPrice]);
   
           const validPriceC = priceC.filter(value => value !== null && value !== undefined);
           const maxPriceC = validPriceC.length > 0 ? Math.max(...validPriceC) : 0;
           const minPriceC = validPriceC.length > 0 ? Math.min(...validPriceC) : 0;
-          const averagePriceC = validPriceC.length > 0 ? validPriceC.reduce((a, b) => a + b, 0) / validPriceC.length : 0;
-          const occurancePriceC = validPriceC.filter(price => price === maxPriceC).length / validPriceC.length * 100;
-          setCongestionDetails([maxPriceC, minPriceC, averagePriceC, occurancePriceC]);
+          const occurancePriceC = 100 * validPriceC.length / priceC.length;
+          setCongestionDetails([maxPriceC, minPriceC, occurancePriceC]);
   
           const maxRenGen = Math.max(...renewableGeneration);
           const minRenGen = Math.min(...renewableGeneration);
           const averageRenGen = renewableGeneration.reduce((a, b) => a + b, 0) / renewableGeneration.length;
+          const sortedRenGen = [...renewableGeneration].sort((a, b) => a - b);
           setRenGenDetails([maxRenGen, minRenGen, averageRenGen]);
   
           setIsModelImported(true);

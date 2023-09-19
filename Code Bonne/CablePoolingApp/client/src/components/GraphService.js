@@ -164,7 +164,7 @@ class GraphService {
                 },
                 title: {
                     display: true,
-                    text: 'Day'+ day + ': Imbalance market prices',
+                    text: 'Day '+ day + ': Imbalance market prices',
                     font: {
                         size: 16,
                         weight: 'bold'
@@ -193,25 +193,25 @@ class GraphService {
       const dayPriceC = priceC.slice(96*(day-1), 96*day);
       const dayVolumeC = volumeC.slice(96*(day-1), 96*day);
 
+      const filteredDayPriceC = dayPriceC.filter((_, index) => index % 4 === 0);
+      const filteredDayVolumeC = dayVolumeC.filter((_, index) => index % 4 === 0);
+
+
       return {
         type: 'bar',
         data: {
-            labels: dayPriceC.map((_, index) => {
-                if (index % 4 === 0) {  // for every 4th item
-                    return `${index / 4}`;  // return the hour, e.g., "1:00", "2:00", ...
-                }
-                return '';  // for other items, return an empty string so no label is shown
-            }),
+            labels: filteredDayPriceC.map((_, index) => `${index}`),  // Now, every value represents an hour
+
             datasets: [
                 {  // First dataset (Price)
                     label: 'Price',
-                    data: dayPriceC,  
+                    data: filteredDayPriceC,  
                     backgroundColor: colors[5],
                     yAxisID: 'yLeft'
                 },
                 {  // Second dataset (Volume)
                     label: 'Volume',
-                    data: dayVolumeC,  
+                    data: filteredDayVolumeC,  
                     backgroundColor: colors[6],
                     yAxisID: 'yRight'
                 }
@@ -266,7 +266,7 @@ class GraphService {
                 },
                 title: {
                     display: true,
-                    text: 'Day'+ day + ': Congestion market prices and volume',
+                    text: 'Day '+ day + ': Congestion market prices and volume',
                     font: {
                         size: 16,
                         weight: 'bold'
@@ -350,7 +350,7 @@ class GraphService {
                 },
                 title: {
                     display: true,
-                    text: 'Day'+ day + ': Renewable generation',
+                    text: 'Day '+ day + ': Renewable generation',
                     font: {
                         size: 16,
                         weight: 'bold'
@@ -361,6 +361,8 @@ class GraphService {
         }
       };
   }
+
+  
 }
 
 export default GraphService;

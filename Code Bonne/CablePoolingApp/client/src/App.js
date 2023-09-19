@@ -20,6 +20,7 @@ import './styles/style_tab.css';
 //graphs and results section
 //is the data correct, set back to 50MW start_soc, any difference?
 //Battery comparison section
+//Renewable energy solar and wind divided
 
 //use enum with task statusses
 //Save run info, elapsed time, solver time, way of solving, size of payload, etc.
@@ -487,7 +488,6 @@ function WebApp() {
 
                   <label className="table-label">Maximum (€): <strong>{imbalanceDetails !== null && formatNumbers(imbalanceDetails[0])}</strong></label>   
                   <label className="table-label">Minimum (€): <strong>{imbalanceDetails !== null && formatNumbers(imbalanceDetails[1])}</strong></label>   
-                  <label className="table-label">Average (€): <strong>{imbalanceDetails !== null && formatNumbers(imbalanceDetails[2])}</strong></label>   
 
                   <hr />
 
@@ -495,8 +495,7 @@ function WebApp() {
 
                   <label className="table-label">Maximum (€): <strong>{congestionDetails !== null && formatNumbers(congestionDetails[0])}</strong></label>   
                   <label className="table-label">Minimum (€): <strong>{congestionDetails !== null && formatNumbers(congestionDetails[1])}</strong></label>   
-                  <label className="table-label">Average (€): <strong>{congestionDetails !== null && formatNumbers(congestionDetails[2])}</strong></label>
-                  <label className="table-label">Occurance (%): <strong>{congestionDetails !== null && formatNumbers(congestionDetails[3])}</strong></label>
+                  <label className="table-label">Occurance (%): <strong>{congestionDetails !== null && formatNumbers(congestionDetails[2])}</strong></label>
 
                   <hr />
 
@@ -504,9 +503,7 @@ function WebApp() {
 
                   <label className="table-label">Maximum (MW): <strong>{renGenDetails !== null && formatNumbers(renGenDetails[0])}</strong></label>   
                   <label className="table-label">Minimum (MW): <strong>{renGenDetails !== null && formatNumbers(renGenDetails[1])}</strong></label>   
-                  <label className="table-label">Average (MW): <strong>{renGenDetails !== null && formatNumbers(renGenDetails[2])}</strong></label>   
-
-
+                  <label className="table-label">Average (MW): <strong>{renGenDetails !== null && formatNumbers(renGenDetails[2])}</strong></label>    
                 </div>
               </div>
               <div className="graph-content">
