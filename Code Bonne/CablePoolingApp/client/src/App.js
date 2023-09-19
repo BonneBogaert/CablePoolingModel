@@ -29,6 +29,7 @@ import './styles/style_tab.css';
 //ENTSO-E fetch data automatically, no need for column 1,2 then 
 //finding different solvers
 //convert xlsx to csv
+//import sheets with cell values instead of names
 
 //TODO: v1.1
 //add more solvers
@@ -80,19 +81,25 @@ function WebApp() {
   const [priceC, setPriceC] = useState(null);
   const [volumeC, setVolumeC] = useState(null);
   const [renewableGeneration, setRenewableGeneration] = useState(null);
-  const [timesteps, setTimesteps] = useState(null);  
+  const [solarGeneration, setSolarGeneration] = useState(null);
+  const [timesteps, setTimesteps] = useState(null);
+  const [StateOfCharge, setStateOfCharge] = useState(null);
 
   const [imbalanceDetails, setImbalanceDetails] = useState(null);
   const [congestionDetails, setCongestionDetails] = useState(null);
-  const [renGenDetails, setRenGenDetails] = useState(null);
+  const [renGenDetails, setRenGenDetails] = useState(null);  
 
   const [activeTab, setActiveTab] = useState('tab1');
   const [daySelect, setDaySelect] = useState(1);
   // Graph config
   const [KWMaxConfig, setKWMaxConfig] = useState({});
+  const [socConfig, setSocConfig] = useState({});
   const [priceIconfig, setPriceIConfig] = useState({});
   const [renGenConfig, setRenGenConfig] = useState({});
   const [congestionConfig, setCongestionConfig] = useState({});
+  const [ImbalanceChargingConfig, setImbalanceChargingConfig] = useState({});
+  const [CongestionChargingConfig, setCongestionChargingConfig] = useState({});
+  const [chargingGridRenConfig, setChargingGridRenConfig] = useState({});
 
   //results to fill in
   const [YearDataset, setYearDataset] = useState(null);
@@ -107,6 +114,19 @@ function WebApp() {
   const [TotProfits, setTotProfits] = useState(null);
   const [TotRevenue, setTotRevenue] = useState(null);
   const [TotCosts, setTotCosts] = useState(null);
+  const [totCycles, setTotCycles] = useState(null);
+  const [TotLifespan, setTotLifespan] = useState(null);
+  const [RevenueImbalance, setRevenueImbalance] = useState(null);
+  const [RevenueCongestion, setRevenueCongestion] = useState(null);
+  const [PowerImbalance, setPowerImbalance] = useState(null);
+  const [PowerCongestion, setPowerCongestion] = useState(null);
+
+  const [chargeI, setChargeI] = useState(null);
+  const [dischargeI, setDischargeI] = useState(null);
+  const [chargeC, setChargeC] = useState(null);
+  const [dischargeC, setDischargeC] = useState(null);
+  const [chargingGrid, setChargingGrid] = useState(null);
+  const [chargingRenewable, setChargingRenewable] = useState(null);
   
   // Handle the change of user inputs
   const handleInputChange = (index, event) => {
@@ -119,7 +139,6 @@ function WebApp() {
     let value = parseInt(event.target.value);
     value = Math.min(365, Math.max(1, value || 1));  // Ensure value is between 1 and 365
 
-    console.log("Day selected:", value);
     setDaySelect(value);
     updateGraphsForDay(value);
   };
@@ -136,8 +155,25 @@ function WebApp() {
       setPriceIConfig(GraphService.PriceIchargeChart(priceICharge, priceIDischarge, day));
       // Graph congestion
       setCongestionConfig(GraphService.CongestionChart(priceC, volumeC, day));
-      // Graph Ren Gen
-      setRenGenConfig(GraphService.RenGenChart(renewableGeneration, day));
+      // Graph Solar, wind and renewable generation
+      setRenGenConfig(GraphService.RenGenChart(renewableGeneration, solarGeneration, day));
+    }
+    if (StateOfCharge && chargeI && dischargeI && chargeC && dischargeC) {
+      //Graph State of charge
+      const socconfigtemp = GraphService.SoCChart(StateOfCharge, day);
+      setSocConfig(socconfigtemp);
+
+      //Graph Charge, discharge Imbalance
+      const priceIconfigtemp = GraphService.ChargingChart(chargeI, dischargeI, day, 7, "Imbalance");
+      setImbalanceChargingConfig(priceIconfigtemp);
+
+      //Graph Charge, discharge Congestion
+      const priceCconfigtemp = GraphService.ChargingChart(chargeC, dischargeC, day, 5, "Congestion");
+      setCongestionChargingConfig(priceCconfigtemp);
+
+      //Graph charging source
+      const chargingGridRentemp = GraphService.chargingGridRenewableChart(chargingGrid, chargingRenewable,day);
+      setChargingGridRenConfig(chargingGridRentemp);
     }
   } 
 
@@ -209,6 +245,7 @@ function WebApp() {
           priceC,
           volumeC,
           renewableGeneration,
+          solarGeneration,
           finalEntries: inputFields.map(field => field.value || parseFloat(field.placeholder)),
           bess_cvalue: parseFloat(sliderValue),
           weeklyIntervals,
@@ -311,6 +348,34 @@ function WebApp() {
   const handleResults = (results) => {    
     const payload = results.payload;
 
+    //FIXME: only works after render
+    setPriceICharge(payload.priceICharge);
+    setPriceIDischarge(payload.priceIDischarge);
+    setPriceC(payload.priceC);
+    setVolumeC(payload.volumeC);
+    setRenewableGeneration(payload.renewableGeneration);
+    setSolarGeneration(payload.solarGeneration);
+    setTimesteps(payload.timesteps);
+    setWeeklyIntervals(payload.weeklyIntervals);
+    setYearDataset(payload.YearDataset);
+    updateGraphsForDay(daySelect);
+
+    //FIXME:
+    /*const maxPrice = Math.max(Math.max(...payload.priceICharge), Math.max(...payload.priceIDischarge));
+    const minPrice = Math.min(Math.min(...payload.priceICharge), Math.min(...payload.priceIDischarge));
+    setImbalanceDetails([maxPrice, minPrice]);
+
+    const validPriceC = payload.priceC.filter(value => value !== null && value !== undefined);
+    const maxPriceC = validPriceC.length > 0 ? Math.max(...validPriceC) : 0;
+    const minPriceC = validPriceC.length > 0 ? Math.min(...validPriceC) : 0;
+    const occurancePriceC = 100 * validPriceC.length / payload.priceC.length;
+    setCongestionDetails([maxPriceC, minPriceC, occurancePriceC]);
+
+    const maxRenGen = Math.max(...payload.renewableGeneration);
+    const minRenGen = Math.min(...payload.renewableGeneration);
+    const averageRenGen = payload.renewableGeneration.reduce((a, b) => a + b, 0) / payload.renewableGeneration.length;
+    setRenGenDetails([maxRenGen, minRenGen, averageRenGen]);*/
+
     //KWContract
     const charge_peak = results.model_variables.grid_charge_peak_value;
     const KWContract_temp = charge_peak * payload.kwcontract_costs * 1000;
@@ -362,9 +427,86 @@ function WebApp() {
     const TotCurtailment_temp = Curtailment_temp.reduce((a, b) => a + b, 0);
     setTotCurtailment(TotCurtailment_temp);
 
+    //Total cycles
+    const sumIgnoreNull = (arr) => {
+      return arr.reduce((acc, val) => {
+          if (val !== null) {
+              return acc + val;
+          }
+          return acc;
+      }, 0);
+    };  
+
+    const chargeItemp = results.model_variables.charge_i_values.map(val => val === null ? 0 : val);
+    setChargeI(chargeItemp);
+    const dischargeItemp = results.model_variables.discharge_i_values.map(val => val === null ? 0 : val);
+    setDischargeI(dischargeItemp);
+    const chargeCtemp = results.model_variables.charge_c_values.map(val => val === null ? 0 : val);
+    setChargeC(chargeCtemp);
+    const dischargeCtemp = results.model_variables.discharge_c_values.map(val => val === null ? 0 : val);
+    setDischargeC(dischargeCtemp);
+
+    const totCycles_temp = (sumIgnoreNull(chargeItemp) +
+                            sumIgnoreNull(dischargeItemp) +
+                            sumIgnoreNull(chargeCtemp) +
+                            sumIgnoreNull(dischargeCtemp)) / 896; //56*16  
+    setTotCycles(totCycles_temp);
+
+    //Lifespan battery
+    const totLifespan_temp = 7000/ totCycles_temp;
+    setTotLifespan(totLifespan_temp);
+
+    //Revenue Imbalance
+    const RevenueImbalance_temp = results.model_variables.Income_Price_I.reduce((a, b) => a + b, 0);
+    const RevenueImbalanceShare = 100 * RevenueImbalance_temp / total_revenue_temp;
+    setRevenueImbalance([RevenueImbalance_temp, RevenueImbalanceShare]);
+
+    //Revenue Congestion
+    const RevenueCongestion_temp = results.model_variables.Income_Price_C.reduce((a, b) => a + b, 0);
+    const RevenueCongestionShare = 100 * RevenueCongestion_temp / total_revenue_temp;
+    setRevenueCongestion([RevenueCongestion_temp, RevenueCongestionShare]);
+
+    //Power Imbalance
+    const PowerImbalance_temp = chargeItemp.reduce((a, b) => a + b, 0) + dischargeItemp.reduce((a, b) => a + b, 0);
+    
+    //Power Congestion
+    const PowerCongestion_temp = chargeCtemp.reduce((a, b) => a + b, 0) + dischargeCtemp.reduce((a, b) => a + b, 0);
+    
+    const totalPower = PowerImbalance_temp + PowerCongestion_temp
+    const PowerImbalance_tempshare = 100 * PowerImbalance_temp / totalPower;
+    setPowerImbalance([PowerImbalance_temp, PowerImbalance_tempshare]);
+
+    const PowerCongestion_tempshare = 100 * PowerCongestion_temp / totalPower;
+    setPowerCongestion([PowerCongestion_temp, PowerCongestion_tempshare]);
+
     //Graph KWMax
     const KWMaxconfigtemp = GraphService.KWMaxBarChart(KWMax_week);
     setKWMaxConfig(KWMaxconfigtemp);    
+
+    //Graph State of charge
+    const socconfigtemp = GraphService.SoCChart(results.model_variables.soc_values, 1);
+    setSocConfig(socconfigtemp);
+    setStateOfCharge(results.model_variables.soc_values);
+
+    //Graph Charge, discharge Imbalance
+    const priceIconfigtemp = GraphService.ChargingChart(chargeItemp, dischargeItemp, 1, 7, "Imbalance");
+    setImbalanceChargingConfig(priceIconfigtemp);
+
+    //Graph Charge, discharge Congestion
+    const priceCconfigtemp = GraphService.ChargingChart(chargeCtemp, dischargeCtemp, 1, 5, "Congestion");
+    setCongestionChargingConfig(priceCconfigtemp);
+
+    //Graph charging source
+    const chargingRenewabletemp = results.payload.renewableGeneration
+    setChargingRenewable(chargingRenewabletemp);
+    const chargingGridtemp = chargeItemp.map((val, index) => {
+      return -(val + (chargeCtemp[index] || 0) - (chargingRenewabletemp[index] || 0));
+    });
+    setChargingGrid(chargingGridtemp);
+
+    //Graph charging source
+    const chargingGridRentemp = GraphService.chargingGridRenewableChart(chargingGridtemp, chargingRenewabletemp, 1);
+    setChargingGridRenConfig(chargingGridRentemp);
   };
   
   //layout of screen
@@ -424,6 +566,7 @@ function WebApp() {
               setPriceC={setPriceC}
               setVolumeC={setVolumeC}
               setRenewableGeneration={setRenewableGeneration}
+              setSolarGeneration={setSolarGeneration}
               setTimesteps={setTimesteps}
               setPriceIConfig={setPriceIConfig}
               setRenGenConfig={setRenGenConfig}
@@ -432,6 +575,9 @@ function WebApp() {
               setRenGenDetails={setRenGenDetails}
               setCongestionConfig={setCongestionConfig}
             />
+
+            <hr />
+            
             <div className="button-container">
               <label className="slider-label">Solver</label>
               <DropdownMenu setSolver={setSolver} />
@@ -479,8 +625,7 @@ function WebApp() {
                         />
                         <button className="day-button" onClick={() => handleDayButtonClick(1)}>+</button>
                     </div>
-                  )}
-                  
+                  )}    
 
                   <hr />
 
@@ -612,7 +757,23 @@ function WebApp() {
             <div className="result-container">
               <div className="table-content">              
                 <div className="table-content-box">      
-                  <label className="subtitle-label">Expensive info</label>     
+                  <label className="subtitle-label">Expensive info</label>   
+                  
+                  {TotProfits && (
+                    <div className="field-container"> 
+                        <label className="label_input">Day select</label>
+                        <button className="day-button" onClick={() => handleDayButtonClick(-1)}>-</button>
+                        <input 
+                            className="entry_input_field_day" 
+                            type="number"
+                            min="1"
+                            max="365"
+                            onChange={handleDaySelectChange}
+                            value={daySelect}
+                        />
+                        <button className="day-button" onClick={() => handleDayButtonClick(1)}>+</button>
+                    </div>
+                  )}
 
                   <label className="table-label">Total Revenue (€): <strong>{TotRevenue !== null ? formatNumbers(TotRevenue) : null}</strong></label>  
                   <label className="table-label">
@@ -629,11 +790,64 @@ function WebApp() {
                   </label>  
 
                   <label className="table-label">Total curtailment costs (€): <strong>{TotCurtailment !== null ? formatNumbers(TotCurtailment) : null}</strong></label>        
+                
+                  <label className="table-label">Cycles: <strong>{totCycles !== null ? formatNumbers(totCycles) : null}</strong></label>
+                
+                  <label className="table-label">Lifespan (years): <strong>{TotLifespan !== null ? formatNumbers(TotLifespan) : null}</strong></label>
+
+                  <hr />
+
+                  <label className="table-label">
+                    Revenue Imbalance (€) <strong>
+                      {RevenueImbalance !== null ? formatNumbers(RevenueImbalance[0]) : null}
+                      {RevenueImbalance !== null && RevenueImbalance[1] !== null ? ` (${formatNumbers(RevenueImbalance[1], 1)}%)` : ""}
+                    </strong>
+                  </label>
+
+                  <label className="table-label">
+                    Revenue Congestion (€) <strong>
+                      {RevenueCongestion !== null ? formatNumbers(RevenueCongestion[0]) : null}
+                      {RevenueCongestion !== null && RevenueCongestion[1] !== null ? ` (${formatNumbers(RevenueCongestion[1], 1)}%)` : ""}
+                    </strong>
+                  </label>
+
+                  <label className="table-label">
+                    Power Imbalance (MW) <strong>
+                      {PowerImbalance !== null ? formatNumbers(PowerImbalance[0]) : null}
+                      {PowerImbalance !== null && PowerImbalance[1] !== null ? ` (${formatNumbers(PowerImbalance[1], 1)}%)` : ""}
+                    </strong>
+                  </label>
+
+                  <label className="table-label">
+                    Power Congestion (MW) <strong>
+                      {PowerCongestion !== null ? formatNumbers(PowerCongestion[0]) : null}
+                      {PowerCongestion !== null && PowerCongestion[1] !== null ? ` (${formatNumbers(PowerCongestion[1], 1)}%)` : ""}
+                    </strong>
+                  </label>
                 </div>
               </div>
               <div className="graph-content">
                 <div className="graph-content-box">      
-                
+                  {socConfig.data && socConfig.options && (
+                    <div className="graph-item large">
+                        <Line data={socConfig.data} options={socConfig.options} />
+                    </div>                      
+                  )}
+                  {ImbalanceChargingConfig.data && ImbalanceChargingConfig.options && (
+                    <div className="graph-item large">
+                        <Line data={ImbalanceChargingConfig.data} options={ImbalanceChargingConfig.options} />
+                    </div>                      
+                  )}
+                  {CongestionChargingConfig.data && CongestionChargingConfig.options && (
+                    <div className="graph-item large">
+                        <Line data={CongestionChargingConfig.data} options={CongestionChargingConfig.options} />
+                    </div>                      
+                  )}
+                  {chargingGridRenConfig.data && chargingGridRenConfig.options && (
+                    <div className="graph-item large">
+                        <Line data={chargingGridRenConfig.data} options={chargingGridRenConfig.options} />
+                    </div>                      
+                  )}
                 </div>
               </div>            
             </div>
@@ -647,7 +861,7 @@ function WebApp() {
               </div>
               <div className="graph-content">
                 <div className="graph-content-box">      
-                
+                  
                 </div>
               </div>            
             </div>

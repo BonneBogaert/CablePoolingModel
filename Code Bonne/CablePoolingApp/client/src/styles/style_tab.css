@@ -9,7 +9,7 @@
     border: none;
     padding: 8px 16px;
     border-radius: 15px;
-    background-color: rgba(168, 230, 207, 0);
+    background-color: rgba(168, 230, 207, 0.4);
     font-size: var(--subtitle_label_size);
     color: black;
     cursor: pointer;

@@ -278,7 +278,7 @@ class GraphService {
       };
   }
 
-  static RenGenChart(RenGen, day) {
+  static RenGenChart(RenGen, solarGen, day) {
     const colors = [
         'rgba(255, 99, 132, 0.5)',  // Red
         'rgba(54, 162, 235, 0.8)',  // Blue
@@ -293,6 +293,10 @@ class GraphService {
       ];
 
       const firstDayRenGen = RenGen.slice(96*(day-1), 96*day);
+      const firstDaySolarGen = solarGen.slice(96*(day-1), 96*day);
+      const firstDayWindGen = firstDayRenGen.map((value, index) => {
+        return value - firstDaySolarGen[index];
+      });
 
       return {
         type: 'line',
@@ -305,13 +309,30 @@ class GraphService {
             }),
             datasets: [
                 {  // First dataset (Charge)
-                    label: 'Renewable Generation',
+                    label: 'Total',
                     data: firstDayRenGen,  
                     borderColor: colors[3],  // Color of the line
                     backgroundColor: colors[3],  // Fill color beneath the line
-                    fill: true,  // Ensure the area below the line is filled
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                }, 
+                {  // First dataset (Charge)
+                    label: 'Solar',
+                    data: firstDaySolarGen,  
+                    borderColor: colors[4],  // Color of the line
+                    backgroundColor: colors[4],  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                }, 
+                {  // First dataset (Charge)
+                    label: 'Wind',
+                    data: firstDayWindGen,  
+                    borderColor: colors[5],  // Color of the line
+                    backgroundColor: colors[5],  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
                 }
-            ]
+            ]            
         },
         options: {
             scales: {
@@ -360,9 +381,280 @@ class GraphService {
             }
         }
       };
-  }
+  }  
 
-  
+  static SoCChart(soc, day) {
+    const colors = [
+        'rgba(255, 99, 132, 0.5)',  // Red
+        'rgba(54, 162, 235, 0.8)',  // Blue
+        'rgba(255, 206, 86, 0.8)',  // Yellow
+        'rgba(75, 192, 192, 0.5)',  // Green
+        'rgba(153, 102, 255, 0.5)', // Purple
+        'rgba(255, 159, 64, 0.5)',  // Orange
+        'rgba(99, 132, 255, 0.5)',  // Light Blue
+        'rgba(192, 192, 75, 0.5)',  // Light Green
+        'rgba(255, 102, 153, 0.5)', // Pink
+        'rgba(128, 0, 0, 0.5)'      // Maroon
+      ];
+
+      const daySoc = soc.slice(96*(day-1), 96*day);
+
+      return {
+        type: 'line',
+        data: {
+            labels: daySoc.map((_, index) => {
+                if (index % 4 === 0) {  // for every 4th item
+                    return `${index / 4}`;  // return the hour, e.g., "1:00", "2:00", ...
+                }
+                return '';  // for other items, return an empty string so no label is shown
+            }),
+            datasets: [
+                {  // First dataset (Charge)
+                    label: 'State of Charge',
+                    data: daySoc,  
+                    borderColor: colors[7],  // Color of the line
+                    backgroundColor: colors[7],  // Fill color beneath the line
+                    fill: true,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                }
+            ]
+        },
+        options: {
+            scales: {
+                y: {
+                    title: {
+                        display: true,
+                        text: 'MW', // Set the y-axis label here
+                        align: 'end'
+                    },                    
+                    ticks: {
+                        callback: function(value) {
+                            return value; // No need for '€' prefix here, since it's set as y-axis label
+                        }
+                    }                    
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Hours', // Set the x-axis label here
+                        align: 'end'
+                    },
+                    grid: {
+                        drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+                    },
+                    ticks: {
+                        maxRotation: 0, // Prevents ticks from rotating
+                        minRotation: 0,  // Prevents ticks from rotating
+                        autoSkip: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                title: {
+                    display: true,
+                    text: 'Day '+ day + ': State of charge battery',
+                    font: {
+                        size: 16,
+                        weight: 'bold'
+                    },
+                    position: 'top'
+                }
+            }
+        }
+      };
+  }  
+
+  static ChargingChart(charging, disCharging, day, color, label) {
+    const colors = [
+        'rgba(255, 99, 132, 0.5)',  // Red
+        'rgba(54, 162, 235, 0.8)',  // Blue
+        'rgba(255, 206, 86, 0.8)',  // Yellow
+        'rgba(75, 192, 192, 0.5)',  // Green
+        'rgba(153, 102, 255, 0.5)', // Purple
+        'rgba(255, 159, 64, 0.5)',  // Orange
+        'rgba(99, 132, 255, 0.5)',  // Light Blue
+        'rgba(192, 192, 75, 0.5)',  // Light Green
+        'rgba(255, 102, 153, 0.5)', // Pink
+        'rgba(128, 0, 0, 0.5)'      // Maroon
+      ];
+
+      const daycharging = charging.slice(96*(day-1), 96*day);
+      const daydisCharging = disCharging.slice(96*(day-1), 96*day);
+
+      return {
+        type: 'line',
+        data: {
+            labels: daycharging.map((_, index) => {
+                if (index % 4 === 0) {  // for every 4th item
+                    return `${index / 4}`;  // return the hour, e.g., "1:00", "2:00", ...
+                }
+                return '';  // for other items, return an empty string so no label is shown
+            }),
+            datasets: [
+                {  // First dataset (Charge)
+                    label: 'Charging',
+                    data: daycharging,  
+                    borderColor: colors[color],  // Color of the line
+                    backgroundColor: colors[color],  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                },
+                {  // First dataset (Charge)
+                    label: 'discharging',
+                    data: daydisCharging,  
+                    borderColor: colors[color+2],  // Color of the line
+                    backgroundColor: colors[color+2],  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                }
+            ]
+        },
+        options: {
+            scales: {
+                y: {
+                    title: {
+                        display: true,
+                        text: 'MW', // Set the y-axis label here
+                        align: 'end'
+                    },                    
+                    ticks: {
+                        callback: function(value) {
+                            return value; // No need for '€' prefix here, since it's set as y-axis label
+                        }
+                    }                    
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Hours', // Set the x-axis label here
+                        align: 'end'
+                    },
+                    grid: {
+                        drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+                    },
+                    ticks: {
+                        maxRotation: 0, // Prevents ticks from rotating
+                        minRotation: 0,  // Prevents ticks from rotating
+                        autoSkip: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                title: {
+                    display: true,
+                    text: 'Day '+ day + ': charging and discharging ' + label +' market',
+                    font: {
+                        size: 16,
+                        weight: 'bold'
+                    },
+                    position: 'top'
+                }
+            }
+        }
+      };
+  }  
+
+  static chargingGridRenewableChart(grid, ren, day) {
+    const colors = [
+        'rgba(255, 99, 132, 0.5)',  // Red
+        'rgba(54, 162, 235, 0.8)',  // Blue
+        'rgba(255, 206, 86, 0.8)',  // Yellow
+        'rgba(75, 192, 192, 0.5)',  // Green
+        'rgba(153, 102, 255, 0.5)', // Purple
+        'rgba(255, 159, 64, 0.5)',  // Orange
+        'rgba(99, 132, 255, 0.5)',  // Light Blue
+        'rgba(192, 192, 75, 0.5)',  // Light Green
+        'rgba(255, 102, 153, 0.5)', // Pink
+        'rgba(128, 0, 0, 0.5)'      // Maroon
+      ];
+
+      const dayGrid = grid.slice(96*(day-1), 96*day);
+      const dayRen = ren.slice(96*(day-1), 96*day);
+
+      return {
+        type: 'line',
+        data: {
+            labels: dayGrid.map((_, index) => {
+                if (index % 4 === 0) {  // for every 4th item
+                    return `${index / 4}`;  // return the hour, e.g., "1:00", "2:00", ...
+                }
+                return '';  // for other items, return an empty string so no label is shown
+            }),
+            datasets: [
+                {  // First dataset (Charge)
+                    label: 'Charging grid',
+                    data: dayGrid,  
+                    borderColor: colors[1],  // Color of the line
+                    backgroundColor: colors[1],  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                },
+                {  // First dataset (Charge)
+                    label: 'charging renewables',
+                    data: dayRen,  
+                    borderColor: colors[2],  // Color of the line
+                    backgroundColor: colors[2],  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 0,  // Hide the points
+                }
+            ]
+        },
+        options: {
+            scales: {
+                y: {
+                    title: {
+                        display: true,
+                        text: 'MW', // Set the y-axis label here
+                        align: 'end'
+                    },                    
+                    ticks: {
+                        callback: function(value) {
+                            return value; // No need for '€' prefix here, since it's set as y-axis label
+                        }
+                    }                    
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Hours', // Set the x-axis label here
+                        align: 'end'
+                    },
+                    grid: {
+                        drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+                    },
+                    ticks: {
+                        maxRotation: 0, // Prevents ticks from rotating
+                        minRotation: 0,  // Prevents ticks from rotating
+                        autoSkip: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                title: {
+                    display: true,
+                    text: 'Day '+ day + ': comparison charging source',
+                    font: {
+                        size: 16,
+                        weight: 'bold'
+                    },
+                    position: 'top'
+                }
+            }
+        }
+      };
+  }  
 }
 
 export default GraphService;

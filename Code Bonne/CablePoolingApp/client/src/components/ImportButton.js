@@ -11,6 +11,7 @@ function ImportButton({setYearDataset,
     setPriceC, 
     setVolumeC, 
     setRenewableGeneration, 
+    setSolarGeneration,
     setTimesteps,
     setPriceIConfig,
     setRenGenConfig,
@@ -43,14 +44,13 @@ function ImportButton({setYearDataset,
         const data = evt.target.result;
   
         try {
+          //FIXME: manual get from excel
           const workbook = XLSX.read(data, { type: 'binary' });
           const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const worksheet2 = workbook.Sheets[workbook.SheetNames[1]];          
           const jsonData = XLSX.utils.sheet_to_json(worksheet, { raw: false });
-  
-          const excelBaseDate = new Date(1900, 0, 1); // January 1, 1900
-          const cellValue = workbook.Sheets[workbook.SheetNames[0]]['A2'].v;
-  
-          
+          const jsonData2 = XLSX.utils.sheet_to_json(worksheet2, { raw: false });
+                      
           const timestepsList = Object.keys(jsonData);
           setTimesteps(timestepsList);
   
@@ -61,10 +61,28 @@ function ImportButton({setYearDataset,
           }
           setWeeklyIntervals(weeklyIntervalsData);
   
-          const priceICharge = Object.values(timestepsList.reduce((acc, t) => {acc[t] = jsonData[t]['Charge Price I']; return acc;}, {}));
-          setPriceICharge(priceICharge);   
-          const priceIDischarge = Object.values(timestepsList.reduce((acc, t) => {acc[t] = jsonData[t]['Discharge Price I']; return acc;}, {}));     
-          setPriceIDischarge(priceIDischarge);  
+          const priceICharge = Object.values(timestepsList.reduce((acc, t) => {
+            let chargePrice = jsonData[t]['Charge Price I'];
+            if (chargePrice) {
+                chargePrice = parseFloat(chargePrice.replace('€', '').replace(',', '.').replace(' ', '').trim());
+            } else {
+                chargePrice = null;
+            }
+            acc[t] = chargePrice;
+            return acc;
+          }, {}));
+          setPriceICharge(priceICharge);
+          const priceIDischarge = Object.values(timestepsList.reduce((acc, t) => {
+            let dischargePrice = jsonData[t]['Discharge Price I'];
+            if (dischargePrice) {
+                dischargePrice = parseFloat(dischargePrice.replace('€', '').replace(',', '.').replace(' ', '').trim());
+            } else {
+                dischargePrice = null;
+            }
+            acc[t] = dischargePrice;
+            return acc;
+          }, {}));
+          setPriceIDischarge(priceIDischarge); 
           const priceC = Object.values(timestepsList.reduce((acc, t) => {
             let price = jsonData[t]['Price C'];
             if (price) {
@@ -74,15 +92,30 @@ function ImportButton({setYearDataset,
             }
             acc[t] = price;
             return acc;
-          }, {}));        
+          }, {}));
           setPriceC(priceC);       
           const volumeC = Object.values(timestepsList.reduce((acc, t) => {const volume = jsonData[t]['Volume C']; acc[t] = volume ? volume : null; return acc;}, {}));
           setVolumeC(volumeC);   
           const renewableGeneration = Object.values(timestepsList.reduce((acc, t) => {
             acc[t] = parseFloat(jsonData[t]['Renewable Energy Generation']);
             return acc;
-        }, {}));
+          }, {}));
           setRenewableGeneration(renewableGeneration);
+
+          const solarGeneration = Object.values(timestepsList.reduce((acc, t) => {
+            let solar = jsonData2[t]['Solar Generation '];            
+            if (solar) {
+              solar = parseFloat(solar.replace('€', '').replace(',', '.').replace(' ', '').trim());
+            } else {
+              solar = null;
+            }
+            acc[t] = solar;
+            return acc;
+          }, {}));
+          setSolarGeneration(solarGeneration);
+
+          const excelBaseDate = new Date(1900, 0, 1); // January 1, 1900
+          const cellValue = worksheet['A2'].v;
                 
           if (typeof cellValue === 'number') {
             const dateObj = new Date(excelBaseDate);
@@ -108,7 +141,6 @@ function ImportButton({setYearDataset,
           const maxRenGen = Math.max(...renewableGeneration);
           const minRenGen = Math.min(...renewableGeneration);
           const averageRenGen = renewableGeneration.reduce((a, b) => a + b, 0) / renewableGeneration.length;
-          const sortedRenGen = [...renewableGeneration].sort((a, b) => a - b);
           setRenGenDetails([maxRenGen, minRenGen, averageRenGen]);
   
           setIsModelImported(true);
@@ -126,7 +158,7 @@ function ImportButton({setYearDataset,
           setCongestionConfig(congestionconfigtemp);
   
           //Graph Ren Gen
-          const renGenconfigtemp = GraphService.RenGenChart(renewableGeneration, 1);
+          const renGenconfigtemp = GraphService.RenGenChart(renewableGeneration, solarGeneration, 1);
           setRenGenConfig(renGenconfigtemp)
         } catch (e) {
           console.error("Error reading file:", e);

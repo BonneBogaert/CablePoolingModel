@@ -9,6 +9,7 @@ class requestModel {
       this.priceC = data.priceC;
       this.volumeC = data.volumeC;
       this.renewableGeneration = data.renewableGeneration;
+      this.solarGeneration = data.solarGeneration;
       this.efficiency = data.finalEntries[0];
       this.charge_rate = data.finalEntries[1];
       this.discharge_rate = data.finalEntries[2];

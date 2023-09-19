@@ -187,7 +187,8 @@ def export_results(model, timesteps, price_i_charge, price_i_discharge, price_c,
         'Curtailment Renewable': [model.curtail_renewable[t].value for t in timesteps],
         'State of Charge': [model.soc[t].value for t in timesteps],
         'Income Price C': [
-            price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value
+            price_c[t] * efficiency * model.discharge_c[t].value 
+            - price_c[t] * efficiency * model.charge_c[t].value
             if price_c[t] is not None and volume_c[t] is not None
             else None
             for t in timesteps
