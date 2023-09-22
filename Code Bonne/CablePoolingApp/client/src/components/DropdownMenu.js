@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import '../styles/style_dropdown.css';
 
-function DropdownMenu({setSolver}) {
+function DropdownMenu({setInputValues}) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [selectedSolver, setSelectedSolver] = useState('Choose Solver');
 
@@ -18,7 +18,10 @@ function DropdownMenu({setSolver}) {
                             setSelectedSolver('glpk');
                             setIsMenuOpen(false);
 
-                            setSolver("glpk");
+                            setInputValues(prevState => ({
+                                ...prevState,
+                                solver: "glpk"
+                            }));
                         }} 
                         className="dropdown-option">
                         glpk
@@ -28,7 +31,10 @@ function DropdownMenu({setSolver}) {
                             setSelectedSolver('gurobi');
                             setIsMenuOpen(false);
 
-                            setSolver("gurobi");
+                            setInputValues(prevState => ({
+                                ...prevState,
+                                solver: "gurobi"
+                            }));
                         }} 
                         className="dropdown-option">
                         gurobi

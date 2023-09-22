@@ -143,7 +143,8 @@ class Computation:
         * [cvxpy](https://github.com/cvxpy/cvxpy)
         * [CyLP](https://github.com/coin-or/CyLP),
         * [Google's or-tools](https://developers.google.com/optimization),
-        * [PuLP](https://github.com/coin-or/PuLP)/[DiPPy](https://github.com/coin-or/Dip),
+        * [PuLP](https://github.com/coin-or/PuLP)/
+        * [DiPPy](https://github.com/coin-or/Dip),
         * [python-mip](https://github.com/coin-or/python-mip),
         * [yaposib](https://github.com/coin-or/yaposib) """
         
