@@ -417,7 +417,7 @@ class GraphService {
         const daydisCharging = disCharging.slice(96*(day-1), 96*day);
 
         return {
-            type: 'line',
+            type: 'bar',
             data: {
                 labels: daycharging.map((_, index) => {
                     if (index % 4 === 0) {  // for every 4th item

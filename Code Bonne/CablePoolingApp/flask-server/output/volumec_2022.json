@@ -12984,9 +12984,9 @@
         "day": null
     },
     {
-        "id": "1cc8d352-229b-466e-a2aa-040d3ac1f819",
+        "id": "d3682f31-8ec4-4722-9bba-39ce70e0ecf6",
         "message": "EMT MEE w",
-        "createdTimestamp": 1644434935348,
+        "createdTimestamp": 1644434980129,
         "lastUpdatedTimestamp": 1644436788829,
         "problemAreaDescription": null,
         "requestAreaDescriptionBuyOrders": "Groningen; Friesland; Overijssel; Drenthe; Flevoland (ten noorden Ketelmeer); on all voltage levels",
@@ -13031,7 +13031,12 @@
         "organisationName": "TenneT",
         "complianceType": "VOLUNTARY",
         "type": "TRANSPORTPROBLEM",
-        "bidValidityPeriod": null,
+        "bidValidityPeriod": {
+            "startTime": 1644435000000,
+            "endTime": 1644436800000,
+            "numberOfQuartersInTimeSpan": 2,
+            "durationInHours": 0.5
+        },
         "day": null
     },
     {

@@ -84,9 +84,11 @@ def create_sheet_for_year(target_year, volumeC, priceC):
     # save to xlsx
     # try catch for permission denied error
     try:        
-        df.to_excel(f"Code Bonne/CablePoolingApp/flask-server/output/quarter_data_{target_year}.xlsx", index=False)  
+        #df.to_excel(f"Code Bonne/CablePoolingApp/flask-server/output/quarter_data_{target_year}.xlsx", index=False)  
+        return df.to_dict(orient='list')
     except PermissionError:
         print("Permission denied error, file is open in Excel, cannot save!")
+        return None
 
 def fetch_volumec(target_year):
     all_data = []
@@ -173,21 +175,19 @@ def scrape_data(year):
         pricec = fetch_pricec(year)
         
         if volumec and pricec:
+            print("Successfully retrieved congestion data for year", year)
             # Saving data to JSON file
-            with open(f"Code Bonne/CablePoolingApp/flask-server/output/volumec_{year}.json", 'w', encoding='utf-8') as file:
-                json.dump(volumec, file, ensure_ascii=False, indent=4)
-                
-            print(f"Volume Congestion for year {year} saved to volumec_{year}.json")
-            
+            #with open(f"Code Bonne/CablePoolingApp/flask-server/output/volumec_{year}.json", 'w', encoding='utf-8') as file:
+            #    json.dump(volumec, file, ensure_ascii=False, indent=4)
+                            
             print("Price c", pricec)
-                
-            print(f"Price Congestion for year {year} saved to pricec_{year}.json")
             
             # Call the function
-            create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
+            gopacs = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
             
             return jsonify({
                 "state": "SUCCESS",
+                "gopacs": gopacs,
                 "message": f"Data for year {year} saved successfully!"
             })
         else:

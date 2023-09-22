@@ -21,23 +21,25 @@ class Computation:
         model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals) #The maximum amount of electricity charged from the grid at one PTU for the entire year. 
         model.grid_max_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals) #The maximum amount of electricity charged from the grid at one PTU every week.
 
+        MWTOKW_MULTIPLIER = 1000
+        ENERGYTOPOWER = 4
         # Define objective function
         def objective_rule(model):
             return (
                 sum(
-                    (0.25 * price_i_discharge[t] * efficiency * model.discharge_i[t]
-                    - 0.25 * price_i_charge[t] * efficiency * model.charge_i[t]
-                    - 0.25 * charge_cost * model.charge_i[t]) if price_c[t] is not None and volume_c[t] is not None 
+                    (price_i_discharge[t] * efficiency * model.discharge_i[t]
+                    - price_i_charge[t] * efficiency * model.charge_i[t]
+                    - charge_cost * model.charge_i[t])/ENERGYTOPOWER if price_c[t] is not None and volume_c[t] is not None 
                     else
-                        (0.25 * price_i_discharge[t] * efficiency * model.discharge_i[t]
-                        - 0.25 * price_i_charge[t] * efficiency * model.charge_i[t]
-                        - 0.25 * charge_cost * model.charge_i[t]
-                        - 0.25 * discharge_cost * model.discharge_i[t]
-                        - 0.25 * curtailment_cost * model.curtail_renewable[t])
+                        (price_i_discharge[t] * efficiency * model.discharge_i[t]
+                        - price_i_charge[t] * efficiency * model.charge_i[t]
+                        - charge_cost * model.charge_i[t]
+                        - discharge_cost * model.discharge_i[t]
+                        - curtailment_cost * model.curtail_renewable[t])/ENERGYTOPOWER
                     for t in timesteps
                 )
-                - model.grid_charge_peak * KWcontract_costs * 1000
-                - sum(model.grid_max_charge_peak[w] * KWmax_costs * 1000 for w in range(weekly_intervals_count))
+                - model.grid_charge_peak * KWcontract_costs * MWTOKW_MULTIPLIER
+                - sum(model.grid_max_charge_peak[w] * KWmax_costs * MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
             )
 
         model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
@@ -152,12 +154,12 @@ class Computation:
             solver = pyo.SolverFactory('gurobi')
             solver.options['MIPGap'] = 0.01  # Adjust the MIP gap tolerance (lower values can lead to longer solve times but better solutions)
             solver.options['Threads'] = 4  # Set the number of threads to utilize (adjust based on your CPU cores)
-            #solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
-            #solver.options['TimeLimit'] = 3600  # Set a time limit in seconds for the solver to terminate (adjust as needed)
-            #solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
-            #solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
-            #solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
-            #solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
+            # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
+            # solver.options['TimeLimit'] = 3600  # Set a time limit in seconds for the solver to terminate (adjust as needed)
+            # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
+            # solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
+            # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
+            # solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
             
             results = solver.solve(model, tee=True)
             

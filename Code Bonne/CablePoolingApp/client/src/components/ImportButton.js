@@ -4,7 +4,6 @@ import * as XLSX from 'xlsx'; // Excel handling library
 // Component for the file import button
 function ImportButton({setInputValues, setIsModelImported}) {  
     const [buttonText, setButtonText] = useState('Import model');
-    const [modelYear, setModelYear] = useState("");
   
     // Handler to trigger the file input
     //TODO:remove??
@@ -75,13 +74,13 @@ function ImportButton({setInputValues, setIsModelImported}) {
         const excelBaseDate = new Date(1900, 0, 1); // January 1, 1900
         const cellValue = worksheet1['A2'].v;
               
-        
+        let modelYear = "";
         if (typeof cellValue === 'number') {
           const dateObj = new Date(excelBaseDate);
           dateObj.setDate(excelBaseDate.getDate() + cellValue - 2); // subtracting 2 accounts for Excel's leap year bug
 
           const year = dateObj.getFullYear();
-          setModelYear(year.toString());
+          modelYear = year.toString();
         } else {
           console.error("A2 value is not a recognized format:", cellValue);
         }

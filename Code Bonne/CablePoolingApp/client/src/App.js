@@ -201,6 +201,16 @@ function WebApp() {
     .then(data => {
       if (data.state === 'SUCCESS') {
         console.log("GOPACS success");
+        console.log("GOPACS data", data.gopacs);
+
+        setInputValues(prevState => ({
+          ...prevState,
+          dataset: {
+            ...prevState.dataset,
+            priceC: data.gopacs.Price,
+            volumeC: data.gopacs.Volume
+          }
+        }));
       } else {
         console.error("GOPACS failed");
       }
@@ -499,16 +509,16 @@ function WebApp() {
     const total_costs_temp = total_revenue_temp - total_profits_temp; //Total costs      
 
     const totCycles_temp = (sumIgnoreNull(resultsSolver.ChargeI) + 
-                            sumIgnoreNull(resultsSolver.dischargeI) + 
+                            sumIgnoreNull(resultsSolver.DischargeI) + 
                             sumIgnoreNull(resultsSolver.ChargeC) + 
-                            sumIgnoreNull(resultsSolver.dischargeC)) / 896; //56*16  
+                            sumIgnoreNull(resultsSolver.DischargeC)) / 896; //56*16  
 
     //Lifespan battery
     const totLifespan_temp = 7000/ totCycles_temp;
 
     //Power Imbalance && Congestion
-    const PowerImbalance_temp = sumIgnoreNull(resultsSolver.ChargeI) + sumIgnoreNull(resultsSolver.dischargeI);
-    const PowerCongestion_temp = sumIgnoreNull(resultsSolver.ChargeC) + sumIgnoreNull(resultsSolver.dischargeC);    
+    const PowerImbalance_temp = sumIgnoreNull(resultsSolver.ChargeI) + sumIgnoreNull(resultsSolver.DischargeI);
+    const PowerCongestion_temp = sumIgnoreNull(resultsSolver.ChargeC) + sumIgnoreNull(resultsSolver.DischargeC);    
     const totalPower = PowerImbalance_temp + PowerCongestion_temp
 
     //Revenue Imbalance && Congestion
@@ -604,7 +614,6 @@ function WebApp() {
   useEffect(() => {
     const allDatasetValuesFilled = Object.values(inputValues.dataset).every(value => value !== null);   
     if (allDatasetValuesFilled) {      
-      console.log("allDatasetValuesFilled", daySelect)
       setMarketGraphConfigs({
         priceIconfig: GraphService.PriceIchargeChart(inputValues.dataset.priceICharge, inputValues.dataset.priceIDischarge, daySelect),
         congestionConfig: GraphService.CongestionChart(inputValues.dataset.priceC, inputValues.dataset.volumeC, daySelect),
@@ -690,7 +699,7 @@ function WebApp() {
 
             <div className="button-container">
               <label className="button-label">GOPACS</label>
-              <button className="button" onClick={handleGOPACSclick}>2022</button>
+              <button className="button" onClick={handleGOPACSclick}>Scrape data</button>
             </div>
 
             <hr />
@@ -964,12 +973,12 @@ function WebApp() {
                   )}
                   {expenseGraphConfigs.ImbalanceChargingConfig && (
                     <div className="graph-item large">
-                        <Line data={expenseGraphConfigs.ImbalanceChargingConfig.data} options={expenseGraphConfigs.ImbalanceChargingConfig.options} />
+                        <Bar data={expenseGraphConfigs.ImbalanceChargingConfig.data} options={expenseGraphConfigs.ImbalanceChargingConfig.options} />
                     </div>                      
                   )}
                   {expenseGraphConfigs.CongestionChargingConfig && (
                     <div className="graph-item large">
-                        <Line data={expenseGraphConfigs.CongestionChargingConfig.data} options={expenseGraphConfigs.CongestionChargingConfig.options} />
+                        <Bar data={expenseGraphConfigs.CongestionChargingConfig.data} options={expenseGraphConfigs.CongestionChargingConfig.options} />
                     </div>                      
                   )}
                   {expenseGraphConfigs.chargingGridRenConfig && (
