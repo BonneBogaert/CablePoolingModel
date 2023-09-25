@@ -8,10 +8,9 @@
 
 .solve-button-container {
   display: flex;
-  justify-content: center; 
+  align-items: center;
   margin-top: 30px;
-  height: 100%;            /* Takes up the full height of its container */
-  width: 100%;             /* Takes up the full width of its parent */
+  gap: 10px;
 }
 
 .button {
@@ -31,17 +30,17 @@
 }
 
 .cancel-button {
-  background-color: rgba(255,0,0,0.8);
+  background-color: rgba(255,0,0,0.6);
 }
 .cancel-button:hover {
-  background-color: rgba(255,0,0,0.4);
+  background-color: rgba(255,0,0,0.3);
 }
 
 .error-button {
-  background-color: rgba(255,69,0,0.8);
+  background-color: rgba(255,69,0,0.6);
 }
 .error-button:hover {
-  background-color: rgba(255,69,0,0.4);  
+  background-color: rgba(255,69,0,0.3);  
 }
 
 .day-button {
@@ -51,10 +50,63 @@
   background-color: var(--primary-light-green); /* A light gray */
   cursor: pointer;
   outline: none; 
-  border-width: 0px;
+  border: none;
   margin: 0 0.2vw;
+}
+
+.save-button {
+  flex: 1;
+  border-radius: 50%; /* Makes the button a circle */
+  aspect-ratio: 1 / 1;
+  background-color: var(--primary-light-green); /* A light gray */
+  outline: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.save-button:hover {
+  background-color: #8BC4A9; /* A bit darker gray on hover */
+}
+
+.save-button img {
+  max-width: 60%;
+  max-height: 60%;
 }
 
 .day-button:hover {
   background-color: #8BC4A9; /* A bit darker gray on hover */
+}
+
+.checkbox-container {
+  width: 80%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.styled-checkbox {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border: 1px solid gray;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.styled-checkbox:checked {
+  background-color: var(--primary-light-green);
+  border: 1px solid var(--primary-light-green);
+  border-radius: 50%;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'><path fill='white' d='M20,6.83L18.59,5.41,9,15,5.41,11.41,4,12.83l5,5Z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.styled-checkbox:disabled {
+  background-color: white;
+  border: 1px solid var(--primary-light-green);
+  border-radius: 50%;
 }

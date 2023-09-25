@@ -14,4 +14,8 @@ export function formatNumbers(num, rounded=2) {
     integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
     
     return `${integerPart}.${decimalPart}`;
-  }
+}
+
+export const computeShare = (value, total) => {
+    return 100 * value / total;
+};

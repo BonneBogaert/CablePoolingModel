@@ -66,7 +66,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--padding_label);
+  margin-top: var(--padding_label);
 }
 
 .result-container {
