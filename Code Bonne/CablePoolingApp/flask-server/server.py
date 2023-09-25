@@ -15,7 +15,6 @@ results = {}
 task_statuses = {}
 computations = {}
 run_status = {}
-tasks = {}
 
 BASE_URL_VOLUMEC = 'https://idcons.gopacs-services.eu/public/'
 ENDPOINT_VOLUMEC = 'announcements?page={page}&size=100'
@@ -287,16 +286,16 @@ def threaded_compute_task(task_id, data):
             result = responseModel(solver_results, modelConstrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c)
             results[task_id] = result.to_dict()      
               
-            task_statuses[task_id] = "completed"
+            task_statuses[task_id] = "COMPLETED"
             
             print("Task ID", task_id, "completed.")
-        else:
-            print("Task ID", task_id, "failed.")
-            task_statuses[task_id] = "failed"
+        elif task_statuses[task_id] != "STOPPED":
+            print("Task ID", task_id, "FAILURE.")
+            task_statuses[task_id] = "FAILURE"
     else:
         print("Something is null")
-        print("Task ID", task_id, "failed.")
-        task_statuses[task_id] = "failed"        
+        print("Task ID", task_id, "FAILURE.")
+        task_statuses[task_id] = "FAILURE"        
     
 @app.route('/cablepooling/compute_model', methods=['POST'])
 def compute_model():
@@ -304,7 +303,7 @@ def compute_model():
     data = request.json
     task_id = str(uuid.uuid4())  # Generate a unique task ID
     print("Generated Task ID:", task_id)
-    task_statuses[task_id] = "pending"  # Set the initial status as pending
+    task_statuses[task_id] = "PENDING"  # Set the initial status as pending
     thread = threading.Thread(target=threaded_compute_task, args=(task_id, data))
     thread.start()
     return jsonify({"task_id": task_id}), 202
@@ -314,30 +313,28 @@ def compute_status(task_id):
     if task_id in results:
         print("send result")
         result_data = results[task_id]
-        result_data["state"] = "SUCCESS"
+        result_data["status"] = "SUCCESS"
         data_size_str = get_data_size(result_data)
         result_data["size"] = data_size_str
         
         return jsonify(result_data)
     elif task_id in task_statuses:
         status = task_statuses[task_id]
-        if status == "completed":
-            return jsonify({"status": "completed"})
-        elif status == "pending":
+        if status == "PENDING":
             comp = computations.get(task_id)
             if comp is not None:
                 run_status_value  = comp.get_run_status()
                 if run_status_value  is not None:
                     run_status[task_id] = run_status_value
-                    return jsonify({"status": "pending", "run_status": run_status_value})
+                    return jsonify({"status": "PENDING", "run_status": run_status_value})
                 else:
-                    return jsonify({"status": "pending", "run_status": "Unknown"})
+                    return jsonify({"status": "PENDING", "run_status": "Unknown"})
             else:
                 return jsonify({"status": "Computation object is None"})
-        elif status == "failed":
-            result_data = results[task_id]
-            result_data["state"] = "FAILURE"
-            return jsonify(result_data)
+        elif status == "FAILURE":
+            return jsonify({"status": "FAILURE"})
+        elif status == "STOPPED":
+            return jsonify({"status": "STOPPED"})
     else:
         return jsonify({"status": "task not found"}), 404
 
@@ -355,6 +352,18 @@ def get_last_results():
         return jsonify(last_result)
     else:
         return jsonify({"error": "No results available"})
+
+@app.route('/cablepooling/compute_model/stop/<task_id>', methods=['POST'])
+def stop_compute_model(task_id):
+    comp = computations.get(task_id)
+    if comp is not None:
+        print("Stopping computation for task ID: ", task_id)
+        comp.stop()
+        task_statuses[task_id] = "STOPPED"
+    else:
+        print("Computation object is None")
+    
+    return jsonify({"status": "STOPPED"}), 202
 
 def export_results(model, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost):
     # Export results to Excel file
@@ -412,6 +421,7 @@ def export_results(model, timesteps, price_i_charge, price_i_discharge, price_c,
 
 if __name__ == '__main__':
     print("Starting server...")
+    #FIXME: local file
     os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
     
     app.run(debug=True)

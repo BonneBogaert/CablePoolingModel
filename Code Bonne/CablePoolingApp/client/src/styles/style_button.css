@@ -30,6 +30,20 @@
   background-color: #8BC4A9; /* Slightly darker shade for hover effect */
 }
 
+.cancel-button {
+  background-color: rgba(255,0,0,0.8);
+}
+.cancel-button:hover {
+  background-color: rgba(255,0,0,0.4);
+}
+
+.error-button {
+  background-color: rgba(255,69,0,0.8);
+}
+.error-button:hover {
+  background-color: rgba(255,69,0,0.4);  
+}
+
 .day-button {
   padding: 0.5vh 0.8vw;
   border-radius: 15px;

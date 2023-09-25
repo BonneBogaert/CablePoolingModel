@@ -3,9 +3,10 @@ import pyomo.environ as pyo
 class Computation:
     def __init__(self):
         self.run_status = ""
+        self.stop_flag = False
     
     def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs):
-        print("Defining model...")
+        print("Defining model...")        
         
         self.run_status = "defining model"  
         # Define the Pyomo model
@@ -177,6 +178,9 @@ class Computation:
         self.run_status = "starting computation"
         
         max_soc = charge_rate / Bess_value
+        
+        if self.stop_flag:
+            return None, None
                         
         modelDefined = self.define_model(
             timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
@@ -184,15 +188,24 @@ class Computation:
             curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs
         )
         
+        if self.stop_flag:
+            return None, None
+        
         modelConstrained = self.define_constraints(
             modelDefined, timesteps, price_c, volume_c, renewable_generation, 
             efficiency, charge_rate, discharge_rate, max_soc, 
             weekly_intervals, weekly_intervals_count
         )
         
+        if self.stop_flag:
+            return None, None
+        
         solver_results = self.solve_model(modelConstrained, solver)
                 
         return solver_results, modelConstrained
-    
+        
     def get_run_status(self):
         return self.run_status
+
+    def stop(self):
+        self.stop_flag = True

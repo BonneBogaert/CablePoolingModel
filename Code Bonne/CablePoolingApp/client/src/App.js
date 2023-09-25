@@ -18,9 +18,8 @@ import './styles/style_tab.css';
 
 // TODO: v1.0
 //graphs and results section
-//is the data correct, set back to 50MW start_soc, any difference?
+//is the data correct
 //Battery comparison section
-//Renewable energy solar and wind divided
 
 //use enum with task statusses
 //Save run info, elapsed time, solver time, way of solving, size of payload, etc.
@@ -90,9 +89,10 @@ function WebApp() {
 
   // States to track statusses
   const [isModelImported, setIsModelImported] = useState(false);
-  const [isSolveButtonDisabled, setIsSolveButtonDisabled] = useState(false);
   const [isServerRunning, setIsServerRunning] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  const [isSolving, setIsSolving] = useState(0); //0 = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
 
   // Track active results tab
   const [activeTab, setActiveTab] = useState('tab1');
@@ -100,8 +100,6 @@ function WebApp() {
   // Check which date is selected
   const [daySelect, setDaySelect] = useState(1);  
 
-  //Solve button text 
-  const [solveButtonText, setSolveButtonText] = useState("Solve");  
   //Solver status text //TODO: ""
   const [runStatus, setRunStatus] = useState(null);  
 
@@ -120,6 +118,8 @@ function WebApp() {
     GridChargePeak: null,
     GridMaxChargePeak: [],    
   });
+
+  const [taskId, setTaskId] = useState(null);
   
   //Calculated values, market & renewables
   const [calculatedMarketRenewables, setCalculatedMarketRenewables] = useState({
@@ -275,135 +275,166 @@ function WebApp() {
     .then(data => {
       console.log("Saved data", data) 
       if (data && data.state && data.state === 'SUCCESS') {
+        checkIfAllowedToSolve();
         handleResults(data);
       }
     }) 
   };
 
+  //Check these three states to enable solve button
+  const checkIfAllowedToSolve = () => {
+    if (isModelImported && inputValues.solver && isServerRunning) {
+      if (isSolving == 0) {
+        setIsSolving(1);
+      }
+    } else {
+      setIsSolving(0);
+    }
+  };
+
   // Check server status upon component mounting
   useEffect(() => {
     if (isLoading) checkServerStatus();
-  }, [isLoading]);
+  }, [isLoading, checkServerStatus]);
+
+  //Check when solver is selected to enable the solve button
+  useEffect(() => {
+    checkIfAllowedToSolve();
+  }, [inputValues.solver]);
 
   const handleSolveClick = () => {
-    const allDatasetValuesFilled = Object.values(inputValues.dataset).every(value => value !== null);
+    if (isSolving == 0) { //If solve is clicked when it is not allowed, normally impossible
+      console.error("Error: not allowed to solve, not all data is ready.");
+    } else if (isSolving == 1 || isSolving == 4 || isSolving == 3) { //If allowed to solve or trying again after error, or after solve      
+      const allDatasetValuesFilled = Object.values(inputValues.dataset).every(value => value !== null);
 
-    if (allDatasetValuesFilled) {
-        const startTime = Date.now();   
-        setIsSolveButtonDisabled(true);
-        setSolveButtonText("Solving...");
-        setRunStatus("Starting computation...");
+      if (allDatasetValuesFilled) {
+          const startTime = Date.now();   
+          setIsSolving(2);   
+          setRunStatus("Starting computation...");
 
-        const formatPayloadForModel = () => {
-          const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {
-            const value = field.value ? field.value : parseFloat(field.placeholder);
-            acc[index] = value;
-            return acc;
-          }, []);
-        
-          return {
-            ...inputValues.dataset,
-            finalEntries: batteryParameters,
-            bess_cvalue: parseFloat(inputValues.sliderValue),
-            solver: inputValues.solver,
+          const formatPayloadForModel = () => {
+            const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {
+              const value = field.value ? field.value : parseFloat(field.placeholder);
+              acc[index] = value;
+              return acc;
+            }, []);
+          
+            return {
+              ...inputValues.dataset,
+              finalEntries: batteryParameters,
+              bess_cvalue: parseFloat(inputValues.sliderValue),
+              solver: inputValues.solver,
+            };
           };
-        };
 
-        const payload = new requestModel(formatPayloadForModel());        
+          const payload = new requestModel(formatPayloadForModel());        
 
-        //TODO: check for wrong data types, if so, return error, null
+          //TODO: check for wrong data types, if so, return error, null
 
-        console.log("payload", payload)
+          console.log("payload", payload)
 
-        fetch('/cablepooling/compute_model', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        })
-        .then(response => {
-          console.log("response", response);
+          fetch('/cablepooling/compute_model', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          })
+          .then(response => {
+            console.log("response", response);
 
-          return response.json(); // Return the Promise here
-        })
-        .then(data => {
-          const taskId = data.task_id;
-          console.log("Task ID:", taskId.toString());
+            return response.json(); // Return the Promise here
+          })
+          .then(data => {
+            const taskId = data.task_id;
+            setTaskId(taskId);
+            console.log("Task ID:", taskId.toString());
 
-          let iterationCount = 0;
-        
-          const pollStatus = () => {
-            fetch(`/cablepooling/compute_status/${taskId}`)
-            .then(response => {
-              if (response.status === 404) {
-                console.log("Task not found. Stopping polling.");
-                clearInterval(interval); // Stop polling
-                return Promise.reject("Task not found");
-              }
-              return response.json();
-            })
-            .then(statusData => {
-              if (statusData.state === 'SUCCESS') {
-                console.log(`Task Status: completed`);
-                // Handle the result from the server here
-                console.log("Computation results: ", statusData);
-        
-                setSolveButtonText("Solve");
-                const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
-                console.log(`Solving took ${timeTakenInMinutes} minutes.`);
-
-                setRunStatus(`Model solved in ${timeTakenInMinutes} min.`);
-                
-                setIsSolveButtonDisabled(false);
-
-                clearInterval(interval);
-
-                handleResults(statusData);
-              } else if (statusData.state === 'FAILURE') { //not used
-                console.error("Error: Computation failed.");
-                setSolveButtonText("Error! Try Again.");
-                setIsSolveButtonDisabled(false);
-
-                clearInterval(interval);
-              } else {
-                console.log(`Task Status: pending, ${statusData.run_status}`);
-                //Get specific status
-                if (statusData.run_status) {
-                  setRunStatus(statusData.run_status)
+            let iterationCount = 0;
+          
+            const pollStatus = () => {
+              fetch(`/cablepooling/compute_status/${taskId}`)
+              .then(response => {
+                if (response.status === 404) {
+                  console.log("Task not found. Stopping polling.");
+                  clearInterval(interval); // Stop polling
+                  return Promise.reject("Task not found");
                 }
+                return response.json();
+              })
+              .then(statusData => {
+                if (statusData.status === 'SUCCESS') {
+                  console.log(`Task Status: completed`);
+                  // Handle the result from the server here
+                  console.log("Computation results: ", statusData);
+          
+                  setIsSolving(3);
+                  const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
+                  console.log(`Solving took ${timeTakenInMinutes} minutes.`);
+
+                  setRunStatus(`Model solved in ${timeTakenInMinutes} min.`);
+                  
+                  clearInterval(interval);
+
+                  handleResults(statusData);
+                } else if (statusData.status === 'FAILURE') { //not used
+                  console.error("Error: Computation failed.");
+                  setIsSolving(4);
+
+                  clearInterval(interval);
+                } else if (statusData.status === 'STOPPED') { //not used
+                  console.log("Computation stopped");
+                  setRunStatus("Computation stopped.")
+                  setIsSolving(1);
+
+                  clearInterval(interval);
+                } else {
+                  console.log(`Task Status: pending, ${statusData.run_status}`);
+                  //Get specific status
+                  if (statusData.run_status) {
+                    setRunStatus(statusData.run_status)
+                  }
+                }
+              })
+              .catch(error => {
+                console.error("Error:", error);
+                setIsSolving(4);
+                clearInterval(interval); // Stop polling
+              });
+              // Increment the counter after each iteration
+              iterationCount++;
+
+              // After 5 iterations, change the polling interval to 10 seconds
+              if (iterationCount === 5) {
+                clearInterval(interval);
+                interval = setInterval(pollStatus, 10000);
               }
-            })
-            .catch(error => {
-              console.error("Error:", error);
-              setSolveButtonText("Error! Try Again.");
-              setIsSolveButtonDisabled(false);
-              clearInterval(interval); // Stop polling
-            });
-            // Increment the counter after each iteration
-            iterationCount++;
+            };
 
-            // After 5 iterations, change the polling interval to 10 seconds
-            if (iterationCount === 5) {
-              clearInterval(interval);
-              interval = setInterval(pollStatus, 10000);
-            }
-          };
-
-          pollStatus();
-        
-          //Start polling for status
-          //TODO: change interval to 3 seconds in production
-          let interval = setInterval(pollStatus, 3000);
-        })
-        .catch(error => {
-          console.error("Error:", error);
-          setSolveButtonText("Error! Try Again.");
-          setIsSolveButtonDisabled(false);
-        });
+            pollStatus();
+          
+            //Start polling for status
+            //TODO: change interval to 3 seconds in production
+            let interval = setInterval(pollStatus, 3000);
+          })
+          .catch(error => {
+            console.error("Error:", error);
+            setIsSolving(4);
+          });
+      } else {
+        console.error("Error: not all data has been imported.");
+        setIsSolving(0);   
+      }    
+    } else if (isSolving == 2) { // If cancelling the solve
+      setIsSolving(5);
+      //cancelling back end, waiting for cancel
+      fetch(`/cablepooling/compute_model/stop/${taskId}`, {
+        method: 'POST',
+      });
     } else {
-      console.error("Error: not all data has been imported.");
-    }    
+      console.error("Error: undefined solving state");
+    }
   };
 
   const computeShare = (value, total) => {
@@ -593,10 +624,33 @@ function WebApp() {
     });
   };
 
+  const getButtonClassName = (isSolving) => {
+    switch (isSolving) {
+      case 2: 
+      case 5:
+        return "cancel-button";
+      case 4: return "error-button";
+      default: return "";
+    }
+  };
+  
+  const getButtonText = (isSolving) => {
+    switch (isSolving) {
+      case 0: return "Input incomplete";
+      case 1: return "Solve";      
+      case 2: return "Cancel";
+      case 3: return "Solved!";
+      case 4: return "Error! Try Again";
+      case 5: return "Cancelling...";
+      default: return "Solve";
+    }
+  };
+
   useEffect(() => {
     const allDatasetValuesFilled = Object.values(inputValues.dataset).every(value => value !== null);
 
     if (allDatasetValuesFilled) {      
+      checkIfAllowedToSolve();
       setMarketRenewables();
     }
   }, [inputValues.dataset])
@@ -607,7 +661,7 @@ function WebApp() {
     if (allValuesFilled) {      
       setTransportAndShares();
       setComputedResults();
-    }  
+    }
   }, [resultsSolver, inputValues.batteryparams]); 
 
   //Listen for changes and update charts
@@ -635,7 +689,7 @@ function WebApp() {
         chargingGridRenConfig: GraphService.chargingGridRenewableChart(calculatedExpensiveInfo.ChargingGrid, calculatedExpensiveInfo.ChargingRenewable, daySelect)
       });
     }
-  }, [calculatedExpensiveInfo, daySelect]);
+  }, [calculatedExpensiveInfo, daySelect, resultsSolver]);
   
   //layout of screen
   return (
@@ -690,12 +744,16 @@ function WebApp() {
 
             <hr />
 
+            <div className="box-title">Wind & Solar data</div>           
+
             <ImportButton 
               setInputValues={setInputValues}
               setIsModelImported={setIsModelImported}
             />
 
             <hr />
+
+            <div className="box-title">Congestion</div>
 
             <div className="button-container">
               <label className="button-label">GOPACS</label>
@@ -706,12 +764,17 @@ function WebApp() {
             
             <div className="button-container">
               <label className="slider-label">Solver</label>
-              <DropdownMenu setInputValues={setInputValues} />
+              <DropdownMenu setInputValues={setInputValues}/>
             </div>
 
             <div className="solve-button-container">
-              <button className="button" style={{ width: "100%"}} onClick={handleSolveClick} disabled={inputValues.solver ==="" || !isModelImported || isSolveButtonDisabled || !isServerRunning}>
-                {solveButtonText}
+              <button 
+                className={`button ${getButtonClassName(isSolving)}`} 
+                style={{ width: "100%" }} 
+                onClick={handleSolveClick} 
+                disabled={isSolving === 0}
+              >
+                {getButtonText(isSolving)}
               </button>
             </div>
             
