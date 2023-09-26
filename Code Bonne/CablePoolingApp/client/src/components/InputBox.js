@@ -2,8 +2,9 @@ import React from 'react';
 import ImportButton from './ImportButton';
 import DropdownMenu from './DropdownMenu'; // Dropdown component import
 import requestModel from '../model/requestModel';
+import * as XLSX from 'xlsx';
 
-function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, taskId, setTaskId, handleResults, checkIfAllowedToSolve}) {
+function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, taskId, setTaskId, handleResults, checkIfAllowedToSolve, resultsSolver}) {
   //-------------------------------FUNCTIONS---------------------------------------  
 
   // Handle the change of user inputs
@@ -88,9 +89,9 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
 
   // Handle the click of the "Solve" button
   const handleSolveClick = () => {
-    if (isSolving == 0) { //If solve is clicked when it is not allowed, normally impossible
+    if (isSolving === 0) { //If solve is clicked when it is not allowed, normally impossible
       console.error("Error: not allowed to solve, not all data is ready.");
-    } else if (isSolving == 1 || isSolving == 4 || isSolving == 3) { //If allowed to solve or trying again after error, or after solve      
+    } else if (isSolving === 1 || isSolving === 4 || isSolving === 3) { //If allowed to solve or trying again after error, or after solve      
       const allDatasetValuesFilled = Object.values(inputValues.dataset).every(value => value !== null);
 
       if (allDatasetValuesFilled) {
@@ -211,7 +212,7 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
         console.error("Error: not all data has been imported.");
         setIsSolving(0);   
       }    
-    } else if (isSolving == 2) { // If cancelling the solve
+    } else if (isSolving === 2) { // If cancelling the solve
       setIsSolving(5);
       //cancelling back end, waiting for cancel
       fetch(`/cablepooling/compute_model/stop/${taskId}`, {
@@ -223,7 +224,36 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
   };
 
   const handleSaveClick = () => {
-    console.log("Saving results");
+    // Generate a unique file name based on the date
+    const date = new Date();
+    const dateString = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}_${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`;
+    const fileName = `Result_Solver_${dateString}.xlsx`;
+
+    // Create a workbook
+    const wb = XLSX.utils.book_new();
+
+    // Initialize an empty array for the worksheet data
+    const ws_data = [];
+
+    // Create headers based on the keys in resultsSolver
+    const headers = Object.keys(resultsSolver);
+    ws_data.push(headers);
+
+    // Get the length of the longest array in resultsSolver
+    const maxRows = Math.max(...headers.map(h => Array.isArray(resultsSolver[h]) ? resultsSolver[h].length : 0));
+
+    // Fill in the worksheet data
+    for (let i = 0; i < maxRows; i++) {
+      const row = headers.map(h => resultsSolver[h][i] !== undefined ? resultsSolver[h][i] : '');
+      ws_data.push(row);
+    }
+
+    // Create a worksheet and append to workbook
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, "Results");
+
+    // Use XLSX.writeFile to trigger a client-side download
+    XLSX.writeFile(wb, fileName);
   };
 
   //-------------------------------RENDER---------------------------------------

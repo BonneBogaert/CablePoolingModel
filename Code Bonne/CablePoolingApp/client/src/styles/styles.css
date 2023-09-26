@@ -103,6 +103,18 @@ body {
   flex: 1 0 90%;
   overflow: hidden;  /* This ensures content of graph items doesn't overflow */
   padding: 0 1vw;
+  position: relative;
+}
+
+.expand-icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  padding: 10px;
+  cursor: pointer;
+  opacity: 0.5;
 }
 
 .cell-style {

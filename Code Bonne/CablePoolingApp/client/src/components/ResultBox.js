@@ -19,6 +19,11 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
         setDaySelect(Math.min(365, Math.max(1, daySelect + increment)));
     };
 
+    //Expand graph
+    const expandGraph = (index) => {
+      console.log("expanding", index);
+    };
+
     //-------------------------------RENDER---------------------------------------
     return (
         <div className="content-box large">
@@ -84,18 +89,21 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   {marketGraphConfigs.priceIconfig && (
                     <div className="graph-item large">
                         <Bar data={marketGraphConfigs.priceIconfig.data} options={marketGraphConfigs.priceIconfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(marketGraphConfigs.priceIconfig)} />
                     </div>                      
                   )}
 
                   {marketGraphConfigs.congestionConfig && (
                     <div className="graph-item large">
                         <Bar data={marketGraphConfigs.congestionConfig.data} options={marketGraphConfigs.congestionConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(marketGraphConfigs.congestionConfig)} />   
                     </div>                      
                   )}
 
                   {marketGraphConfigs.renGenConfig && (
                     <div className="graph-item large">
                         <Line data={marketGraphConfigs.renGenConfig.data} options={marketGraphConfigs.renGenConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(marketGraphConfigs.renGenConfig)}/>
                     </div>                      
                   )}
                 </div>
@@ -175,6 +183,7 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   {calculatedTransportCosts.ChargePeakConfig && (
                       <div className="graph-item large">
                           <Bar data={calculatedTransportCosts.ChargePeakConfig.data} options={calculatedTransportCosts.ChargePeakConfig.options} />
+                          <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(calculatedTransportCosts.ChargePeakConfig)} />   
                       </div>                      
                   )}
                 </div>                  
@@ -266,26 +275,31 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   {expenseGraphConfigs.cumulRevenueConfig && (
                     <div className="graph-item large">
                         <Bar data={expenseGraphConfigs.cumulRevenueConfig.data} options={expenseGraphConfigs.cumulRevenueConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(calculatedTransportCosts.ChargePeakConfig)} />   
                     </div>                      
                   )}
                   {expenseGraphConfigs.socConfig && (
                     <div className="graph-item large">
                         <Line data={expenseGraphConfigs.socConfig.data} options={expenseGraphConfigs.socConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.socConfig)} />   
                     </div>                      
                   )}
                   {expenseGraphConfigs.ImbalanceChargingConfig && (
                     <div className="graph-item large">
                         <Bar data={expenseGraphConfigs.ImbalanceChargingConfig.data} options={expenseGraphConfigs.ImbalanceChargingConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.ImbalanceChargingConfig)} />   
                     </div>                      
                   )}
                   {expenseGraphConfigs.CongestionChargingConfig && (
                     <div className="graph-item large">
                         <Bar data={expenseGraphConfigs.CongestionChargingConfig.data} options={expenseGraphConfigs.CongestionChargingConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.CongestionChargingConfig)} />   
                     </div>                      
                   )}
                   {expenseGraphConfigs.chargingGridRenConfig && (
                     <div className="graph-item large">
                         <Line data={expenseGraphConfigs.chargingGridRenConfig.data} options={expenseGraphConfigs.chargingGridRenConfig.options} />
+                        <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.chargingGridRenConfig)} />   
                     </div>                      
                   )}
                 </div>

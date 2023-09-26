@@ -225,7 +225,7 @@ function WebApp() {
     const atLeastOneChecked = (newState ?? windSolarChecked).some((isChecked) => isChecked);
 
     if (isModelImported && inputValues.solver && isServerRunning && atLeastOneChecked) {
-      if (isSolving == 0) {
+      if (isSolving === 0) {
         setIsSolving(1);
       }
     } else {
@@ -509,6 +509,7 @@ function WebApp() {
           setTaskId={setTaskId}
           handleResults={handleResults}
           checkIfAllowedToSolve={checkIfAllowedToSolve}
+          resultsSolver={resultsSolver}
         />
 
         <ResultBox
