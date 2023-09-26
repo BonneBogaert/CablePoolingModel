@@ -5,10 +5,10 @@ class Computation:
         self.run_status = ""
         self.stop_flag = False
     
-    def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs):
-        print("Defining model...")        
+    def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, testScenario=None):
+        print("Defining model...")
         
-        self.run_status = "defining model"  
+        self.run_status = "defining model"
         # Define the Pyomo model
         model = pyo.ConcreteModel()
         
@@ -24,6 +24,16 @@ class Computation:
 
         MWTOKW_MULTIPLIER = 1000
         ENERGYTOPOWER = 4
+        
+        finalKWMax_cost = KWmax_costs
+        finalKWContract_cost = KWcontract_costs
+
+        if testScenario is not None and 'id' in testScenario and testScenario['id'] == 99:
+            if 'kwmax' in testScenario and 'kwcontract' in testScenario:
+                print("Using test scenario: ", testScenario)
+                finalKWMax_cost = testScenario['kwmax']
+                finalKWContract_cost = testScenario['kwcontract']
+        
         # Define objective function
         def objective_rule(model):
             return (
@@ -39,8 +49,8 @@ class Computation:
                         - curtailment_cost * model.curtail_renewable[t])/ENERGYTOPOWER
                     for t in timesteps
                 )
-                - model.grid_charge_peak * KWcontract_costs * MWTOKW_MULTIPLIER
-                - sum(model.grid_max_charge_peak[w] * KWmax_costs * MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
+                - model.grid_charge_peak * finalKWContract_cost * MWTOKW_MULTIPLIER
+                - sum(model.grid_max_charge_peak[w] * finalKWMax_cost * MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
             )
 
         model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
@@ -173,37 +183,74 @@ class Computation:
             print("Solver not found")
             return None
                 
-    def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs):
+    def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, scenarios):
         print("Starting computation...")      
         self.run_status = "starting computation"
         
-        max_soc = charge_rate / Bess_value
+        print("Starting base case scenario: ")
+        
+        solver_results = []
+        modelsConstrained = []
+        
+        #Base case, no scenarios
+        result, model = self.run_scenario(
+            timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+            efficiency, charge_rate, discharge_rate, charge_cost, discharge_cost,
+            curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, 
+            weekly_intervals, renewable_generation, solver)
+        
+        if result is not None:
+            solver_results.append(result)
+            modelsConstrained.append(model)
+            
+        if scenarios is not None:            
+            for id, scenario in enumerate(scenarios):
+                try:
+                    print("Starting scenario: ", id+1)
+                    result, model = self.run_scenario(
+                        timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                        efficiency, charge_rate, discharge_rate, charge_cost, discharge_cost,
+                        curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, 
+                        weekly_intervals, renewable_generation, solver, testScenario=scenario)
+                    
+                    if result is not None:
+                        solver_results.append(result)
+                        modelsConstrained.append(model)
+                        
+                except Exception as e:
+                    print("Error in scenario: ", scenario)
+                    print(e)
+                
+        return solver_results, modelsConstrained
+        
+    def run_scenario(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, 
+                     charge_rate, discharge_rate, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, 
+                     KWcontract_costs, KWmax_costs, weekly_intervals, renewable_generation, solver, testScenario=None):
+        
+        max_soc = charge_rate / charge_rate  # Replace 'Bess_value' with appropriate value if needed
         
         if self.stop_flag:
-            return None, None
-                        
+            return None
+        
         modelDefined = self.define_model(
             timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
             efficiency, max_soc, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs
-        )
+            curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, testScenario=testScenario)
         
         if self.stop_flag:
-            return None, None
+            return None
         
         modelConstrained = self.define_constraints(
             modelDefined, timesteps, price_c, volume_c, renewable_generation, 
             efficiency, charge_rate, discharge_rate, max_soc, 
-            weekly_intervals, weekly_intervals_count
-        )
+            weekly_intervals, weekly_intervals_count)
         
         if self.stop_flag:
-            return None, None
+            return None
         
-        solver_results = self.solve_model(modelConstrained, solver)
-                
-        return solver_results, modelConstrained
-        
+        solver_result = self.solve_model(modelConstrained, solver)
+        return solver_result, modelConstrained
+    
     def get_run_status(self):
         return self.run_status
 

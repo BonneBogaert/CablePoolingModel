@@ -84,6 +84,66 @@ class GraphService {
   
   }
 
+  // Method to get the configuration for the KWMax Bar Chart
+  static KWMaxFuture(KWMaxYears, years) {
+    const datasets = KWMaxYears.map((chargePeakArray, index) => {
+        return {
+            label: years[index],  // You can adjust this label as you see fit
+            data: chargePeakArray,
+            backgroundColor: this.getColor(index),  // Assuming getColor can accept an index to vary the color
+        };
+    });
+
+    return {
+      type: 'bar',
+      data: {
+          labels: KWMaxYears[0].map((_, index) => `${index + 1}`),
+          datasets: datasets
+      },
+      options: {
+          scales: {
+              y: {
+                  title: {
+                      display: true,
+                      text: '€', // Set the y-axis label here
+                      align: 'end'
+                  },
+                  ticks: {
+                      callback: function(value) {
+                          return value; // No need for '€' prefix here, since it's set as y-axis label
+                      }
+                  }
+              },
+              x: {
+                  title: {
+                      display: true,
+                      text: 'Weeks', // Set the x-axis label here
+                      align: 'end'
+                  },
+                  ticks: {
+                      maxRotation: 0, // Prevents ticks from rotating
+                      minRotation: 0  // Prevents ticks from rotating
+                  }
+              }
+          },
+          plugins: {
+            legend: {
+                display: true,
+                position: 'top'
+            },
+            title: {
+                display: true,
+                text: 'KWMax per week, future scenarios',
+                font: {
+                    size: 16,
+                    weight: 'bold'
+                }
+            }
+          }
+      }
+    };  
+  }
+
   static PriceIchargeChart(priceICharge, priceIDischarge, day) {
       const firstDayDataCharge = priceICharge.slice(96*(day-1), 96*day);
       const firstDayDataDischarge = priceIDischarge.slice(96*(day-1), 96*day);

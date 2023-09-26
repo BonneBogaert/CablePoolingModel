@@ -250,6 +250,7 @@ def threaded_compute_task(task_id, data):
     
     Bess_value = safe_float_convert(data.get('bess_cvalue'))
     solver = data.get('solver')
+    scenarios = data.get('scenarios')
     
     # Checking single values for None
     single_values_to_check = {
@@ -277,15 +278,21 @@ def threaded_compute_task(task_id, data):
         solver_results, modelConstrained = comp.start_computation(
             solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, 
             efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, 
-            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs
-        )
+            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, scenarios)
         
         if solver_results is not None:
             export_results(modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost)
             
-            result = responseModel(solver_results, modelConstrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c)
-            results[task_id] = result.to_dict()      
-              
+            result = responseModel(solver_results[0], modelConstrained[0], timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge,volume_c)
+            results[task_id] = result.to_dict()
+            
+            #results_list = []
+            
+            #for solver_result, model_constrained in zip(solver_results, modelConstrained):
+            #    result = responseModel(solver_result, model_constrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge,volume_c)
+            #    results_list.append(result.to_dict())
+                
+            #results[task_id] = results_list
             task_statuses[task_id] = "COMPLETED"
             
             print("Task ID", task_id, "completed.")
@@ -295,7 +302,7 @@ def threaded_compute_task(task_id, data):
     else:
         print("Something is null")
         print("Task ID", task_id, "FAILURE.")
-        task_statuses[task_id] = "FAILURE"        
+        task_statuses[task_id] = "FAILURE"
     
 @app.route('/cablepooling/compute_model', methods=['POST'])
 def compute_model():
@@ -365,8 +372,8 @@ def stop_compute_model(task_id):
     
     return jsonify({"status": "STOPPED"}), 202
 
-def export_results(model, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost):
-    # Export results to Excel file
+def create_output_df(model, timesteps, price_c, volume_c, price_i_charge, price_i_discharge, charge_cost, discharge_cost, curtailment_cost, efficiency):
+    # Your DataFrame creation code here
     output_df = pd.DataFrame({
         'Charge I': [model.charge_i[t].value for t in timesteps],
         'Discharge I': [model.discharge_i[t].value for t in timesteps],
@@ -415,9 +422,28 @@ def export_results(model, timesteps, price_i_charge, price_i_discharge, price_c,
             )
             for t in timesteps
         ],
-        'curtail_renewable' : [model.curtail_renewable[t].value for t in timesteps]
+        'curtail_renewable' : [model.curtail_renewable[t].value for t in timesteps],
+        'charge_peak': [model.grid_max_charge_peak[t].value if t in model.grid_max_charge_peak else None for t in timesteps],
     })
-    output_df.to_excel('Code Bonne/CablePoolingApp/flask-server/output/VentolinesWMW_output.xlsx', index=False)
+    return output_df
+
+def export_results(modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost):
+    # Export results to Excel file    
+    # Initialize Excel writer
+    try:
+        with pd.ExcelWriter('Code Bonne/CablePoolingApp/flask-server/output/VentolinesWMW_output.xlsx') as writer:
+            # Loop over your scenarios and models
+            for idx, model in enumerate(modelConstrained):
+                output_df = create_output_df(
+                    model, timesteps, price_c, volume_c, price_i_charge, price_i_discharge, 
+                    charge_cost, discharge_cost, curtailment_cost, efficiency)
+                
+                if idx == 0:
+                    output_df.to_excel(writer, sheet_name='Main', index=False)
+                else:    
+                    output_df.to_excel(writer, sheet_name=f'Scenario_{idx}', index=False)
+    except Exception as e:
+        print("An error occurred while exporting results to Excel:", e)    
 
 if __name__ == '__main__':
     print("Starting server...")

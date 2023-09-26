@@ -50,7 +50,7 @@ import './styles/style_tab.css';
 // The main component for the web application
 function WebApp() {  
   //-------------------------------STATES---------------------------------------
-  
+   
   //all input values
   const [inputValues, setInputValues] = useState({
     // Input fields for the battery parameters
@@ -80,7 +80,8 @@ function WebApp() {
       YearDataset: null
     },
     // State for the solver
-    solver: ""
+    solver: "",
+    scenarios: null //Array of scenarios to solve as well as baseline
   });
 
   // States to track statusses
@@ -130,7 +131,8 @@ function WebApp() {
     TotVastrecht: null,
     totalChargePeakWeek: 0,
     TotTransport: null,
-    ChargePeakConfig: null,
+
+    ChargePeakConfig: null
   });
 
   //Calculated values, expensive info
@@ -166,11 +168,11 @@ function WebApp() {
     chargingGridRenConfig: null,
     cumulRevenueConfig: null
   });
-
+  
   //-------------------------------FUNCTIONS------------------------------------
 
   // Function to check the server status
-  const checkServerStatus = () => {
+  const checkServerStatus = (needsToFetch) => {
     console.log("rendering webapp")    
 
     fetch('/cablepooling/get_state')
@@ -187,7 +189,11 @@ function WebApp() {
         setIsLoading(false);
         setIsServerRunning(true);
 
-        fetchResults();
+        checkIfAllowedToSolve(windSolarChecked, true);
+
+        if (needsToFetch) {
+          fetchResults();
+        }        
       } else {
         console.error("Server is not running.");
 
@@ -213,18 +219,21 @@ function WebApp() {
     })
     .then(data => {
       console.log("Saved data", data) 
-      if (data && data.state && data.state === 'SUCCESS') {
-        checkIfAllowedToSolve(windSolarChecked);
+      if (data && data.status && data.status === 'SUCCESS') {        
         handleResults(data);
       }
     }) 
   };
 
   //Check these states to enable solve button
-  const checkIfAllowedToSolve = (newState) => {
-    const atLeastOneChecked = (newState ?? windSolarChecked).some((isChecked) => isChecked);
+  const checkIfAllowedToSolve = (newWindSolarChecked, newIsServerRunning) => {
+    const atLeastOneChecked = (newWindSolarChecked ?? windSolarChecked).some((isChecked) => isChecked);
 
-    if (isModelImported && inputValues.solver && isServerRunning && atLeastOneChecked) {
+    if (!newIsServerRunning) {
+      checkServerStatus(false);
+    }
+
+    if (isModelImported && inputValues.solver && newIsServerRunning && atLeastOneChecked) {
       if (isSolving === 0) {
         setIsSolving(1);
       }
@@ -306,7 +315,7 @@ function WebApp() {
       totalChargePeakWeek: totalChargePeakWeek_temp,
       TotTransport: TotTransport_temp,
 
-      ChargePeakConfig: GraphService.ChargePeakBarChart(charge_peak_week_temp),
+      ChargePeakConfig: GraphService.ChargePeakBarChart(charge_peak_week_temp)
     });
   };
   
@@ -401,7 +410,8 @@ function WebApp() {
       batteryparams: updatedBatteryparams,
       sliderValue: payload.bess_cvalue ?? prevState.sliderValue,
       dataset: { ...inputValues.dataset, ...payload },
-      solver: payload.solver ?? prevState.solver
+      solver: payload.solver ?? prevState.solver,
+      scenarios: payload.scenarios ?? prevState.scenarios
     }));
     
     //FIXME: map here?
@@ -425,12 +435,12 @@ function WebApp() {
   
   // Check server status upon component mounting
   useEffect(() => {
-    if (isLoading) checkServerStatus();
+    if (isLoading) checkServerStatus(true);
   }, [isLoading, checkServerStatus]);
 
   //Check when solver is selected to enable the solve button whenver the solve selector is changed
   useEffect(() => {
-    checkIfAllowedToSolve();
+    checkIfAllowedToSolve(windSolarChecked, isServerRunning);
   }, [inputValues.solver]);
 
   //Listen when dataset is filled to show market and renewables
@@ -438,7 +448,7 @@ function WebApp() {
     const allDatasetValuesFilled = Object.values(inputValues.dataset).every(value => value !== null);
 
     if (allDatasetValuesFilled) {      
-      checkIfAllowedToSolve(windSolarChecked);
+      checkIfAllowedToSolve(windSolarChecked, isServerRunning);
       setMarketRenewables();
     }
   }, [inputValues.dataset])
@@ -509,7 +519,8 @@ function WebApp() {
           setTaskId={setTaskId}
           handleResults={handleResults}
           checkIfAllowedToSolve={checkIfAllowedToSolve}
-          resultsSolver={resultsSolver}
+          resultsSolver={resultsSolver}       
+          isServerRunning={isServerRunning}
         />
 
         <ResultBox

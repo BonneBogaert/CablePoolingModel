@@ -4,8 +4,22 @@ import DropdownMenu from './DropdownMenu'; // Dropdown component import
 import requestModel from '../model/requestModel';
 import * as XLSX from 'xlsx';
 
-function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, taskId, setTaskId, handleResults, checkIfAllowedToSolve, resultsSolver}) {
+function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, taskId, setTaskId, handleResults, checkIfAllowedToSolve, resultsSolver, isServerRunning}) {
   //-------------------------------FUNCTIONS---------------------------------------  
+
+  const scenario1 = {
+    id: 99, // unique id for kwmax scenarios
+    name: '2023',
+    kwmax: 1.46,
+    kwcontract: 20.51
+  }
+
+  const scenario2 = {
+    id: 99,
+    name: '2024',
+    kwmax: 2.68,
+    kwcontract: 38.05
+  }
 
   // Handle the change of user inputs
   const handleInputChange = (index, event) => {
@@ -60,7 +74,7 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
     const newWindSolarChecked = [...windSolarChecked];
     newWindSolarChecked[index] = event.target.checked;
     setWindSolarChecked(newWindSolarChecked);
-    checkIfAllowedToSolve(newWindSolarChecked);
+    checkIfAllowedToSolve(newWindSolarChecked, isServerRunning);
   };
 
   // Change style of button depending on solving state
@@ -99,6 +113,8 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
           setIsSolving(2);   
           setRunStatus("Starting computation...");
 
+          const scenarios = null;/*[scenario1, scenario2]*/
+
           const formatPayloadForModel = () => {
             const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {
               const value = field.value ? field.value : parseFloat(field.placeholder);
@@ -111,6 +127,7 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
               finalEntries: batteryParameters,
               bess_cvalue: parseFloat(inputValues.sliderValue),
               solver: inputValues.solver,
+              scenarios: scenarios,
             };
           };
 
@@ -149,11 +166,11 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
                 }
                 return response.json();
               })
-              .then(statusData => {
-                if (statusData.status === 'SUCCESS') {
+              .then(Data => {
+                if (Data.status === 'SUCCESS') {
                   console.log(`Task Status: completed`);
                   // Handle the result from the server here
-                  console.log("Computation results: ", statusData);
+                  console.log("Computation results: ", Data);
           
                   setIsSolving(3);
                   const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
@@ -163,23 +180,23 @@ function InputBox ({inputValues, setInputValues, isModelImported, setIsModelImpo
                   
                   clearInterval(interval);
 
-                  handleResults(statusData);
-                } else if (statusData.status === 'FAILURE') { //not used
+                  handleResults(Data);
+                } else if (Data.status === 'FAILURE') { //not used
                   console.error("Error: Computation failed.");
                   setIsSolving(4);
 
                   clearInterval(interval);
-                } else if (statusData.status === 'STOPPED') { //not used
+                } else if (Data.status === 'STOPPED') { //not used
                   console.log("Computation stopped");
                   setRunStatus("Computation stopped.")
                   setIsSolving(1);
 
                   clearInterval(interval);
                 } else {
-                  console.log(`Task Status: pending, ${statusData.run_status}`);
+                  console.log(`Task Status: pending, ${Data.run_status}`);
                   //Get specific status
-                  if (statusData.run_status) {
-                    setRunStatus(statusData.run_status)
+                  if (Data.run_status) {
+                    setRunStatus(Data.run_status)
                   }
                 }
               })

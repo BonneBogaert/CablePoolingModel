@@ -24,6 +24,7 @@ class requestModel {
       
       this.bess_cvalue = data.bess_cvalue;
       this.solver = data.solver;
+      this.scenarios = data.scenarios;
     }
 }
 
