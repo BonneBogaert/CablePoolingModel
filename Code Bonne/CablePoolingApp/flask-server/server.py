@@ -68,9 +68,9 @@ def create_sheet_for_year(target_year, volumeC, priceC):
                 continue
 
             # Fill in the values
-            df.iloc[start_index:end_index, 1] = remaining_problem_profile
+            df.iloc[start_index:end_index, 1] = pd.Series(remaining_problem_profile)
             df.iloc[start_index:end_index, 2] = corresponding_price
-            df.iloc[start_index, 3:10] = [
+            df.iloc[start_index, 3:10] = pd.Series([
                 item.get('message', {}),
                 item.get('requestAreaDescriptionBuyOrders', {}),
                 item.get('requestAreaDescriptionSellOrders', {}),
@@ -78,7 +78,7 @@ def create_sheet_for_year(target_year, volumeC, priceC):
                 item.get('organisationName', {}),
                 item.get('complianceType', {}),
                 item.get('type', {})
-            ]
+            ])
     
     # save to xlsx
     # try catch for permission denied error
@@ -335,22 +335,24 @@ def compute_model():
     data = request.json #Get the input data from the front end
     session_id = str(uuid.uuid4())  # Generate a unique session ID for your device
     print(">>>Generated Session ID:", session_id)
-    scenarios = data.get('scenarios') # get the scenarios, if any
+    if data is not None:
+        scenarios = data.get('scenarios') # get the scenarios, if any
     
-    # Generate a unique task ID for each scenario + always 1 for the main computation
-    task_ids = [str(uuid.uuid4())]    
-    if scenarios is not None and len(scenarios) > 0:
-        task_ids += [str(uuid.uuid4()) for _ in range(len(scenarios))]
-    
-    print(">>>Generated Task IDs:", task_ids)
+        # Generate a unique task ID for each scenario + always 1 for the main computation
+        task_ids = [str(uuid.uuid4())]    
+        if scenarios is not None and len(scenarios) > 0:
+            task_ids += [str(uuid.uuid4()) for _ in range(len(scenarios))]
+        
+        print(">>>Generated Task IDs:", task_ids)
                 
-    session_statuses[session_id] = "PENDING"  # Set the initial status as pending for your device
-    
-    # Start a new thread for the computation, not on UI thread
-    thread = threading.Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
-    thread.start()
-    
-    return jsonify({"session_id": session_id, "task_ids": task_ids}), 202
+        session_statuses[session_id] = "PENDING"  # Set the initial status as pending for your device
+        
+        # Start a new thread for the computation, not on UI thread
+        thread = threading.Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
+        thread.start()
+        
+        return jsonify({"session_id": session_id, "task_ids": task_ids}), 202
+    return jsonify({"error": "No data received"}), 400
 
 @app.route('/cablepooling/compute_status/<session_id>', methods=['GET'])
 def compute_status(session_id):     

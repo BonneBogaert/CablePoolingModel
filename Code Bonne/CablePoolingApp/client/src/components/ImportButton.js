@@ -7,7 +7,6 @@ function ImportButton({setInputValues, setIsModelImported}) {
     const [buttonText, setButtonText] = useState(importText);
   
     // Handler to trigger the file input
-    //TODO:remove??
     const handleImportClick = () => {
       document.getElementById('fileInput').click();
     };
