@@ -2,21 +2,51 @@
 
 :root {
   --primary-light-green: #A8E6CF;
+  --light_green: rgba(168, 230, 207, 0.6);
   --primary-border-focus: 1px solid var(--primary-light-green);
-  --primary-box-shadow-focus: 0 0 5px rgba(168, 230, 207, 0.5);
+  
+  --hover_green:#8BC4A9;
 
-  --text_title_size:2vw;
-  --text_content_title_size:1.2vw;
-  --text_label_size:0.8vw;
-  --text_entry_size:0.7vw;
-  --subtitle_label_size:1vw;
+  --cancel:rgba(255,0,0,0.6);
+  --cancel_hover:rgba(255,0,0,0.3);
+  --error:rgba(255,69,0,0.6);
+  --error_hover:rgba(255,69,0,0.3);
+  --action:rgba(255, 240, 108, 0.7);
+  --action_hover:rgba(255, 240, 108, 0.3);
+  --darker_white:#bbb;
+  --background: #f5f5f5;
 
-  --gap_size: 1vw;
-  --padding_size: 1.5vw;
+  --padding_box_w:2vw;
+  --padding_large_w:1.5vw;
+  --padding_big_w:1.2vw;
+  --padding_medium_w:1vw;
+  --padding_small_w:0.8vw;
+  --padding_tiny_w:0.5vw;
+  
   --logo_width: 9vw;
+  --expand_icon_width: 0.9vw;
+
   --header_height: 8vh;
-  --padding_text: 1.2vh;
-  --padding_label: 0.9vh;
+
+  --padding_large_h: 3vh;
+  --padding_big_h: 1.2vh;  
+  --padding_medium_h: 0.9vh;
+  --padding_small_h: 0.7vh;
+  --padding_tiny_h: 0.3vh;
+
+  --content_max_height: 87vh;
+  --results_max_height: 72.5vh;
+  --table_max_height: 25vh;
+
+  --cell_padding: 0.3vh 0.4vw;
+
+  --thick_line: 0.2vh;
+
+  --font_title: 2vw;
+  --font_title_box: 1.1vw;
+  --font_subtitle: 0.9vw;
+  --font_text: 0.8vw;
+  --font_entry: 0.7vw;
 
   font-family: 'Roboto', sans-serif;
 }
@@ -26,13 +56,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0px var(--padding_text);
   height: var(--header_height);
 }
 
 body {
-  background-color: #f5f5f5; /* White background */  
-  color: #000; /* Black text color */
+  background-color: var(--background);
+  color: black;
 }
 
 .logo-container img {
@@ -41,16 +70,16 @@ body {
 
 .content-container {
   display: flex;
-  gap: var(--gap_size);
-  padding: var(--padding_text);
+  gap: var(--padding_medium_w);
+  padding: var(--padding_small_w);
   overflow: hidden;
-  min-height: 88vh; /*change whenever padding changes*/
+  min-height: var(--content_min_height);
 }
 
 .content-box {
-  padding: var(--padding_size);
+  padding: var(--padding_big_w);
   position: relative;
-  background-color: #fff;
+  background-color: white;
 }
 
 .content-box.small {
@@ -58,7 +87,7 @@ body {
 }
 
 .content-box.large {
-  background-color: rgba(168, 230, 207, 0.6);
+  background-color: var(--light_green);
   flex: 0 0 80%;
 }
 
@@ -66,43 +95,43 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: var(--padding_label);
+  margin-top: var(--padding_small_h);
 }
 
 .result-container {
   display: flex; 
-  min-height: 72.5vh;
-  gap: var(--gap_size); 
-  overflow: hidden; /* Ensure nothing overflows out of this container */
+  min-height: var(--results_max_height);
+  gap: var(--padding_medium_w); 
+  overflow: hidden;
   position: relative;
 }
 
 .table-content {
   flex: 0 0 30%;
-  background-color: #fff;
+  background-color: white;
 }
 
 .table-content-box {
-  padding: var(--padding_size);
+  padding: var(--padding_medium_w);
 }
 
 .graph-content {
   flex: 0 0 60%;
-  background-color: #fff;
+  background-color: white;
 }
 
 .graph-content-box {
-  padding: var(--padding_size);
-  overflow-y: auto;  /* This allows for vertical scrolling if content exceeds height */
-  max-height: calc(72.5vh - (2 * var(--padding_size)));  /* adjust if needed based on your exact layout */
+  padding: var(--padding_medium_w);
+  overflow-y: auto;
+  max-height: calc(var(--results_max_height) - (2 * var(--padding_medium_w)));
   display: flex;
   flex-direction: column;
 }
 
 .graph-item.large {
   flex: 1 0 90%;
-  overflow: hidden;  /* This ensures content of graph items doesn't overflow */
-  padding: 0 1vw;
+  overflow: hidden;
+  padding: 0 var(--padding_medium_w);
   position: relative;
 }
 
@@ -110,9 +139,9 @@ body {
   position: absolute;
   top: 0;
   right: 0;
-  width: 12px;
-  height: 12px;
-  padding: 10px;
+  width: var(--expand_icon_width);
+  height: var(--expand_icon_width);
+  padding: var(--expand_icon_width);
   cursor: pointer;
   opacity: 0.5;
 }
@@ -121,11 +150,11 @@ body {
   border-color: black;
   border-style: solid;
   border-width: 1px;
-  padding: 0.1vh 0.2vw
+  padding: var(--cell_padding)
 }
 
 .table-style {
-  max-height: 25vh;
+  max-height: var(--table_max_height);
   overflow-y: auto;
 }
 
@@ -134,14 +163,14 @@ body {
 }
 
 .cell-style.thick-border-top {
-  border-top-width: 2px;
+  border-top-width: var(--padding_tiny_h);
 }
 
 hr {
   border: 0;
-  height: 0.2vh;
-  background-color: #ccc;
-  margin-top: var(--padding_label);
-  margin-bottom: var(--padding_text);
-  margin-right: 2vw;
+  height: var(--thick_line);
+  background-color: var(--darker_white);
+  margin-top: var(--padding_small_h);
+  margin-bottom: var(--padding_small_h);
+  margin-right: var(--padding_box_w);
 }

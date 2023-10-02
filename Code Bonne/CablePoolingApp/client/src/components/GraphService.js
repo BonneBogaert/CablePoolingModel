@@ -28,16 +28,40 @@ ChartJS.register(
 class GraphService {
 
   // Method to get the configuration for the KWMax Bar Chart
-  static ChargePeakBarChart(ChargePeak) {
+  static ChargePeakBarChart(calculatedTransportCosts) {
+    if (Object.keys(calculatedTransportCosts).length === 0) {
+        return null;
+    }
+
+    const allDatasets = Object.keys(calculatedTransportCosts)
+    .filter(taskID => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_week) && calculatedTransportCosts[taskID].Charge_peak_week.length > 0)
+    .map((taskID, index) => {
+      const charge_peak_week_temp = calculatedTransportCosts[taskID].Charge_peak_week;
+      const cappedArray = charge_peak_week_temp.slice(0, 52);
+      const year = calculatedTransportCosts[taskID].Year;
+      return {
+        label: year,
+        data: cappedArray,
+        backgroundColor: this.getColor(index),
+      };
+    });
+
+    allDatasets.sort((a, b) => {
+        const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
+        const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
+        return sumB - sumA;  // Descending order, for ascending use sumA - sumB
+    });
+
+    // Check if allDatasets is empty
+    if (allDatasets.length === 0) {
+        return null;
+    }
+
     return {
       type: 'bar',
       data: {
-          labels: ChargePeak.map((_, index) => `${index + 1}`),
-          datasets: [{
-              label: 'Charge peak',
-              data: ChargePeak,
-              backgroundColor: this.getColor(0),
-          }]
+          labels: Array.from({ length: 52 }, (_, i) => i + 1),  // Assume 52 weeks in a year
+          datasets: allDatasets 
       },
       options: {
           scales: {

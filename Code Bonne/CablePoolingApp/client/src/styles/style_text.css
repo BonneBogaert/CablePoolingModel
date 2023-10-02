@@ -1,45 +1,38 @@
 .label_input {
-  font-size: var(--text_label_size);
+  font-size: var(--font_text);
   flex: 1;
 }
 
 .entry_input_field {
-  width: 20%;
-  padding: 0.4vh 0.6vw;
-  border: 1px solid #ccc;
-  border-radius: 0.3vw;  /* This will round the corners of the input field */
-  font-size: var(--text_entry_size);
+  width: 15%;
+  padding: var(--padding_tiny_h) var(--padding_tiny_w);
+  border: 1px solid var(--darker_white);
+  border-radius: var(--padding_medium_h);  /* This will round the corners of the input field */
+  font-size: var(--font_entry);
   outline: none;  /* This will remove the browser default outline on focus */
 }
 
 .entry_input_field_day {
   width: 8%;
-  padding: 0 0.6vw;
-  border: 1px solid #ccc;
-  border-radius: 0.3vw;  /* This will round the corners of the input field */
-  font-size: var(--text_entry_size);
+  border: 1px solid var(--darker_white);
+  border-radius: var(--padding_medium_h);  /* This will round the corners of the input field */
+  font-size: var(--font_entry);
   outline: none;  /* This will remove the browser default outline on focus */
   text-align: center;
 }
 
 .entry_input_field:focus {
   border: var(--primary-border-focus);
-  box-shadow: var(--primary-box-shadow-focus);
 }
 
 .box-title {
-  font-size: var(--text_content_title_size); 
-  margin-bottom: 0.8vw;
-}
-
-.year-label {
-  font-size: var(--text_label_size); 
-  margin-right: var(--padding_text);
+  font-size: var(--font_title_box); 
+  margin-bottom: var(--padding_big_h);
 }
 
 .table-label {
-  font-size: var(--text_label_size);
-  margin: 0.6vw 0;
+  font-size: var(--font_text);
+  margin: var(--padding_medium_h) 0;
   display: block;
 }
 
@@ -47,26 +40,26 @@
   display: flex;
   justify-content: center; 
   flex: 1;
-  font-size: var(--text_title_size);
+  font-size: var(--font_title);
   font-weight: bold;
 }
 
 .table-text {
-  font-size: var(--text_label_size);
+  font-size: var(--font_entry);
 }
 
 .button-label {
   font-weight: bold;
-  font-size: var(--text_label_size);
+  font-size: var(--font_text);
 }
 
 .subtitle-label {
   font-weight: bold;
-  font-size: var(--subtitle_label_size);
+  font-size: var(--font_subtitle);
 }
 
 .info-label {
-  font-size: var(--text_label_size);
+  font-size: var(--font_text);
   color: blue;
 }
 
@@ -79,4 +72,8 @@ input[type="number"]::-webkit-outer-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
   appearance: none;
+}
+
+.extra-spacing {
+  padding-bottom: var(--padding_medium_h); 
 }

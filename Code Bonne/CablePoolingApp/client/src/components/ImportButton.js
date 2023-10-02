@@ -3,7 +3,8 @@ import * as XLSX from 'xlsx'; // Excel handling library
 
 // Component for the file import button
 function ImportButton({setInputValues, setIsModelImported}) {  
-    const [buttonText, setButtonText] = useState('Import model');
+    const importText = 'Import model';
+    const [buttonText, setButtonText] = useState(importText);
   
     // Handler to trigger the file input
     //TODO:remove??
@@ -70,24 +71,11 @@ function ImportButton({setInputValues, setIsModelImported}) {
         for (let i = 0; i < timestepsList.length; i += quartersInWeek) {
             weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
         }
-
-        const excelBaseDate = new Date(1900, 0, 1); // January 1, 1900
-        const cellValue = worksheet1['A2'].v;
-              
-        let modelYear = "";
-        if (typeof cellValue === 'number') {
-          const dateObj = new Date(excelBaseDate);
-          dateObj.setDate(excelBaseDate.getDate() + cellValue - 2); // subtracting 2 accounts for Excel's leap year bug
-
-          const year = dateObj.getFullYear();
-          modelYear = year.toString();
-        } else {
-          console.error("A2 value is not a recognized format:", cellValue);
-        }
-                    
+  
         setInputValues(prevState => ({
           ...prevState,
           dataset: {
+            ...prevState.dataset,
             timesteps: timestepsList,
             priceICharge,
             priceIDischarge,
@@ -95,8 +83,7 @@ function ImportButton({setInputValues, setIsModelImported}) {
             volumeC,
             renewableGeneration,
             solarGeneration,
-            weeklyIntervals: weeklyIntervalsData,
-            YearDataset: modelYear
+            weeklyIntervals: weeklyIntervalsData
           }
         }));
     
@@ -120,7 +107,10 @@ function ImportButton({setInputValues, setIsModelImported}) {
           accept=".xlsx,.csv" 
           onChange={handleFileChange}
         />
-        <button className="button" onClick={handleImportClick}>{buttonText}</button>
+        <button 
+          className={`button ${buttonText !== importText ? '' : 'action-needed-button'}`} 
+        
+          onClick={handleImportClick}>{buttonText}</button>
       </div>
     );
   }

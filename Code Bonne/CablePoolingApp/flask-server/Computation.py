@@ -4,11 +4,12 @@ class Computation:
     def __init__(self):
         self.run_status = ""
         self.stop_flag = False
+        self.count = 0
     
     def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, testScenario=None):
-        print("Defining model...")
+        print("---Defining model...")
         
-        self.run_status = "defining model"
+        self.run_status = "Defining model"
         # Define the Pyomo model
         model = pyo.ConcreteModel()
         
@@ -30,7 +31,6 @@ class Computation:
 
         if testScenario is not None and 'id' in testScenario and testScenario['id'] == 99:
             if 'kwmax' in testScenario and 'kwcontract' in testScenario:
-                print("Using test scenario: ", testScenario)
                 finalKWMax_cost = testScenario['kwmax']
                 finalKWContract_cost = testScenario['kwcontract']
         
@@ -58,9 +58,9 @@ class Computation:
         return model
         
     def define_constraints(self, model, timesteps, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, weekly_intervals, weekly_intervals_count):
-        print("Defining constraints...")
+        print("---Defining constraints...")
         
-        self.run_status = "defining constraints"
+        self.run_status = "Defining constraints"
         # Define model constraints
         # Define constraints
         model.charge_discharge_con = pyo.ConstraintList()
@@ -146,7 +146,7 @@ class Computation:
         return model        
 
     def solve_model(self, model, solver):
-        print("Solving model...")
+        print("---Solving model...")
         
         self.run_status = "solving model"
         # Solve model
@@ -174,61 +174,25 @@ class Computation:
             
             results = solver.solve(model, tee=True)
             
-            self.run_status = "processing model"
+            self.run_status = "Case " + str(self.count) + " - processing model"
             
-            print("solver time: ", results.solver.time)
+            print("---solver time: ", results.solver.time)
             
             return results.solver
         else:
-            print("Solver not found")
+            print("---Solver not found")
             return None
                 
-    def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, scenarios):
-        print("Starting computation...")      
-        self.run_status = "starting computation"
-        
-        print("Starting base case scenario: ")
-        
-        solver_results = []
-        modelsConstrained = []
-        
-        #Base case, no scenarios
-        result, model = self.run_scenario(
-            timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-            efficiency, charge_rate, discharge_rate, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, 
-            weekly_intervals, renewable_generation, solver)
-        
-        if result is not None:
-            solver_results.append(result)
-            modelsConstrained.append(model)
-            
-        if scenarios is not None:            
-            for id, scenario in enumerate(scenarios):
-                try:
-                    print("Starting scenario: ", id+1)
-                    result, model = self.run_scenario(
-                        timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-                        efficiency, charge_rate, discharge_rate, charge_cost, discharge_cost,
-                        curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, 
-                        weekly_intervals, renewable_generation, solver, testScenario=scenario)
-                    
-                    if result is not None:
-                        solver_results.append(result)
-                        modelsConstrained.append(model)
-                        
-                except Exception as e:
-                    print("Error in scenario: ", scenario)
-                    print(e)
+    def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, 
+                          renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, 
+                          charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, taskId, count, testScenario=None):
+        print("/////////////////////////////////////////////////////////////////////////////")
+        print("---Starting computation for task: ", taskId)      
+        self.run_status = "Starting computation..."
+        self.count = count
                 
-        return solver_results, modelsConstrained
-        
-    def run_scenario(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, 
-                     charge_rate, discharge_rate, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, 
-                     KWcontract_costs, KWmax_costs, weekly_intervals, renewable_generation, solver, testScenario=None):
-        
-        max_soc = charge_rate / charge_rate  # Replace 'Bess_value' with appropriate value if needed
-        
+        max_soc = charge_rate / Bess_value
+                
         if self.stop_flag:
             return None
         
@@ -249,8 +213,9 @@ class Computation:
             return None
         
         solver_result = self.solve_model(modelConstrained, solver)
+        
         return solver_result, modelConstrained
-    
+            
     def get_run_status(self):
         return self.run_status
 

@@ -2,7 +2,7 @@
 
 class requestModel {
     constructor(data) {
-      this.YearDataset = data.YearDataset;
+      this.yearDataset = data.YearDataset;
       this.timesteps = data.timesteps;
       this.priceICharge = data.priceICharge;
       this.priceIDischarge = data.priceIDischarge;

@@ -1,20 +1,21 @@
 .dropdown-menu {
     position: relative;
-    display: inline-block;
+    display: flex;
+    justify-content: center;
 }
 
 .dropdown-button {
     background-color: var(--primary-light-green);
     border: none;
-    border-radius: 15px;
-    padding: 8px 16px;
+    border-radius: var(--padding_small_w);
+    padding: var(--padding_small_h) var(--padding_small_w);
     cursor: pointer;
-    font-size: var(--text_label_size);
+    font-size: var(--font_text);
     transition: background-color 0.3s;
 }
 
 .dropdown-button:hover {
-    background-color: #8BC4A9; /* Slightly darker shade for hover effect */
+    background-color: var(--hover_green); /* Slightly darker shade for hover effect */
 }
 
 .dropdown-options {
@@ -22,7 +23,7 @@
     flex-direction: column;
     position: absolute;
     top: 100%;
-    font-size: var(--text_label_size);
+    font-size: var(--font_text);
     right: 0; /* This will align the right edge of the options with the button */
     border: 1px solid #ccc;
     background-color: #ffffff;
@@ -30,7 +31,7 @@
 }
 
 .dropdown-option {
-    padding: 8px 16px;
+    padding: var(--cell_padding);
     cursor: pointer;
     transition: background-color 0.2s;
 }

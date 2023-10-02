@@ -12,7 +12,7 @@ app = Flask(__name__)
 CORS(app)
 
 results = {}
-task_statuses = {}
+session_statuses = {}
 computations = {}
 run_status = {}
 
@@ -86,7 +86,7 @@ def create_sheet_for_year(target_year, volumeC, priceC):
         #df.to_excel(f"Code Bonne/CablePoolingApp/flask-server/output/quarter_data_{target_year}.xlsx", index=False)  
         return df.to_dict(orient='list')
     except PermissionError:
-        print("Permission denied error, file is open in Excel, cannot save!")
+        print(">>>Permission denied error, file is open in Excel, cannot save!")
         return None
 
 def fetch_volumec(target_year):
@@ -154,32 +154,32 @@ def fetch_pricec(target_year):
                     
                     pricePerMonth.append(totalExpenses / totalVolumes)            
         except requests.exceptions.Timeout:
-            print("The request timed out")
+            print(">>>The request timed out")
         except json.JSONDecodeError:
             print(f"Failed to decode JSON. Response content: {response.text}")
         except Exception as e:  # Catch other possible exceptions
             print(f"An error occurred: {e}")
         
     #FIXME: the actual one is missing may and is not matching the one from jaap
-    print("Price per month, fetched", pricePerMonth)
+    print(">>>Price per month, fetched", pricePerMonth)
     pricePerMonth = [351.44, 306.06, 435.53, -4.09, 421, 555.25, 773.4, 1182.65, 860.44, 473.77, -39.05, 581.79 ]
     return pricePerMonth
 
 @app.route('/cablepooling/scrape/<year>', methods=['GET'])
 def scrape_data(year):
-    print("Scraping GOPACS data for year", year)
+    print(">>>Scraping GOPACS data for year", year)
 
     try:
         volumec = fetch_volumec(year)
         pricec = fetch_pricec(year)
         
         if volumec and pricec:
-            print("Successfully retrieved congestion data for year", year)
+            print(">>>Successfully retrieved congestion data for year", year)
             # Saving data to JSON file
             #with open(f"Code Bonne/CablePoolingApp/flask-server/output/volumec_{year}.json", 'w', encoding='utf-8') as file:
             #    json.dump(volumec, file, ensure_ascii=False, indent=4)
                             
-            print("Price c", pricec)
+            print(">>>Price c", pricec)
             
             # Call the function
             gopacs = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
@@ -196,11 +196,12 @@ def scrape_data(year):
             }), 500
 
     except requests.RequestException as e:
-        print("Error during request: %s", str(e))
+        print(">>>Error during request: %s", str(e))
         return jsonify({
             "state": "ERROR",
             "message": "Failed due to network error."
         }), 500  
+
 
 def safe_float_convert(val, return_int=False):
     if val is None:
@@ -219,8 +220,8 @@ def safe_float_convert(val, return_int=False):
 
     return None
 
-def threaded_compute_task(task_id, data):
-    print("Starting computation for task ID: ", task_id)
+def threaded_compute_session(task_ids, session_id, data):
+    print(">>>Starting computation for Session ID: ", session_id)
     
     #TODO: check for irregularities in data
     
@@ -251,6 +252,7 @@ def threaded_compute_task(task_id, data):
     Bess_value = safe_float_convert(data.get('bess_cvalue'))
     solver = data.get('solver')
     scenarios = data.get('scenarios')
+    yearDataset = data.get('yearDataset')
     
     # Checking single values for None
     single_values_to_check = {
@@ -263,7 +265,8 @@ def threaded_compute_task(task_id, data):
         'curtailment_cost': curtailment_cost,
         'KWcontract_costs': KWcontract_costs,
         'KWmax_costs': KWmax_costs,
-        'solver': solver
+        'solver': solver,
+        'yearDataset': yearDataset
     }
     
     for name, single_val in single_values_to_check.items():
@@ -272,78 +275,126 @@ def threaded_compute_task(task_id, data):
             success = 0
     
     if success == 1:
-        comp = Computation()
-        computations[task_id] = comp
+        results[session_id] = {}
+        computations[session_id] = {}
         
-        solver_results, modelConstrained = comp.start_computation(
-            solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, 
-            efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, 
-            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, scenarios)
-        
-        if solver_results is not None:
-            export_results(modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost)
+        for count, task_id in enumerate(task_ids): #loop all the scenarios and the main computation
+            comp = Computation() #Create a new computation object
+                                            
+            computations[session_id][task_id] = comp #Store the computation object for each task ID in the Session ID     
+            #Get the test scenario if any
+            testScenario = None
+            year = yearDataset
+            if task_id != task_ids[0]:
+                testScenario = scenarios[task_ids.index(task_id) - 1]
+                year = testScenario.get('year')
             
-            result = responseModel(solver_results[0], modelConstrained[0], timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge,volume_c)
-            results[task_id] = result.to_dict()
-            
-            #results_list = []
-            
-            #for solver_result, model_constrained in zip(solver_results, modelConstrained):
-            #    result = responseModel(solver_result, model_constrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge,volume_c)
-            #    results_list.append(result.to_dict())
+            try: 
+                computation_results = comp.start_computation(
+                    solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, 
+                    efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, 
+                    curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, task_id, count, testScenario)
+                if computation_results is None:
+                    print(">>> start_computation returned None")
+                    continue
+                else:
+                    solver_results, modelConstrained = computation_results
+            except Exception as e:
+                    print(">>>Error in task: ", task_id)
+                    print(e)
+                    continue
+                              
+            result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, year)
+
+            if result_object is not None:
+                result = result_object.to_dict()
+                result["status"] = "COMPLETED"
                 
-            #results[task_id] = results_list
-            task_statuses[task_id] = "COMPLETED"
-            
-            print("Task ID", task_id, "completed.")
-        elif task_statuses[task_id] != "STOPPED":
-            print("Task ID", task_id, "FAILURE.")
-            task_statuses[task_id] = "FAILURE"
+                if task_id == task_ids[0]:
+                    result["case"] = "MAIN"
+                else:
+                    result["case"] = "SCENARIO"
+                                    
+                results[session_id][task_id] = result           
+           
+        #Check if all the results are filled - there are as many resuls filled/completed as there are taskIds        
+        if len(results.get(session_id, {})) == len(task_ids):
+            session_statuses[session_id] = "COMPLETED"
+            print(">>>Session ID", session_id, "COMPLETED.")
+        elif session_statuses[session_id] != "STOPPED":
+            print(">>>Session ID", session_id, "FAILURE.")
+            session_statuses[session_id] = "FAILURE"
     else:
-        print("Something is null")
-        print("Task ID", task_id, "FAILURE.")
-        task_statuses[task_id] = "FAILURE"
+        print(">>>Something is null")
+        print(">>>Session ID", session_id, "FAILURE.")
+        session_statuses[session_id] = "FAILURE"
     
 @app.route('/cablepooling/compute_model', methods=['POST'])
 def compute_model():
-    print("API-POST: /compute_model")
-    data = request.json
-    task_id = str(uuid.uuid4())  # Generate a unique task ID
-    print("Generated Task ID:", task_id)
-    task_statuses[task_id] = "PENDING"  # Set the initial status as pending
-    thread = threading.Thread(target=threaded_compute_task, args=(task_id, data))
+    print(">>>API-POST: /compute_model")
+    data = request.json #Get the input data from the front end
+    session_id = str(uuid.uuid4())  # Generate a unique session ID for your device
+    print(">>>Generated Session ID:", session_id)
+    scenarios = data.get('scenarios') # get the scenarios, if any
+    
+    # Generate a unique task ID for each scenario + always 1 for the main computation
+    task_ids = [str(uuid.uuid4())]    
+    if scenarios is not None and len(scenarios) > 0:
+        task_ids += [str(uuid.uuid4()) for _ in range(len(scenarios))]
+    
+    print(">>>Generated Task IDs:", task_ids)
+                
+    session_statuses[session_id] = "PENDING"  # Set the initial status as pending for your device
+    
+    # Start a new thread for the computation, not on UI thread
+    thread = threading.Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
     thread.start()
-    return jsonify({"task_id": task_id}), 202
+    
+    return jsonify({"session_id": session_id, "task_ids": task_ids}), 202
 
-@app.route('/cablepooling/compute_status/<task_id>', methods=['GET'])
-def compute_status(task_id):    
-    if task_id in results:
-        print("send result")
-        result_data = results[task_id]
-        result_data["status"] = "SUCCESS"
-        data_size_str = get_data_size(result_data)
-        result_data["size"] = data_size_str
+@app.route('/cablepooling/compute_status/<session_id>', methods=['GET'])
+def compute_status(session_id):     
+    if session_id in session_statuses:
+        status = session_statuses[session_id]
         
-        return jsonify(result_data)
-    elif task_id in task_statuses:
-        status = task_statuses[task_id]
-        if status == "PENDING":
-            comp = computations.get(task_id)
-            if comp is not None:
-                run_status_value  = comp.get_run_status()
-                if run_status_value  is not None:
-                    run_status[task_id] = run_status_value
-                    return jsonify({"status": "PENDING", "run_status": run_status_value})
-                else:
-                    return jsonify({"status": "PENDING", "run_status": "Unknown"})
-            else:
-                return jsonify({"status": "Computation object is None"})
+        #Loop over the computations and check the status
+        if session_id in computations:
+            for task_id, comp in reversed(computations[session_id].items()):
+                #If there is an Id in the results, it needs to be send and change the status to Sent
+                if len(results.get(session_id, {})) > 0 and task_id in results[session_id] and results[session_id][task_id]["status"] == "COMPLETED":     
+                    print(">>>Sending result for task ID: ", task_id)
+                    results[session_id][task_id]["status"] = "SENT"  
+                    results[session_id][task_id]["taskID"] = task_id
+                    
+                    result = results[session_id][task_id]
+                    data_size = get_data_size(result)
+                    result["size"] = data_size
+                    return jsonify(result)
+        
+        if status == "COMPLETED":
+            return jsonify({"status": "COMPLETED"})
+        elif status == "PENDING":
+            if session_id in computations:
+                for idx, (task_id, comp) in enumerate(reversed(computations[session_id].items())):
+                    if comp is not None:
+                        run_status_value = comp.get_run_status()
+                        if run_status_value is not None:
+                            #Check if there are more than 1 computations for this session:
+                            
+                            prefix_status = ""
+                            if len(computations[session_id]) > 1:
+                                prefix_status = f"Scenario {idx} - "
+                            
+                            run_status[session_id] = prefix_status + run_status_value
+                            return jsonify({"status": "PENDING", "run_status": run_status_value})                        
+                        return jsonify({"status": "PENDING"})                    
+                    return jsonify({"status": "Computation object is None"})            
+            return jsonify({"status": "PENDING"})    
         elif status == "FAILURE":
             return jsonify({"status": "FAILURE"})
         elif status == "STOPPED":
-            return jsonify({"status": "STOPPED"})
-    else:
-        return jsonify({"status": "task not found"}), 404
+            return jsonify({"status": "STOPPED"})    
+    return jsonify({"status": "session not found"}), 404
 
 @app.route('/cablepooling/get_state', methods=['GET'])
 def get_state():
@@ -354,99 +405,81 @@ def get_state():
 def get_last_results():
     # Check if there are results
     if results:
-        last_task_id = list(results.keys())[-1]
-        last_result = results[last_task_id]
+        last_result = list(results.values())[-1]
         return jsonify(last_result)
     else:
         return jsonify({"error": "No results available"})
 
-@app.route('/cablepooling/compute_model/stop/<task_id>', methods=['POST'])
-def stop_compute_model(task_id):
-    comp = computations.get(task_id)
-    if comp is not None:
-        print("Stopping computation for task ID: ", task_id)
-        comp.stop()
-        task_statuses[task_id] = "STOPPED"
-    else:
-        print("Computation object is None")
-    
+@app.route('/cablepooling/compute_model/stop/<session_id>', methods=['POST'])
+def stop_compute_model(session_id):
+    for comp in reversed(computations[session_id].items()):
+        if comp is not None:
+            print(">>>Stopping computation for session ID: ", session_id)
+            comp.stop()
+            session_statuses[session_id] = "STOPPED"
+        else:
+            print(">>>Computation object is None")
+        
     return jsonify({"status": "STOPPED"}), 202
 
-def create_output_df(model, timesteps, price_c, volume_c, price_i_charge, price_i_discharge, charge_cost, discharge_cost, curtailment_cost, efficiency):
-    # Your DataFrame creation code here
-    output_df = pd.DataFrame({
-        'Charge I': [model.charge_i[t].value for t in timesteps],
-        'Discharge I': [model.discharge_i[t].value for t in timesteps],
-        'Charge C': [model.charge_c[t].value if price_c[t] is not None else None for t in timesteps],
-        'Discharge C': [model.discharge_c[t].value if price_c[t] is not None else None for t in timesteps],
-        'Curtailment Renewable': [model.curtail_renewable[t].value for t in timesteps],
-        'State of Charge': [model.soc[t].value for t in timesteps],
-        'Income Price C': [
-            price_c[t] * efficiency * model.discharge_c[t].value 
-            - price_c[t] * efficiency * model.charge_c[t].value
-            if price_c[t] is not None and volume_c[t] is not None
-            else None
-            for t in timesteps
-        ],
-        'Income Price I': [
-            price_i_discharge[t] * efficiency * model.discharge_i[t].value
-            - price_i_charge[t] * efficiency * model.charge_i[t].value
-            for t in timesteps
-        ],
-        'Profit': [
-            price_i_discharge[t] * efficiency * model.discharge_i[t].value
-            - price_i_charge[t] * efficiency * model.charge_i[t].value
-            - charge_cost * model.charge_i[t].value
-            - discharge_cost * model.discharge_i[t].value
-            + (price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value
-            - charge_cost * model.charge_c[t].value - discharge_cost * model.discharge_c[t].value) * (price_c[t] is not None and volume_c[t] is not None)
-            - curtailment_cost * model.curtail_renewable[t].value
-            if price_c[t] is not None and volume_c[t] is not None
-            else (
-                price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                - price_i_charge[t] * efficiency * model.charge_i[t].value
-                - charge_cost * model.charge_i[t].value
-                - discharge_cost * model.discharge_i[t].value
-                - curtailment_cost * model.curtail_renewable[t].value
-            )
-            for t in timesteps
-        ],
-        'Revenue': [
-            price_i_discharge[t] * efficiency * model.discharge_i[t].value
-            - price_i_charge[t] * efficiency * model.charge_i[t].value
-            + (price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value) * (price_c[t] is not None and volume_c[t] is not None)
-            if price_c[t] is not None and volume_c[t] is not None
-            else (
-                price_i_discharge[t] * efficiency * model.discharge_i[t].value
-                - price_i_charge[t] * efficiency * model.charge_i[t].value
-            )
-            for t in timesteps
-        ],
-        'curtail_renewable' : [model.curtail_renewable[t].value for t in timesteps],
-        'charge_peak': [model.grid_max_charge_peak[t].value if t in model.grid_max_charge_peak else None for t in timesteps],
-    })
-    return output_df
+def equalize_list_lengths(model, max_length):
+    for key, value in model.items():
+        if isinstance(value, list):
+            diff_length = max_length - len(value)
+            if diff_length > 0:
+                model[key] = value + [None] * diff_length
+    
+    return model
 
-def export_results(modelConstrained, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, charge_cost, discharge_cost, curtailment_cost):
+def create_output_df(model):   
+    try:
+        # Your DataFrame creation code here
+        max_length = len(model['timesteps'])  # Since model.timesteps has the longest length
+        # Equalize list lengths
+        model = equalize_list_lengths(model, max_length)
+        
+        output_df = pd.DataFrame(model)
+        
+        print ("ddd", output_df)
+        return output_df
+    except Exception as e:
+        print(f"Exception while creating DataFrame: {e}")
+        
+    return None
+
+def export_results(results):
     # Export results to Excel file    
+    
+    if not results:
+        print(">>>No results to export to Excel.")
+        return 
+        
     # Initialize Excel writer
     try:
         with pd.ExcelWriter('Code Bonne/CablePoolingApp/flask-server/output/VentolinesWMW_output.xlsx') as writer:
+            sheet_count = 0
             # Loop over your scenarios and models
-            for idx, model in enumerate(modelConstrained):
-                output_df = create_output_df(
-                    model, timesteps, price_c, volume_c, price_i_charge, price_i_discharge, 
-                    charge_cost, discharge_cost, curtailment_cost, efficiency)
-                
-                if idx == 0:
-                    output_df.to_excel(writer, sheet_name='Main', index=False)
-                else:    
-                    output_df.to_excel(writer, sheet_name=f'Scenario_{idx}', index=False)
+            for idx, (task_id, result) in enumerate(results.items()):  # Assuming results is a dictionary                
+
+                model = result.model_variables
+                if model:
+                    output_df = create_output_df(model)                                        
+                    
+                    sheet_name = 'Main' if idx == 0 else f'Scenario {idx}'
+                    if output_df is not None:
+                        output_df.to_excel(writer, sheet_name=sheet_name, index=False)
+                        sheet_count += 1
+                else:
+                    print(f">>>No model variables for task_id: {task_id}")
+                    
+            if sheet_count == 0:
+                # Create an empty DataFrame and a default sheet
+                pd.DataFrame().to_excel(writer, sheet_name='Default')
     except Exception as e:
-        print("An error occurred while exporting results to Excel:", e)    
+        print(">>>An error occurred while exporting results to Excel:", e)
 
 if __name__ == '__main__':
-    print("Starting server...")
+    print(">>>Starting server...")
     #FIXME: local file
     os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
     

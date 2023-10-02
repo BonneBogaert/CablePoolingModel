@@ -3,62 +3,71 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 10px;  /* Space between the slider and the button container */
+  margin-top: var(--padding_small_h);
 }
 
 .solve-button-container {
   display: flex;
   align-items: center;
-  margin-top: 30px;
-  gap: 10px;
+  margin-top: var(--padding_large_h);
+  gap: var(--padding_medium_w);
+}
+
+.center-container {
+  display: flex;
+  justify-content: center;
+  align-items: center; /* this will also vertically center it if you want that */
+  margin-top: var(--padding_small_h);
+  margin-bottom: var(--padding_small_h);
 }
 
 .button {
   background-color: var(--primary-light-green);
   border: none;
-  padding: 8px 16px;
+  padding: var(--padding_small_h) var(--padding_small_w);
   text-align: center;
   display: inline-block;
   cursor: pointer;  
   transition: background-color 0.3s;  
-  font-size: var(--text_label_size);
-  border-radius: 15px; /* This gives the button rounded corners */
+  font-size: var(--font_text);
+  border-radius: var(--padding_small_w);
 }
 
 .button:hover {
-  background-color: #8BC4A9; /* Slightly darker shade for hover effect */
+  background-color: var(--hover_green); /* Slightly darker shade for hover effect */
 }
 
 .cancel-button {
-  background-color: rgba(255,0,0,0.6);
+  background-color: var(--cancel);
 }
 .cancel-button:hover {
-  background-color: rgba(255,0,0,0.3);
+  background-color: var(--cancel_hover);
 }
 
 .error-button {
-  background-color: rgba(255,69,0,0.6);
+  background-color: var(--error);
 }
 .error-button:hover {
-  background-color: rgba(255,69,0,0.3);  
+  background-color: var(--error_hover);
 }
 
 .day-button {
-  padding: 0.5vh 0.8vw;
-  border-radius: 15px;
-  font-size: var(--text_entry_size);
-  background-color: var(--primary-light-green); /* A light gray */
+  width: var(--padding_big_w);
+  height: var(--padding_big_w);
+  border-radius: 50%;
+  font-size: var(--font_entry);
+  background-color: var(--primary-light-green);
   cursor: pointer;
   outline: none; 
   border: none;
-  margin: 0 0.2vw;
+  margin: 0 var(--padding_tiny_w);
 }
 
 .save-button {
   flex: 1;
-  border-radius: 50%; /* Makes the button a circle */
+  border-radius: 50%;
   aspect-ratio: 1 / 1;
-  background-color: var(--primary-light-green); /* A light gray */
+  background-color: var(--primary-light-green);
   outline: none;
   border: none;
   display: flex;
@@ -68,7 +77,7 @@
 }
 
 .save-button:hover {
-  background-color: #8BC4A9; /* A bit darker gray on hover */
+  background-color: var(--hover_green);
 }
 
 .save-button img {
@@ -77,13 +86,21 @@
 }
 
 .day-button:hover {
-  background-color: #8BC4A9; /* A bit darker gray on hover */
+  background-color: var(--hover_green);
+}
+
+.checkbox-group-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center; /* Align items vertically in the center */
+  margin-top: var(--padding_small_h);
 }
 
 .checkbox-container {
   width: 80%;
   display: flex;
   justify-content: flex-start;
+  padding: 0 var(--padding_medium_w);
 }
 
 .styled-checkbox {
@@ -91,8 +108,8 @@
   -moz-appearance: none;
   appearance: none;
   border: 1px solid gray;
-  width: 20px;
-  height: 20px;
+  width: var(--expand_icon_width);
+  height: var(--expand_icon_width);
   border-radius: 50%;
 }
 
@@ -100,6 +117,7 @@
   background-color: var(--primary-light-green);
   border: 1px solid var(--primary-light-green);
   border-radius: 50%;
+  /*local image*/
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'><path fill='white' d='M20,6.83L18.59,5.41,9,15,5.41,11.41,4,12.83l5,5Z'/></svg>");
   background-repeat: no-repeat;
   background-position: center;
@@ -109,4 +127,30 @@
   background-color: white;
   border: 1px solid var(--primary-light-green);
   border-radius: 50%;
+}
+
+.action-needed-button {
+  background-color: var(--action);
+}
+
+.action-needed-button:hover {
+  background-color: var(--action_hover);
+}
+
+.scenario_button {
+  margin-left: auto;
+  margin-right: auto;
+  display: block;
+  background-color: var(--primary-light-green);
+  border: none;
+  padding: var(--padding_small_h) var(--padding_large_w);
+  text-align: center;
+  cursor: pointer;  
+  transition: background-color 0.3s;  
+  font-size: var(--font_text);
+  border-radius: var(--padding_small_w);
+}
+
+.scenario_button:hover {
+  background-color: var(--hover_green); /* Slightly darker shade for hover effect */
 }
