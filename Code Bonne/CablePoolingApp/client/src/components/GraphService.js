@@ -451,7 +451,7 @@ class GraphService {
                 y: {
                     title: {
                         display: true,
-                        text: 'MW', // Set the y-axis label here
+                        text: 'MWh', // Set the y-axis label here
                         align: 'end'
                     },                    
                     ticks: {

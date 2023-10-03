@@ -39,7 +39,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
   //For voltage 110kV and 150kV, Tennet
   //TODO: Fetch automatically from some API?
   const kw_contract = [13.62, 20.51, 37.94, 43.64, 50.18];
-  const kw_max = [0.97, 1.46, 2.7, 3.11, 3.57];
+  const kw_max = [0.96, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760];
 
   // Handle the change of user inputs
@@ -139,7 +139,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
           setIsSolving(2);   
           setRunStatus("Starting computation...");
 
-          const scenarios = [scenario1, scenario2];
+          const scenarios = null;
 
           const formatPayloadForModel = () => {
             const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {

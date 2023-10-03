@@ -461,7 +461,7 @@ def export_results(results):
         with pd.ExcelWriter('Code Bonne/CablePoolingApp/flask-server/output/VentolinesWMW_output.xlsx') as writer:
             sheet_count = 0
             # Loop over your scenarios and models
-            for idx, (task_id, result) in enumerate(results.items()):  # Assuming results is a dictionary                
+            for idx, (task_id, result) in enumerate(results.items()):           
 
                 model = result.model_variables
                 if model:
@@ -483,6 +483,7 @@ def export_results(results):
 if __name__ == '__main__':
     print(">>>Starting server...")
     #FIXME: local file
-    os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
+    #os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
+    os.environ['GRB_LICENSE_FILE'] = 'D:\\OneDrive\\Bureaublad\\project\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi_home.lic'
     
     app.run(debug=True)

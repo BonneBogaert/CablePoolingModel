@@ -7,7 +7,9 @@ Created on Tue Aug  1 11:14:25 2023
 """
 
 import os
-os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
+#os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
+os.environ['GRB_LICENSE_FILE'] = 'D:\\OneDrive\\Bureaublad\\project\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi_home.lic'
+
 
 import pyomo.environ as pyo
 import pandas as pd
@@ -34,8 +36,8 @@ discharge_cost = 41.79
 curtailment_cost = 74.48
 weekly_intervals = [timesteps[i:i + 672] for i in range(0, len(timesteps), 672)]
 weekly_intervals_count = len(weekly_intervals)
-KWcontract_costs = 54480
-KWmax_costs = 3880 #0,96*4000=3840
+KWcontract_costs = 54480 #13.62*4000=54480
+KWmax_costs = 3840 #0,96*4000=3840
 
 # Define model
 model = pyo.ConcreteModel()
@@ -184,6 +186,10 @@ for w in range(weekly_intervals_count):
     print("Week", w+1, "Grid Max Charge Peak * KWmax_costs:", model.grid_max_charge_peak[w].value * KWmax_costs)
 print("Total Costs:", model.grid_charge_peak.value * KWcontract_costs + total_kwmax_costs)
 
+grid_max_charge_peak_values = [model.grid_max_charge_peak[i].value for i in range(len(model.grid_max_charge_peak))]
+grid_max_charge_peak_values.extend([None] * (len(timesteps) - len(model.grid_max_charge_peak)))
+
+
 # Export results to Excel file
 output_df = pd.DataFrame({
     'Charge I': [model.charge_i[t].value for t in timesteps],
@@ -192,6 +198,7 @@ output_df = pd.DataFrame({
     'Discharge C': [model.discharge_c[t].value if price_c[t] is not None else None for t in timesteps],
     'Curtailment Renewable': [model.curtail_renewable[t].value for t in timesteps],
     'State of Charge': [model.soc[t].value for t in timesteps],
+    "grid_max_charge_peak": grid_max_charge_peak_values,
     'Income Price C': [
         price_c[t] * efficiency * model.discharge_c[t].value - price_c[t] * efficiency * model.charge_c[t].value
         if price_c[t] is not None and volume_c[t] is not None

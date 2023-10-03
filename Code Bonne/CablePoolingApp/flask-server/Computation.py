@@ -5,7 +5,8 @@ class Computation:
         self.run_status = ""
         self.stop_flag = False
         self.count = 0
-        self.ENERGYTOPOWER = 1
+        self.MAX_POWER = 200 #50 MWh/PTU, 200MW max aansluiting
+        self.PTU_DIVISOR = 4
     
     def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, testScenario=None):
         print("---Defining model...")
@@ -52,7 +53,7 @@ class Computation:
                         - charge_cost * model.charge_c[t]
                         - discharge_cost * model.discharge_c[t]
                         - curtailment_cost * model.curtail_renewable[t]
-                    )
+                    )/self.PTU_DIVISOR
                 else:
                     total += (
                         price_i_discharge[t] * efficiency * model.discharge_i[t]
@@ -60,18 +61,18 @@ class Computation:
                         - charge_cost * model.charge_i[t]
                         - discharge_cost * model.discharge_i[t]
                         - curtailment_cost * model.curtail_renewable[t]
-                    )
+                    )/self.PTU_DIVISOR
 
             # Add other components
-            total -= model.grid_charge_peak * finalKWContract_cost * MWTOKW_MULTIPLIER * 4 
-            total -= sum(model.grid_max_charge_peak[w] * finalKWMax_cost * MWTOKW_MULTIPLIER * 4 for w in range(weekly_intervals_count))
+            total -= model.grid_charge_peak * finalKWContract_cost * MWTOKW_MULTIPLIER 
+            total -= sum(model.grid_max_charge_peak[w] * finalKWMax_cost * MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
 
             return total
 
         model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
         
         return model
-        
+    
     def define_constraints(self, model, timesteps, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, weekly_intervals, weekly_intervals_count):
         print("---Defining constraints...")
         
@@ -81,73 +82,55 @@ class Computation:
         model.charge_discharge_con = pyo.ConstraintList()
         for t in timesteps:
             # Charging and discharging on both markets cannot occur simultaneously
-            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= charge_rate/4)            
-            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= charge_rate/4)
+            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= charge_rate)       #DONE     
+            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= charge_rate)       #DONE
 
             # trading on one market per interval
             model.charge_discharge_con.add(
-                model.charge_i[t] + model.discharge_i[t] + model.charge_c[t] + model.discharge_c[t] <= charge_rate/4
-            )
+                model.charge_i[t] + model.discharge_i[t] + model.charge_c[t] + model.discharge_c[t] <= charge_rate) #DONE
 
             # Combined charge and discharge rates at both markets must be respected
             model.charge_discharge_con.add(
-                model.discharge_i[t] + model.discharge_c[t] + renewable_generation[t] - model.curtail_renewable[t] <= 200/4
-            )
-            
-            #50 MWh/PTU, 200MW max aansluiting
+                model.discharge_i[t] + model.discharge_c[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER) #DONE           
 
             # Combined charge and discharge rates at both markets must be respected
             if price_c[t] is None:
-                model.charge_discharge_con.add(
-                    model.discharge_i[t] + renewable_generation[t] - model.curtail_renewable[t] <= 200/4
-                )
+                model.charge_discharge_con.add(model.discharge_i[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER) #DONE
 
             # Combined charge and discharge rates at both markets must be respected
-            model.charge_discharge_con.add(
-                model.charge_i[t] + model.charge_c[t] <= charge_rate/4
-            )
-            model.charge_discharge_con.add(
-                model.discharge_i[t] + model.discharge_c[t] <= discharge_rate/4
-            )
+            model.charge_discharge_con.add(model.charge_i[t] + model.charge_c[t] <= charge_rate) #DONE
+            model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] <= discharge_rate) #DONE
 
             # Charge rate on Price C market cannot exceed Volume C (when Volume C is positive)
             if volume_c[t] is not None and volume_c[t] > 0:
-                model.charge_discharge_con.add(
-                    model.charge_c[t] <= volume_c[t]
-                )
+                model.charge_discharge_con.add(model.charge_c[t] <= volume_c[t]*self.PTU_DIVISOR)
 
             # Discharge rate on Price C market cannot exceed Volume C (when Volume C is negative)
             if volume_c[t] is not None and volume_c[t] < 0:
-                model.charge_discharge_con.add(
-                    model.discharge_c[t] <= abs(volume_c[t])
-                )
-
+                model.charge_discharge_con.add(model.discharge_c[t] <= abs(volume_c[t]*self.PTU_DIVISOR))
+                
         def soc_rule(model, t):
             if t == timesteps[0]:
-                return model.soc[t] == 50 #max_soc/2 #50% of max_soc 56 MW
+                return model.soc[t] == 50 #max_soc/2 #50% of max_soc 56 MWh
             else:
                 if price_c[t] is not None and volume_c[t] is not None:
-                    return model.soc[t] == (
-                        model.soc[t-1]
-                        + efficiency * model.charge_i[t] + efficiency * model.charge_c[t]
-                        - efficiency * model.discharge_i[t] - efficiency * model.discharge_c[t]
-                    )
+                    return model.soc[t] == (model.soc[t-1] + 
+                                            (efficiency * model.charge_i[t] + efficiency * model.charge_c[t] - 
+                                             efficiency * model.discharge_i[t] - efficiency * model.discharge_c[t])/self.PTU_DIVISOR) #DONE
                 else:
-                    return model.soc[t] == (
-                        model.soc[t-1]
-                        + efficiency * model.charge_i[t]
-                        - efficiency * model.discharge_i[t]
-                    )
+                    return model.soc[t] == (model.soc[t-1] + 
+                                            (efficiency * model.charge_i[t] - 
+                                             efficiency * model.discharge_i[t])/self.PTU_DIVISOR) #DONE
                 
         model.soc_con = pyo.Constraint(timesteps, rule=soc_rule)
 
         model.max_soc_con = pyo.ConstraintList()
         for t in timesteps:
-            model.max_soc_con.add(model.soc[t] <= max_soc)
+            model.max_soc_con.add(model.soc[t] <= max_soc) #DONE
 
         model.min_soc_con = pyo.ConstraintList()
         for t in timesteps:
-            model.min_soc_con.add(model.soc[t] >= 0)
+            model.min_soc_con.add(model.soc[t] >= 0) #DONE
 
         # Maximum grid charge peak constraint
         model.grid_charge_peak_con = pyo.Constraint(timesteps, rule=lambda model, t: model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_charge_peak)
@@ -156,9 +139,7 @@ class Computation:
         model.grid_max_charge_peak_con = pyo.ConstraintList()
         for w in range(weekly_intervals_count):
             for t in weekly_intervals[w]:
-                model.grid_max_charge_peak_con.add(
-                    model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_max_charge_peak[w]
-                )
+                model.grid_max_charge_peak_con.add(model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_max_charge_peak[w])
                 
         return model 
 
@@ -191,7 +172,7 @@ class Computation:
             
             results = solver.solve(model, tee=True)
             
-            self.run_status = "Case " + str(self.count) + " - processing model"
+            self.run_status = "Processing model"
             
             print("---solver time: ", results.solver.time)
             

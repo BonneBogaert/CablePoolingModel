@@ -71,7 +71,7 @@ function ImportButton({setInputValues, setIsModelImported}) {
             weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
         }
 
-        const renewableGeneration = renewableGenerationRaw.map(value => value / 4);
+        const renewableGeneration = renewableGenerationRaw.map(value => value * 4); // 4 quarters in an hour, Energy to Power
   
         setInputValues(prevState => ({
           ...prevState,

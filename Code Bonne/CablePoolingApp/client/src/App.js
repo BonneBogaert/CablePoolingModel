@@ -293,11 +293,11 @@ function WebApp() {
       const taskResults = resultsSolver[taskId];
       
       const charge_peak = taskResults.GridChargePeak;
-      const KWContract = charge_peak * KWContractList[index] * 1000 * 4;
+      const KWContract = charge_peak * KWContractList[index] * 1000;
 
       const charge_peak_week_temp = taskResults.GridMaxChargePeak.map(value => value * 1000);
       const totalChargePeakWeek_temp = charge_peak_week_temp.reduce((a, b) => a + b, 0);
-      const KWMax_week = charge_peak_week_temp.map(value => value * KWMaxList[index] * 4);
+      const KWMax_week = charge_peak_week_temp.map(value => value * KWMaxList[index]);
       const totalKWMax_temp = KWMax_week.reduce((a, b) => a + b, 0);
       const max_KWMax_potential = Math.max(...KWMax_week) * 52;
 
@@ -364,7 +364,7 @@ function WebApp() {
       //charging source
       const chargingRenewabletemp = inputValues.dataset.renewableGeneration
       const chargingGridtemp = taskResults.ChargeI.map((val, index) => {
-        return val + (taskResults.ChargeC[index] || 0) - (taskResults.DischargeI[index] || 0) - (taskResults.DischargeC[index] || 0);
+        return val + (taskResults.ChargeC[index] || 0) - (chargingRenewabletemp[index] || 0);
       });
 
       let cumulativeRevenuePerMW = 0;
@@ -504,8 +504,6 @@ function WebApp() {
 
     // Create a workbook
     const wb = XLSX.utils.book_new();
-
-
 
     // Initialize an empty array for the worksheet data
     const ws_data = [];
