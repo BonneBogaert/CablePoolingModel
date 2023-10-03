@@ -15,7 +15,7 @@
 }
 
 .dropdown-button:hover {
-    background-color: var(--hover_green); /* Slightly darker shade for hover effect */
+    background-color: var(--hover_green);
 }
 
 .dropdown-options {

@@ -392,31 +392,31 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].cumulRevenueConfig && (
                   <div className="graph-item large">
                       <Bar data={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.data} options={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.options} />
-                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(calculatedTransportCosts.ChargePeakConfig, "Bar")} />   
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(calculatedTransportCosts[activeTaskID].ChargePeakConfig, "Bar")} />   
                   </div>                      
                 )}
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].socConfig && (
                   <div className="graph-item large">
                       <Line data={expenseGraphConfigs[activeTaskID].socConfig.data} options={expenseGraphConfigs[activeTaskID].socConfig.options} />
-                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.socConfig, "Line")} />   
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].socConfig, "Line")} />   
                   </div>                      
                 )}
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
                   <div className="graph-item large">
                       <Bar data={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.data} options={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.options} />
-                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.ImbalanceChargingConfig, "Bar")} />   
-                  </div>                      
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")} />   
+                  </div>
                 )}
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].CongestionChargingConfig && (
                   <div className="graph-item large">
                       <Bar data={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.data} options={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.options} />
-                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.CongestionChargingConfig, "Bar")} />   
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")} />   
                   </div>                      
                 )}
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].chargingGridRenConfig && (
                   <div className="graph-item large">
                       <Line data={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.data} options={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.options} />
-                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs.chargingGridRenConfig, "Line")} />   
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")} />   
                   </div>                      
                 )}
               </div>

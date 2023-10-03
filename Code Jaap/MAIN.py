@@ -7,7 +7,7 @@ Created on Tue Aug  1 11:14:25 2023
 """
 
 import os
-os.environ['GRB_LICENSE_FILE'] = 'gurobi.lic'
+os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\flask-server\\gurobi.lic'
 
 import pyomo.environ as pyo
 import pandas as pd
@@ -35,7 +35,7 @@ curtailment_cost = 74.48
 weekly_intervals = [timesteps[i:i + 672] for i in range(0, len(timesteps), 672)]
 weekly_intervals_count = len(weekly_intervals)
 KWcontract_costs = 54480
-KWmax_costs = 3840 #0,96*4000=3840
+KWmax_costs = 3880 #0,96*4000=3840
 
 # Define model
 model = pyo.ConcreteModel()
@@ -52,24 +52,37 @@ model.grid_max_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.N
 
 # Define objective function
 def objective_rule(model):
-    return (
-        sum(
-            price_i_discharge[t] * efficiency * model.discharge_i[t]
-            - price_i_charge[t] * efficiency * model.charge_i[t]
-            - charge_cost * model.charge_i[t]            
-            if price_c[t] is not None and volume_c[t] is not None
-            else (
+    # Initialize your sum accumulator
+    total = 0
+
+    # Iterate through each time step
+    for t in timesteps:
+        if price_c[t] is not None and volume_c[t] is not None:
+            total += (
+                price_i_discharge[t] * efficiency * model.discharge_i[t]
+                - price_i_charge[t] * efficiency * model.charge_i[t]
+                - charge_cost * model.charge_i[t]
+                - discharge_cost * model.discharge_i[t]
+                + price_c[t] * efficiency * model.discharge_c[t]
+                - price_c[t] * efficiency * model.charge_c[t]
+                - charge_cost * model.charge_c[t]
+                - discharge_cost * model.discharge_c[t]
+                - curtailment_cost * model.curtail_renewable[t]
+            )
+        else:
+            total += (
                 price_i_discharge[t] * efficiency * model.discharge_i[t]
                 - price_i_charge[t] * efficiency * model.charge_i[t]
                 - charge_cost * model.charge_i[t]
                 - discharge_cost * model.discharge_i[t]
                 - curtailment_cost * model.curtail_renewable[t]
             )
-            for t in timesteps
-        )
-        - model.grid_charge_peak * KWcontract_costs  # Add KWh costs
-        - sum(model.grid_max_charge_peak[w] * KWmax_costs for w in range(weekly_intervals_count))  # Add KWmax costs
-    )
+
+    # Add other components
+    total -= model.grid_charge_peak * KWcontract_costs  
+    total -= sum(model.grid_max_charge_peak[w] * KWmax_costs for w in range(weekly_intervals_count))
+
+    return total
 
 model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
 

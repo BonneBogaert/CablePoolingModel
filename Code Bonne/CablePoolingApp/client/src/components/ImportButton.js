@@ -62,7 +62,7 @@ function ImportButton({setInputValues, setIsModelImported}) {
         const priceIDischarge = cleanAndExtractData(jsonData1, 't', 'Discharge Price I');
         const priceC = cleanAndExtractData(jsonData1, 't', 'Price C');
         const volumeC = cleanAndExtractData(jsonData1, 't', 'Volume C');
-        const renewableGeneration = cleanAndExtractData(jsonData1, 't', 'Renewable Energy Generation');
+        const renewableGenerationRaw = cleanAndExtractData(jsonData1, 't', 'Renewable Energy Generation');
         const solarGeneration = cleanAndExtractData(jsonData2, 't', 'Solar Generation ');
 
         const weeklyIntervalsData = [];
@@ -70,6 +70,8 @@ function ImportButton({setInputValues, setIsModelImported}) {
         for (let i = 0; i < timestepsList.length; i += quartersInWeek) {
             weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
         }
+
+        const renewableGeneration = renewableGenerationRaw.map(value => value / 4);
   
         setInputValues(prevState => ({
           ...prevState,

@@ -595,7 +595,7 @@ class GraphService {
             }),
             datasets: [
                 {  // First dataset (Charge)
-                    label: 'Charging grid',
+                    label: 'Charging/Discharging grid',
                     data: dayGrid,  
                     borderColor: this.getColor(1),  // Color of the line
                     backgroundColor: this.getColor(1),  // Fill color beneath the line
@@ -603,7 +603,7 @@ class GraphService {
                     pointRadius: 0,  // Hide the points
                 },
                 {  // First dataset (Charge)
-                    label: 'charging renewables',
+                    label: 'renewable generation',
                     data: dayRen,  
                     borderColor: this.getColor(2),  // Color of the line
                     backgroundColor: this.getColor(2),  // Fill color beneath the line
