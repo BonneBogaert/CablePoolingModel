@@ -111,7 +111,7 @@ function ImportButton({setInputValues, setIsModelImported}) {
         <button 
           className={`button ${buttonText !== importText ? '' : 'action-needed-button'}`} 
         
-          onClick={handleImportClick}>{buttonText}</button>
+          onClick={() => handleImportClick}>{buttonText}</button>
       </div>
     );
   }

@@ -125,15 +125,11 @@ for t in timesteps:
 
     # Charge rate on Price C market cannot exceed Volume C (when Volume C is positive)
     if volume_c[t] is not None and volume_c[t] > 0:
-        model.charge_discharge_con.add(
-            model.charge_c[t] <= volume_c[t]
-        )
+        model.charge_discharge_con.add(model.charge_c[t] <= volume_c[t])
 
     # Discharge rate on Price C market cannot exceed Volume C (when Volume C is negative)
     if volume_c[t] is not None and volume_c[t] < 0:
-        model.charge_discharge_con.add(
-            model.discharge_c[t] <= abs(volume_c[t])
-        )
+        model.charge_discharge_con.add(model.discharge_c[t] <= abs(volume_c[t]))
 
 def soc_rule(model, t):
     if t == timesteps[0]:
@@ -240,4 +236,14 @@ output_df = pd.DataFrame({
         for t in timesteps
     ]
 })
+
+#total revenue from output_df
+total_revenue = output_df['Revenue'].sum()
+
+#total profit from output_df
+total_profit = output_df['Profit'].sum()
+
+print("Total Revenue:", total_revenue)
+print("Total Profit:", total_profit)
+
 output_df.to_excel('VentolinesWMW_output.xlsx', index=False)

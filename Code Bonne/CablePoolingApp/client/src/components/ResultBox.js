@@ -1,12 +1,11 @@
-import React, {useState, useEffect, useMemo} from 'react';
+import React, {useMemo} from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { formatNumbers } from '../utils';
 import GraphService from './GraphService';
 
-function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfigs, calculatedTransportCosts, calculatedExpensiveInfo, expenseGraphConfigs, daySelect, setDaySelect, getParamValue, activeTab, setActiveTab, setActiveTaskID, activeTaskID, expandGraph, handleDayButtonClick, handleDaySelectChange}) {
+function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfigs, calculatedTransportCosts, calculatedExpensiveInfo, expenseGraphConfigs, daySelect, 
+  setActiveResultsTab, activeResultsTab, getParamValue, activeTab, setActiveTab, setActiveTaskID, activeTaskID, expandGraph, handleDayButtonClick, handleDaySelectChange}) {
     
-  const [activeTransportTab, setActiveTransportTab] = useState('tab1');
-
   //-------------------------------FUNCTIONS---------------------------------------
   
   const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null) => {
@@ -164,13 +163,12 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                         return (
                           <button 
                             key={tabID}
-                            className={`tabscenario ${activeTransportTab === tabID ? 'active' : ''}`} 
+                            className={`tabscenario ${activeResultsTab === tabID ? 'active' : ''}`} 
                             id={tabID} 
                             onClick={() => {
-                              setActiveTransportTab(tabID);
+                              setActiveResultsTab(tabID);
                               setActiveTaskID(field);
-                            }}
-                          >
+                            }}>
                             {calculatedTransportCosts[field].Year}
                           </button>
                         );
@@ -301,10 +299,10 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                         return (
                           <button 
                             key={tabID}
-                            className={`tabscenario ${activeTransportTab === tabID ? 'active' : ''}`} 
+                            className={`tabscenario ${activeResultsTab === tabID ? 'active' : ''}`} 
                             id={tabID} 
                             onClick={() => {
-                              setActiveTransportTab(tabID);
+                              setActiveResultsTab(tabID);
                               setActiveTaskID(field);
                             }}
                           >

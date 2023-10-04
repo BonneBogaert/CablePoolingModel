@@ -4,7 +4,8 @@ import requestModel from '../model/requestModel';
 
 import '../styles/style_dropdown.css';
 
-function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, sessionId, setSessionId, handleResults, checkIfAllowedToSolve, resultsSolver, isServerRunning, setResultsSolver, setTransportAndShares, setCalculatedExpensiveInfo, setExpenseGraphConfigs, handleSaveClick}) {
+function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, sessionId, setSessionId, handleResults, 
+  checkIfAllowedToSolve, isServerRunning, setResultsSolver, setCalculatedTransportCosts, setCalculatedExpensiveInfo, setExpenseGraphConfigs, handleSaveClick, fetchData, setFetchData}) {
   //-------------------------------FUNCTIONS---------------------------------------  
 
   const scenario1 = {
@@ -39,7 +40,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
   //For voltage 110kV and 150kV, Tennet
   //TODO: Fetch automatically from some API?
   const kw_contract = [13.62, 20.51, 37.94, 43.64, 50.18];
-  const kw_max = [0.96, 1.46, 2.7, 3.11, 3.57];
+  const kw_max = [0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760];
 
   // Handle the change of user inputs
@@ -141,6 +142,8 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
 
           const scenarios = null;
 
+          setFetchData(null);
+
           const formatPayloadForModel = () => {
             const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {
               acc[index] = field.value ? parseFloat(field.value) : parseFloat(field.placeholder);
@@ -174,7 +177,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
             console.log("response", response);
 
             setResultsSolver({})
-            setTransportAndShares({})
+            setCalculatedTransportCosts({})
             setCalculatedExpensiveInfo({})
             setExpenseGraphConfigs({})
 
@@ -287,6 +290,21 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
   const addScenario = () => {
 
   }
+
+  const handleFetchData = (fetchData) => {
+    console.log("Saved data", fetchData)
+
+    // Loop through the keys (taskIDs) in data
+    Object.keys(fetchData).forEach(taskID => {
+      const taskData = fetchData[taskID];
+
+      // Check if this task has status 'SENT'
+      if (taskData && taskData.status && taskData.status === 'SENT') {
+        handleResults(taskData, taskID);
+      }
+    })  
+    setFetchData(null);
+  };
   
   //-------------------------------RENDER---------------------------------------
   return (
@@ -434,7 +452,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
       
                 <div className="button-container">
                   <label className="button-label">GOPACS</label>
-                  <button className="button" onClick={handleGOPACSclick}>Scrape data</button>
+                  <button className="button" onClick={() => handleGOPACSclick}>Scrape data</button>
                 </div>
       
                 <hr />
@@ -473,10 +491,18 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                 </div>
       
                 <div className="solve-button-container">
+                  {fetchData && (
+                    <button 
+                      className="save-button" 
+                      onClick={() => handleFetchData(fetchData)}>
+                      <img src="cablepooling/img/import.png" alt="" />
+                    </button>
+                  )}
+
                   <button 
                     className={`button ${getButtonClassName(isSolving)}`} 
                     style={{ flex: 8 }} 
-                    onClick={handleSolveClick} 
+                    onClick={() => handleSolveClick} 
                     disabled={isSolving === 0}
                   >
                     {getButtonText(isSolving)}
@@ -485,7 +511,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                   {isSolving === 3 && (
                     <button 
                       className="save-button" 
-                      onClick={handleSaveClick}
+                      onClick={() => handleSaveClick}
                     >
                       <img src="cablepooling/img/saveicon.png" alt="" />
                     </button>
@@ -499,7 +525,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
             <>
               <div className="box-title">Scenarios</div>       
 
-              <button className="scenario_button" onClick={addScenario} >+</button>   
+              <button className="scenario_button" onClick={() => addScenario} >+</button>   
               
                         
                 

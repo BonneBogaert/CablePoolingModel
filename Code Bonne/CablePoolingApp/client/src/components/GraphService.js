@@ -442,7 +442,7 @@ class GraphService {
                     borderColor: this.getColor(7),  // Color of the line
                     backgroundColor: this.getColor(7),  // Fill color beneath the line
                     fill: true,  // Ensure the area below the line is filled
-                    pointRadius: 0,  // Hide the points
+                    pointRadius: 2,  // Hide the points
                 }
             ]
         },
@@ -600,7 +600,7 @@ class GraphService {
                     borderColor: this.getColor(1),  // Color of the line
                     backgroundColor: this.getColor(1),  // Fill color beneath the line
                     fill: false,  // Ensure the area below the line is filled
-                    pointRadius: 0,  // Hide the points
+                    pointRadius: 2,  // Hide the points
                 },
                 {  // First dataset (Charge)
                     label: 'renewable generation',
@@ -608,7 +608,7 @@ class GraphService {
                     borderColor: this.getColor(2),  // Color of the line
                     backgroundColor: this.getColor(2),  // Fill color beneath the line
                     fill: false,  // Ensure the area below the line is filled
-                    pointRadius: 0,  // Hide the points
+                    pointRadius: 2,  // Hide the points
                 }
             ]
         },
@@ -692,6 +692,9 @@ class GraphService {
                       display: true,
                       text: 'Weeks', // Set the x-axis label here
                       align: 'end'
+                  },
+                  grid: {
+                    drawOnChartArea: false, // this will ensure the vertical lines are not drawn
                   },
                   ticks: {
                       maxRotation: 0, // Prevents ticks from rotating

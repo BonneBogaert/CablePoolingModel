@@ -82,32 +82,32 @@ class Computation:
         model.charge_discharge_con = pyo.ConstraintList()
         for t in timesteps:
             # Charging and discharging on both markets cannot occur simultaneously
-            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= charge_rate)       #DONE     
-            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= charge_rate)       #DONE
+            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= charge_rate)    
+            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= charge_rate)
 
             # trading on one market per interval
             model.charge_discharge_con.add(
-                model.charge_i[t] + model.discharge_i[t] + model.charge_c[t] + model.discharge_c[t] <= charge_rate) #DONE
+                model.charge_i[t] + model.discharge_i[t] + model.charge_c[t] + model.discharge_c[t] <= charge_rate)
 
             # Combined charge and discharge rates at both markets must be respected
             model.charge_discharge_con.add(
-                model.discharge_i[t] + model.discharge_c[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER) #DONE           
+                model.discharge_i[t] + model.discharge_c[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER)           
 
             # Combined charge and discharge rates at both markets must be respected
             if price_c[t] is None:
-                model.charge_discharge_con.add(model.discharge_i[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER) #DONE
+                model.charge_discharge_con.add(model.discharge_i[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER)
 
             # Combined charge and discharge rates at both markets must be respected
-            model.charge_discharge_con.add(model.charge_i[t] + model.charge_c[t] <= charge_rate) #DONE
-            model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] <= discharge_rate) #DONE
+            model.charge_discharge_con.add(model.charge_i[t] + model.charge_c[t] <= charge_rate)
+            model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] <= discharge_rate) 
 
             # Charge rate on Price C market cannot exceed Volume C (when Volume C is positive)
             if volume_c[t] is not None and volume_c[t] > 0:
-                model.charge_discharge_con.add(model.charge_c[t] <= volume_c[t]*self.PTU_DIVISOR)
+                model.charge_discharge_con.add(model.charge_c[t] <= volume_c[t])
 
             # Discharge rate on Price C market cannot exceed Volume C (when Volume C is negative)
             if volume_c[t] is not None and volume_c[t] < 0:
-                model.charge_discharge_con.add(model.discharge_c[t] <= abs(volume_c[t]*self.PTU_DIVISOR))
+                model.charge_discharge_con.add(model.discharge_c[t] <= abs(volume_c[t]))
                 
         def soc_rule(model, t):
             if t == timesteps[0]:
@@ -116,21 +116,21 @@ class Computation:
                 if price_c[t] is not None and volume_c[t] is not None:
                     return model.soc[t] == (model.soc[t-1] + 
                                             (efficiency * model.charge_i[t] + efficiency * model.charge_c[t] - 
-                                             efficiency * model.discharge_i[t] - efficiency * model.discharge_c[t])/self.PTU_DIVISOR) #DONE
+                                             efficiency * model.discharge_i[t] - efficiency * model.discharge_c[t])/self.PTU_DIVISOR)
                 else:
                     return model.soc[t] == (model.soc[t-1] + 
                                             (efficiency * model.charge_i[t] - 
-                                             efficiency * model.discharge_i[t])/self.PTU_DIVISOR) #DONE
+                                             efficiency * model.discharge_i[t])/self.PTU_DIVISOR)
                 
         model.soc_con = pyo.Constraint(timesteps, rule=soc_rule)
 
         model.max_soc_con = pyo.ConstraintList()
         for t in timesteps:
-            model.max_soc_con.add(model.soc[t] <= max_soc) #DONE
+            model.max_soc_con.add(model.soc[t] <= max_soc)
 
         model.min_soc_con = pyo.ConstraintList()
         for t in timesteps:
-            model.min_soc_con.add(model.soc[t] >= 0) #DONE
+            model.min_soc_con.add(model.soc[t] >= 0)
 
         # Maximum grid charge peak constraint
         model.grid_charge_peak_con = pyo.Constraint(timesteps, rule=lambda model, t: model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_charge_peak)
