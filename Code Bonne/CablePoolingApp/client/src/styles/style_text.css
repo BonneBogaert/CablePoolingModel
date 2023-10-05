@@ -39,7 +39,9 @@
 .title-container {
   display: flex;
   justify-content: center; 
-  flex: 1;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: var(--font_title);
   font-weight: bold;
 }
@@ -76,4 +78,23 @@ input[type="number"] {
 
 .extra-spacing {
   padding-bottom: var(--padding_medium_h); 
+}
+
+.server_input {
+  font-size: var(--font_text);
+  padding-right: var(--padding_right); /* Adjust based on your needs */
+  text-align: right;
+  top: 0;
+  position: absolute;
+  right: 0;
+}
+
+/* For Online Status */
+.online .status {
+  color: green;
+}
+
+/* For Offline Status */
+.offline .status {
+  color: red;
 }

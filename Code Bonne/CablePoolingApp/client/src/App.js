@@ -628,7 +628,10 @@ function WebApp() {
         <div className="title-container">
           Cable Pooling Model
         </div>
-      </header>
+        <div className={`server_input ${isServerRunning ? 'online' : 'offline'}`}>
+          <strong>Server status: <span className="status">{isServerRunning ? "ONLINE" : "OFFLINE"}</span></strong>
+        </div>
+        </header>
 
       <div className="content-container">
         <InputBox

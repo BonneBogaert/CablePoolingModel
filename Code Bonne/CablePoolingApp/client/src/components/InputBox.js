@@ -1,28 +1,14 @@
-import React, {useState, Fragment} from 'react';
+import React, {useState} from 'react';
 import ImportButton from './ImportButton';
 import requestModel from '../model/requestModel';
+import ScenarioBox from './ScenarioBox';
+
 
 import '../styles/style_dropdown.css';
 
 function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarChecked, setWindSolarChecked, isSolving, setIsSolving, runStatus, setRunStatus, sessionId, setSessionId, handleResults, 
   checkIfAllowedToSolve, isServerRunning, setResultsSolver, setCalculatedTransportCosts, setCalculatedExpensiveInfo, setExpenseGraphConfigs, handleSaveClick, fetchData, setFetchData}) {
   //-------------------------------FUNCTIONS---------------------------------------  
-
-  const scenario1 = {
-    id: 99, // unique id for kwmax scenarios
-    year: '2023',
-    kwmax: 1.46,
-    kwcontract: 20.51,
-    vastrecht: 2760
-  }
-
-  const scenario2 = {
-    id: 99,
-    year: '2024',
-    kwmax: 2.68,
-    kwcontract: 38.05,
-    vastrecht: 2760
-  }
 
   const [isSolverMenuOpen, setIsSolverMenuOpen] = useState(false);
   const [isYearMenuOpen, setIsYearMenuOpen] = useState(false);
@@ -31,6 +17,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
 
   const selectedSolverText = "Select Solver";
   const selectedYearText = "Select Year";
+
   const [selectedSolver, setSelectedSolver] = useState(selectedSolverText);
   const [selectedYear, setSelectedYear] = useState(selectedYearText);
 
@@ -42,6 +29,12 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
   const kw_contract = [13.62, 20.51, 37.94, 43.64, 50.18];
   const kw_max = [0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760];
+
+  const [isScenarioMenuOpen, setIsScenarioMenuOpen] = useState(false);
+  const [isYearScenarioMenuOpen, setIsYearScenarioMenuOpen] = useState([]); // Array of booleans
+  const [selectedScenario, setSelectedScenario] = useState(null);
+  const [selectedYearScenario, setSelectedYearScenario] = useState([]); // Array of selected years
+  const [scenarios, setScenarios] = useState([]);
 
   // Handle the change of user inputs
   const handleInputChange = (index, event) => {
@@ -286,11 +279,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
       console.error("Error: undefined solving state");
     }
   };
-
-  const addScenario = () => {
-
-  }
-
+  
   const handleFetchData = (fetchData) => {
     console.log("Saved data", fetchData)
 
@@ -308,231 +297,239 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
   
   //-------------------------------RENDER---------------------------------------
   return (
-      <div className="content-box small">
-        <div className="box-content">
+    <div className="content-box small">
+      <div className="box-content">
 
-          <div className="tabs-container">
-            <button 
-              className={`tabscenario ${activeTabInput === 'tab1' ? 'active' : ''}`} 
-              id="tab1" 
-              onClick={() => setActiveTabInput('tab1')}>Default
-            </button>
-            <button 
-              className={`tabscenario ${activeTabInput === 'tab2' ? 'active' : ''}`} 
-              id="tab2" 
-              onClick={() => setActiveTabInput('tab2')}>Scenarios</button>
-          </div>
+        <div className="tabs-container">
+          <button 
+            className={`tabscenario ${activeTabInput === 'tab1' ? 'active' : ''}`} 
+            id="tab1" 
+            onClick={() => setActiveTabInput('tab1')}>Default
+          </button>
+          <button 
+            className={`tabscenario ${activeTabInput === 'tab2' ? 'active' : ''}`} 
+            id="tab2" 
+            onClick={() => setActiveTabInput('tab2')}>Scenarios</button>
+        </div>
 
-          <hr />
+        <hr />
 
-          {activeTabInput === 'tab1' && (
-            <>
-              <div className="box-title">Battery parameters</div>                    
-                <div className="center-container">
-                  <div className="dropdown-menu">      
-                    <button 
-                      onClick={() => setIsYearMenuOpen(!isYearMenuOpen)}
-                      className={`dropdown-button ${selectedYear !== selectedYearText ? '' : 'action-needed-button'}`}>
-                      {selectedYear}
-                    </button>
-                    
-                    {isYearMenuOpen && (
-                      <div className="dropdown-options">
-                        {yearOptions.map((option, index) => (
-                          <div 
-                            key={index}
-                            onClick={() => {
-                              setSelectedYear(option);
-                              setIsYearMenuOpen(false);
-      
-                              const batteryParameters = inputValues.batteryparams.map((param, i) => {
-                                if (i === 6) {
-                                  return { ...param, placeholder: kw_contract[index] };
-                                } else if (i === 7) {
-                                  return { ...param, placeholder: kw_max[index] };
-                                } else if (i === 8) {
-                                  return { ...param, placeholder: vastrecht[index] };
-                                }
-                                return param;  // Return unchanged for other params
-                              });
-                              
-                              setInputValues(prevState => ({
-                                ...prevState,
-                                batteryparams: batteryParameters, // Notice the key here
-                                YearDataset: option
-                              }));                                
-      
-                              checkIfAllowedToSolve(windSolarChecked, isServerRunning, batteryParameters);
-                            }}
-                            className="dropdown-option"
-                          >
-                            {option}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+        {activeTabInput === 'tab1' && (
+          <>
+            <div className="box-title">Battery parameters</div>                    
+              <div className="center-container">
+                <div className="dropdown-menu">      
+                  <button 
+                    onClick={() => setIsYearMenuOpen(!isYearMenuOpen)}
+                    className={`dropdown-button ${selectedYear !== selectedYearText ? '' : 'action-needed-button'}`}>
+                    {selectedYear}
+                  </button>
+                  
+                  {isYearMenuOpen && (
+                    <div className="dropdown-options">
+                      {yearOptions.map((option, index) => (
+                        <div 
+                          key={index}
+                          onClick={() => {
+                            setSelectedYear(option);
+                            setIsYearMenuOpen(false);
+    
+                            const batteryParameters = inputValues.batteryparams.map((param, i) => {
+                              if (i === 6) {
+                                return { ...param, placeholder: kw_contract[index] };
+                              } else if (i === 7) {
+                                return { ...param, placeholder: kw_max[index] };
+                              } else if (i === 8) {
+                                return { ...param, placeholder: vastrecht[index] };
+                              }
+                              return param;  // Return unchanged for other params
+                            });
+                            
+                            setInputValues(prevState => ({
+                              ...prevState,
+                              batteryparams: batteryParameters, // Notice the key here
+                              YearDataset: option
+                            }));                                
+    
+                            checkIfAllowedToSolve(windSolarChecked, isServerRunning, batteryParameters);
+                          }}
+                          className="dropdown-option"
+                        >
+                          {option}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-      
-                <div className="slider-container">
-                  <label className="slider-label" htmlFor="bess-slider">Bess ratio {inputValues.sliderValue} C</label>
-                  <input type="range" id="bess-slider" name="bess-slider" min="0.25" max="2" step="0.25" value={inputValues.sliderValue} onChange={(e) => 
-                    setInputValues({
-                      ...inputValues, 
-                      sliderValue: e.target.value
-                    })}  
+              </div>
+    
+              <div className="slider-container">
+                <label className="slider-label" htmlFor="bess-slider">Bess ratio {inputValues.sliderValue} C</label>
+                <input type="range" id="bess-slider" name="bess-slider" min="0.25" max="2" step="0.25" value={inputValues.sliderValue} onChange={(e) => 
+                  setInputValues({
+                    ...inputValues, 
+                    sliderValue: e.target.value
+                  })}  
+                />
+              </div>
+    
+              {inputValues.batteryparams.map((field, index) => (
+                <div 
+                  key={index} 
+                  className={`field-container ${index === 2 || index === 5 ? 'extra-spacing' : ''}`}>
+                    <label className="label_input" htmlFor={`input${index}`}>{field.label}</label>
+                    <input 
+                        className="entry_input_field" 
+                        type="number"
+                        id={`input${index}`}
+                        placeholder={field.placeholder}
+                        //value={field.value}
+                        onChange={event => handleInputChange(index, event)}
+                        onInput={event => {
+                            const value = event.target.value;
+                            if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
+                                event.target.setCustomValidity('Only decimal numbers are allowed.');
+                            } else {
+                                event.target.setCustomValidity('');
+                            }
+                        }}
+                        pattern="^[0-9]*[.,]?[0-9]*$"
+                        title="Only decimal numbers are allowed"
+                    />
+                </div>
+              ))}          
+                        
+              <hr />
+    
+              <div className="box-title">Wind & Solar data</div>           
+    
+              <ImportButton 
+                setInputValues={setInputValues}
+                setIsModelImported={setIsModelImported}
+              />
+
+              <div className="checkbox-group-container">
+                <label className="label_input" htmlFor="customCheckboxWind">Wind</label>
+                <div className="checkbox-container">
+                  <input 
+                    type="checkbox" 
+                    id="customCheckboxWind" 
+                    className="styled-checkbox" 
+                    disabled={false}
+                    defaultChecked={windSolarChecked[0]}
+                    onChange={windSolarCheckbox(0)}
+                  />
+                </div>        
+
+                <label className="label_input" htmlFor="customCheckboxSolar">Solar</label>
+                <div className="checkbox-container">
+                  <input 
+                    type="checkbox" 
+                    id="customCheckboxSolar" 
+                    className="styled-checkbox" 
+                    disabled={false}
+                    defaultChecked={windSolarChecked[1]}
+                    onChange={windSolarCheckbox(1)}
                   />
                 </div>
-      
-                {inputValues.batteryparams.map((field, index) => (
-                  <div 
-                    key={index} 
-                    className={`field-container ${index === 2 || index === 5 ? 'extra-spacing' : ''}`}
-                  >
-                      <label className="label_input" htmlFor={`input${index}`}>{field.label}</label>
-                      <input 
-                          className="entry_input_field" 
-                          type="number"
-                          id={`input${index}`}
-                          placeholder={field.placeholder}
-                          //value={field.value}
-                          onChange={event => handleInputChange(index, event)}
-                          onInput={event => {
-                              const value = event.target.value;
-                              if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
-                                  event.target.setCustomValidity('Only decimal numbers are allowed.');
-                              } else {
-                                  event.target.setCustomValidity('');
-                              }
-                          }}
-                          pattern="^[0-9]*[.,]?[0-9]*$"
-                          title="Only decimal numbers are allowed"
-                      />
-                  </div>
-                ))}          
-                          
-                <hr />
-      
-                <div className="box-title">Wind & Solar data</div>           
-      
-                <ImportButton 
-                  setInputValues={setInputValues}
-                  setIsModelImported={setIsModelImported}
-                />
-
-                <div className="checkbox-group-container">
-                  <label className="label_input" htmlFor="customCheckboxWind">Wind</label>
-                  <div className="checkbox-container">
-                    <input 
-                      type="checkbox" 
-                      id="customCheckboxWind" 
-                      className="styled-checkbox" 
-                      disabled={false}
-                      defaultChecked={windSolarChecked[0]}
-                      onChange={windSolarCheckbox(0)}
-                    />
-                  </div>        
-
-                  <label className="label_input" htmlFor="customCheckboxSolar">Solar</label>
-                  <div className="checkbox-container">
-                    <input 
-                      type="checkbox" 
-                      id="customCheckboxSolar" 
-                      className="styled-checkbox" 
-                      disabled={false}
-                      defaultChecked={windSolarChecked[1]}
-                      onChange={windSolarCheckbox(1)}
-                    />
-                  </div>
-                </div>    
-      
-                <hr />
-      
-                <div className="box-title">Congestion</div>
-      
-                <div className="button-container">
-                  <label className="button-label">GOPACS</label>
-                  <button className="button" onClick={() => handleGOPACSclick}>Scrape data</button>
-                </div>
-      
-                <hr />
-                
-                <div className="button-container">
-                  <label className="slider-label">Solver</label>
-      
-                  <div className="dropdown-menu">
-                    <button onClick={() => setIsSolverMenuOpen(!isSolverMenuOpen)} 
-                      className={`dropdown-button ${selectedSolver !== selectedSolverText ? '' : 'action-needed-button'}`}>
-                      {selectedSolver}
-                    </button>
-                    
-                    {isSolverMenuOpen && (
-                        <div className="dropdown-options">
-                            {solverOptions.map((option, index) => (
-                                <div 
-                                key={index}
-                                onClick={() => {
-                                    setSelectedSolver(option);
-                                    setIsSolverMenuOpen(false);
-      
-                                    setInputValues(prevState => ({
-                                    ...prevState,
-                                    solver: option
-                                    }));
-                                }}
-                                className="dropdown-option"
-                                >
-                                {option}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                  </div>
-                </div>
-      
-                <div className="solve-button-container">
-                  {fetchData && (
-                    <button 
-                      className="save-button" 
-                      onClick={() => handleFetchData(fetchData)}>
-                      <img src="cablepooling/img/import.png" alt="" />
-                    </button>
-                  )}
-
-                  <button 
-                    className={`button ${getButtonClassName(isSolving)}`} 
-                    style={{ flex: 8 }} 
-                    onClick={() => handleSolveClick} 
-                    disabled={isSolving === 0}
-                  >
-                    {getButtonText(isSolving)}
-                  </button>
-      
-                  {isSolving === 3 && (
-                    <button 
-                      className="save-button" 
-                      onClick={() => handleSaveClick}
-                    >
-                      <img src="cablepooling/img/saveicon.png" alt="" />
-                    </button>
-                  )}
-                </div>
-      
-                {runStatus != null && (<label className="info-label">Status: <strong>{runStatus}</strong></label>)}
-            </>
-          )}  
-          {activeTabInput === 'tab2' && (
-            <>
-              <div className="box-title">Scenarios</div>       
-
-              <button className="scenario_button" onClick={() => addScenario} >+</button>   
+              </div>    
+    
+              <hr />
+    
+              <div className="box-title">Congestion</div>
+    
+              <div className="button-container">
+                <label className="button-label">GOPACS</label>
+                <button className="button" onClick={() => handleGOPACSclick}>Scrape data</button>
+              </div>
+    
+              <hr />
               
-                        
-                
-            </>
-          )}
-        </div>  
-      </div>
+              <div className="button-container">
+                <label className="slider-label">Solver</label>
+    
+                <div className="dropdown-menu">
+                  <button onClick={() => setIsSolverMenuOpen(!isSolverMenuOpen)} 
+                    className={`dropdown-button ${selectedSolver !== selectedSolverText ? '' : 'action-needed-button'}`}>
+                    {selectedSolver}
+                  </button>
+                  
+                  {isSolverMenuOpen && (
+                      <div className="dropdown-options">
+                          {solverOptions.map((option, index) => (
+                              <div 
+                              key={index}
+                              onClick={() => {
+                                  setSelectedSolver(option);
+                                  setIsSolverMenuOpen(false);
+    
+                                  setInputValues(prevState => ({
+                                  ...prevState,
+                                  solver: option
+                                  }));
+                              }}
+                              className="dropdown-option"
+                              >
+                              {option}
+                              </div>
+                          ))}
+                      </div>
+                  )}
+                </div>
+              </div>
+    
+              <div className="solve-button-container">
+                {fetchData && (
+                  <button 
+                    className="save-button" 
+                    onClick={() => handleFetchData(fetchData)}>
+                    <img src="cablepooling/img/import.png" alt="" />
+                  </button>
+                )}
+
+                <button 
+                  className={`button ${getButtonClassName(isSolving)}`} 
+                  style={{ flex: 8 }} 
+                  onClick={() => handleSolveClick} 
+                  disabled={isSolving === 0}
+                >
+                  {getButtonText(isSolving)}
+                </button>
+    
+                {isSolving === 3 && (
+                  <button 
+                    className="save-button" 
+                    onClick={() => handleSaveClick}
+                  >
+                    <img src="cablepooling/img/saveicon.png" alt="" />
+                  </button>
+                )}
+              </div>
+    
+              {runStatus != null && (<label className="info-label">Status: <strong>{runStatus}</strong></label>)}
+          </>
+        )}  
+        {activeTabInput === 'tab2' && (
+          <ScenarioBox
+            inputValues={inputValues}
+            isScenarioMenuOpen={isScenarioMenuOpen}
+            setIsScenarioMenuOpen={setIsScenarioMenuOpen}
+            setSelectedScenario={setSelectedScenario}
+            isYearMenuOpen={isYearScenarioMenuOpen}
+            setIsYearMenuOpen={setIsYearScenarioMenuOpen}
+            selectedYear={selectedYearScenario}
+            setSelectedYear={setSelectedYearScenario}
+            scenarios={scenarios}
+            setScenarios={setScenarios}
+            kw_contract={kw_contract}
+            kw_max={kw_max}
+            vastrecht={vastrecht}
+            yearOptions={yearOptions}
+            selectedYearText={selectedYearText}
+          />
+        )}
+      </div>  
+    </div>
   );
 }
 

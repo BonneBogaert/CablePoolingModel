@@ -12,6 +12,10 @@
     cursor: pointer;
     font-size: var(--font_text);
     transition: background-color 0.3s;
+    /* Flex and auto-margin for text centering */
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .dropdown-button:hover {
@@ -28,12 +32,16 @@
     border: 1px solid #ccc;
     background-color: #ffffff;
     z-index: 1;
+    /* Take width from the parent (button) */
+    width: 100%;
 }
 
 .dropdown-option {
     padding: var(--cell_padding);
     cursor: pointer;
     transition: background-color 0.2s;
+    /* Center text */
+    text-align: center;
 }
 
 .dropdown-option:hover {

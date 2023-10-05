@@ -38,7 +38,7 @@
   --results_max_height: 72.5vh;
   --table_max_height: 25vh;
 
-  --cell_padding: 0.1vh 0.2vw;
+  --cell_padding: 0.3vh 0.4vw;
 
   --thick_line: 0.2vh;
 
@@ -173,4 +173,19 @@ hr {
   margin-top: var(--padding_small_h);
   margin-bottom: var(--padding_small_h);
   margin-right: var(--padding_box_w);
+}
+
+.subtitle-label-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.remove-icon {
+  cursor: pointer;
+  align-items: top;
+  font-size: var(--padding_big_w);
+  width: var(--expand_icon_width);
+  height: var(--expand_icon_width);
+  color: red;
 }
