@@ -4,76 +4,76 @@ class Computation:
     def __init__(self):
         self.run_status = ""
         self.stop_flag = False
-        self.count = 0
         self.MAX_POWER = 200 #50 MWh/PTU, 200MW max aansluiting
         self.PTU_DIVISOR = 4
     
-    def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, testScenario=None):
-        print("---Defining model...")
-        
-        self.run_status = "Defining model"
-        # Define the Pyomo model
-        model = pyo.ConcreteModel()
-        
-        # Define decision variables
-        model.charge_i = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-        model.discharge_i = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-        model.charge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-        model.discharge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-        model.curtail_renewable = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-        model.soc = pyo.Var(timesteps, within=pyo.NonNegativeReals, bounds=(0, max_soc))
-        model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals) #The maximum amount of electricity charged from the grid at one PTU for the entire year. 
-        model.grid_max_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals) #The maximum amount of electricity charged from the grid at one PTU every week.
+    def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs):     
+        try:
+            print("---Defining model...")
+            self.run_status = "Defining model"
+            # Define the Pyomo model
+            model = pyo.ConcreteModel()
+            
+            # Define decision variables
+            model.charge_i = pyo.Var(timesteps, within=pyo.NonNegativeReals)
+            model.discharge_i = pyo.Var(timesteps, within=pyo.NonNegativeReals)
+            model.charge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
+            model.discharge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
+            model.curtail_renewable = pyo.Var(timesteps, within=pyo.NonNegativeReals)
+            model.soc = pyo.Var(timesteps, within=pyo.NonNegativeReals, bounds=(0, max_soc))
+            model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals) #The maximum amount of electricity charged from the grid at one PTU for the entire year. 
+            model.grid_max_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals) #The maximum amount of electricity charged from the grid at one PTU every week.
 
-        MWTOKW_MULTIPLIER = 1000
-        
-        finalKWMax_cost = KWmax_costs
-        finalKWContract_cost = KWcontract_costs
+            MWTOKW_MULTIPLIER = 1000                                    
+                        
+            # Define objective function
+            def objective_rule(model):
+                # Initialize your sum accumulator
+                total = 0
 
-        if testScenario is not None and 'id' in testScenario and testScenario['id'] == 99:
-            if 'kwmax' in testScenario and 'kwcontract' in testScenario:
-                finalKWMax_cost = testScenario['kwmax']
-                finalKWContract_cost = testScenario['kwcontract']
-        
-        # Define objective function
-        def objective_rule(model):
-            # Initialize your sum accumulator
-            total = 0
+                # Iterate through each time step
+                for t in timesteps:
+                    if price_c[t] is not None and volume_c[t] is not None:
+                        total += (
+                            price_i_discharge[t] * efficiency * model.discharge_i[t]
+                            - price_i_charge[t] * efficiency * model.charge_i[t]
+                            - charge_cost * model.charge_i[t]
+                            - discharge_cost * model.discharge_i[t]
+                            + price_c[t] * efficiency * model.discharge_c[t]
+                            - price_c[t] * efficiency * model.charge_c[t]
+                            - charge_cost * model.charge_c[t]
+                            - discharge_cost * model.discharge_c[t]
+                            - curtailment_cost * model.curtail_renewable[t]
+                        )/self.PTU_DIVISOR
+                    else:
+                        total += (
+                            price_i_discharge[t] * efficiency * model.discharge_i[t]
+                            - price_i_charge[t] * efficiency * model.charge_i[t]
+                            - charge_cost * model.charge_i[t]
+                            - discharge_cost * model.discharge_i[t]
+                            - curtailment_cost * model.curtail_renewable[t]
+                        )/self.PTU_DIVISOR
 
-            # Iterate through each time step
-            for t in timesteps:
-                if price_c[t] is not None and volume_c[t] is not None:
-                    total += (
-                        price_i_discharge[t] * efficiency * model.discharge_i[t]
-                        - price_i_charge[t] * efficiency * model.charge_i[t]
-                        - charge_cost * model.charge_i[t]
-                        - discharge_cost * model.discharge_i[t]
-                        + price_c[t] * efficiency * model.discharge_c[t]
-                        - price_c[t] * efficiency * model.charge_c[t]
-                        - charge_cost * model.charge_c[t]
-                        - discharge_cost * model.discharge_c[t]
-                        - curtailment_cost * model.curtail_renewable[t]
-                    )/self.PTU_DIVISOR
-                else:
-                    total += (
-                        price_i_discharge[t] * efficiency * model.discharge_i[t]
-                        - price_i_charge[t] * efficiency * model.charge_i[t]
-                        - charge_cost * model.charge_i[t]
-                        - discharge_cost * model.discharge_i[t]
-                        - curtailment_cost * model.curtail_renewable[t]
-                    )/self.PTU_DIVISOR
+                # Add other components
+                total -= model.grid_charge_peak * KWcontract_costs * MWTOKW_MULTIPLIER 
+                total -= sum(model.grid_max_charge_peak[w] * KWmax_costs * MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
 
-            # Add other components
-            total -= model.grid_charge_peak * finalKWContract_cost * MWTOKW_MULTIPLIER 
-            total -= sum(model.grid_max_charge_peak[w] * finalKWMax_cost * MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
+                return total
 
-            return total
-
-        model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
-        
-        return model
+            model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
+            
+            return model            
+        except AttributeError as ae:
+            print(f"AttributeError: {ae}")
+            return None
+        except TypeError as te:
+            print(f"TypeError: {te}")
+            return None
+        except Exception as e:
+            print(f"General exception: {e}")
+            return None
     
-    def define_constraints(self, model, timesteps, price_c, volume_c, renewable_generation, efficiency, charge_rate, discharge_rate, max_soc, weekly_intervals, weekly_intervals_count):
+    def define_constraints(self, model, timesteps, price_c, volume_c, renewable_generation, efficiency, power_output, max_soc, weekly_intervals, weekly_intervals_count):
         print("---Defining constraints...")
         
         self.run_status = "Defining constraints"
@@ -82,12 +82,12 @@ class Computation:
         model.charge_discharge_con = pyo.ConstraintList()
         for t in timesteps:
             # Charging and discharging on both markets cannot occur simultaneously
-            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= charge_rate)    
-            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= charge_rate)
+            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= power_output)    
+            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= power_output)
 
             # trading on one market per interval
             model.charge_discharge_con.add(
-                model.charge_i[t] + model.discharge_i[t] + model.charge_c[t] + model.discharge_c[t] <= charge_rate)
+                model.charge_i[t] + model.discharge_i[t] + model.charge_c[t] + model.discharge_c[t] <= power_output)
 
             # Combined charge and discharge rates at both markets must be respected
             model.charge_discharge_con.add(
@@ -98,8 +98,8 @@ class Computation:
                 model.charge_discharge_con.add(model.discharge_i[t] + renewable_generation[t] - model.curtail_renewable[t] <= self.MAX_POWER)
 
             # Combined charge and discharge rates at both markets must be respected
-            model.charge_discharge_con.add(model.charge_i[t] + model.charge_c[t] <= charge_rate)
-            model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] <= discharge_rate) 
+            model.charge_discharge_con.add(model.charge_i[t] + model.charge_c[t] <= power_output)
+            model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] <= power_output) 
 
             # Charge rate on Price C market cannot exceed Volume C (when Volume C is positive)
             if volume_c[t] is not None and volume_c[t] > 0:
@@ -182,29 +182,53 @@ class Computation:
             return None
                 
     def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, 
-                          renewable_generation, efficiency, charge_rate, discharge_rate, Bess_value, 
-                          charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, taskId, count, testScenario=None):
+                          renewable_generation, efficiency, power_output, Bess_value, 
+                          charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, taskId, testScenario=None):
         print("/////////////////////////////////////////////////////////////////////////////")
         print("---Starting computation for task: ", taskId)      
         self.run_status = "Starting computation..."
-        self.count = count
-                
-        max_soc = charge_rate / Bess_value
                 
         if self.stop_flag:
             return None
         
+        finalKWMax_cost = KWmax_costs
+        finalKWContract_cost = KWcontract_costs        
+        finalEfficiency = efficiency        
+        finalPowerOutput = power_output
+        finalSliderValue = Bess_value
+        
+        try:
+            if testScenario is not None and 'id' in testScenario:
+                if testScenario['id'] == 99:
+                    if 'kwmax' in testScenario and 'kwcontract' in testScenario and testScenario['kwmax'] is not None and testScenario['kwcontract'] is not None:
+                        finalKWMax_cost = float(testScenario['kwmax'])
+                        finalKWContract_cost = float(testScenario['kwcontract'])
+                        
+                elif testScenario['id'] == 88:
+                    if 'power_output' in testScenario and testScenario['power_output'] is not None and 'slider_value' in testScenario and testScenario['slider_value'] is not None:
+                        finalPowerOutput = float(testScenario['power_output'])
+                        finalSliderValue = float(testScenario['slider_value'])               
+                        
+                elif testScenario['id'] == 77:
+                    if 'efficiency' in testScenario and testScenario['efficiency'] is not None:
+                        finalEfficiency = float(testScenario['efficiency'])
+        except ValueError as e:
+            print(f"Exception: {e}")
+            return None
+                    
+        max_soc = finalPowerOutput / finalSliderValue
+                
         modelDefined = self.define_model(
             timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-            efficiency, max_soc, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, testScenario=testScenario)
+            finalEfficiency, max_soc, charge_cost, discharge_cost,
+            curtailment_cost, weekly_intervals_count, finalKWContract_cost, finalKWMax_cost)
         
         if self.stop_flag:
             return None
         
         modelConstrained = self.define_constraints(
             modelDefined, timesteps, price_c, volume_c, renewable_generation, 
-            efficiency, charge_rate, discharge_rate, max_soc, 
+            finalEfficiency, finalPowerOutput, max_soc, 
             weekly_intervals, weekly_intervals_count)
         
         if self.stop_flag:

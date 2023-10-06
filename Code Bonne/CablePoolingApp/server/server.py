@@ -241,8 +241,7 @@ def threaded_compute_session(task_ids, session_id, data):
     
     # For singular float values, use the utility function directly.
     efficiency = safe_float_convert(data.get('efficiency'))
-    charge_rate = safe_float_convert(data.get('charge_rate'))
-    discharge_rate = safe_float_convert(data.get('discharge_rate'))    
+    power_output = safe_float_convert(data.get('power_output'))  
     charge_cost = safe_float_convert(data.get('charge_cost'))
     discharge_cost = safe_float_convert(data.get('discharge_cost'))
     curtailment_cost = safe_float_convert(data.get('curtailment_cost'))
@@ -257,8 +256,7 @@ def threaded_compute_session(task_ids, session_id, data):
     # Checking single values for None
     single_values_to_check = {
         'efficiency': efficiency,
-        'charge_rate': charge_rate,
-        'discharge_rate': discharge_rate,
+        'power_output': power_output,
         'Bess_value': Bess_value,
         'charge_cost': charge_cost,
         'discharge_cost': discharge_cost,
@@ -277,23 +275,33 @@ def threaded_compute_session(task_ids, session_id, data):
     if success == 1:
         results[session_id] = {}
         computations[session_id] = {}
-        
-        for count, task_id in enumerate(task_ids): #loop all the scenarios and the main computation
+                
+        for task_id in task_ids: #loop all the scenarios and the main computation
             comp = Computation() #Create a new computation object
                                             
             computations[session_id][task_id] = comp #Store the computation object for each task ID in the Session ID     
             #Get the test scenario if any
             testScenario = None
-            year = yearDataset
+            
+            label = yearDataset
             if task_id != task_ids[0]:
                 testScenario = scenarios[task_ids.index(task_id) - 1]
-                year = testScenario.get('year')
-            
+                label = testScenario.get('label')
+            else :
+                #check if length is longer than 1
+                if len(task_ids) > 1:
+                    #if length is longer than 1
+                    id = scenarios[0].get('id')
+                    if id == 88:
+                        label = str(power_output) + " MW"
+                    elif id == 77:
+                        label = efficiency
+                                    
             try: 
                 computation_results = comp.start_computation(
                     solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation, 
-                    efficiency, charge_rate, discharge_rate, Bess_value, charge_cost, discharge_cost, 
-                    curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, task_id, count, testScenario)
+                    efficiency, power_output, Bess_value, charge_cost, discharge_cost, 
+                    curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, task_id, testScenario)
                 if computation_results is None:
                     print(">>> start_computation returned None")
                     continue
@@ -304,7 +312,7 @@ def threaded_compute_session(task_ids, session_id, data):
                     print(e)
                     continue
                               
-            result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, year)
+            result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, data, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, label)
 
             if result_object is not None:
                 result = result_object.to_dict()
@@ -414,9 +422,9 @@ def get_last_results():
 
 @app.route('/cablepooling/compute_model/stop/<session_id>', methods=['POST'])
 def stop_compute_model(session_id):
-    for comp in reversed(computations[session_id].items()):
+    for task_id, comp in computations[session_id].items():
         if comp is not None:
-            print(">>>Stopping computation for session ID: ", session_id)
+            print(f">>>Stopping computation for session ID: {session_id}, task ID: {task_id}")
             comp.stop()
             session_statuses[session_id] = "STOPPED"
         else:
@@ -483,7 +491,7 @@ def export_results(results):
 if __name__ == '__main__':
     print(">>>Starting server...")
     #FIXME: local file
-    #os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi.lic'
-    os.environ['GRB_LICENSE_FILE'] = 'D:\\OneDrive\\Bureaublad\\project\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi_home.lic'
+    os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi.lic'
+    #os.environ['GRB_LICENSE_FILE'] = 'D:\\OneDrive\\Bureaublad\\project\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi_home.lic'
     
     app.run(debug=True)

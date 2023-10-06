@@ -4,10 +4,9 @@ import { formatNumbers } from '../utils';
 import GraphService from './GraphService';
 
 function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfigs, calculatedTransportCosts, calculatedExpensiveInfo, expenseGraphConfigs, daySelect, 
-  setActiveResultsTab, activeResultsTab, getParamValue, activeTab, setActiveTab, setActiveTaskID, activeTaskID, expandGraph, handleDayButtonClick, handleDaySelectChange}) {
+  setActiveResultsTab, activeResultsTab, activeTab, setActiveTab, setActiveTaskID, activeTaskID, expandGraph, handleDayButtonClick, handleDaySelectChange, getParamValue}) {
     
-  //-------------------------------FUNCTIONS---------------------------------------
-  
+  //-------------------------------FUNCTIONS---------------------------------------  
   const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null) => {
     const retrieveValue = (value) => {
       if (index !== null && Array.isArray(value) && value.length > index) {
@@ -157,7 +156,7 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   <div className="tabs-container">
                     {Object.keys(calculatedTransportCosts).length > 1 && 
                       Object.keys(calculatedTransportCosts)
-                      .sort((a, b) => calculatedTransportCosts[a].Year - calculatedTransportCosts[b].Year)
+                      .sort((a, b) => calculatedTransportCosts[a].label - calculatedTransportCosts[b].label)
                       .map((field, index) => {
                         const tabID = `tab${index + 1}`;
                         return (
@@ -169,7 +168,7 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                               setActiveResultsTab(tabID);
                               setActiveTaskID(field);
                             }}>
-                            {calculatedTransportCosts[field].Year}
+                            {calculatedTransportCosts[field].label}
                           </button>
                         );
                       })
@@ -179,97 +178,140 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   <hr />
 
                   <label className="table-label">
-                    KWContract (€): <strong>
-                      {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'KWContract')}
-                    </strong>
-                  </label>
-
-                  <div className='table-style'>                    
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th className='cell-style'>
-                            <span className="table-text">Weeks</span>
-                          </th>
-                          <th className='cell-style'>
-                            <span className="table-text">Chargepeak(kW)</span>
-                          </th>
-                          <th className='cell-style'>
-                            <span className="table-text">KWmax(€)</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-
-                        {calculatedTransportCosts.hasOwnProperty(activeTaskID) &&
-                         safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'KWMax') !== null && 
-                         safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'Charge_peak_week') !== null && (
-                          Array.from({ length: calculatedTransportCosts[activeTaskID].KWMax.length }).map((_, index) => (
-                            <tr key={index}>
-                              <td className='cell-style'>
-                                <span className="table-text">Week {index + 1}</span>
-                              </td>
-                              <td className='cell-style'>
-                                <span className="table-text">{safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'Charge_peak_week', null, index)}</span>
-                              </td>
-                              <td className='cell-style'>
-                                <span className="table-text">{safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'KWMax', null, index)}</span>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                        <tr className="cell-style thick-border-top">
-                          <td className='cell-style'>
-                            <span className="table-text"><strong>Total</strong></span>
-                          </td>
-                          <td className='cell-style'>
-                            <span className="table-text"><strong>{safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'totalChargePeakWeek')}</strong></span>
-                          </td>
-                          <td className='cell-style'>
-                          <span className="table-text">
-                            <strong>
-                            {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'totalKWMax')}
-                            </strong>
-                          </span>
-                          </td>
-                        </tr>
-                        <tr className="cell-style thick-border-top">
-                          <td className='cell-style'>
-                            <span className="table-text"><strong>Max</strong></span>
-                          </td>
-                          <td className='cell-style'>
-                            <span className="table-text"><strong>{safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'MaxPeak')}</strong></span>
-                          </td>
-                          <td className='cell-style'>
-                          <span className="table-text">
-                            <strong>
-                            {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'MaxKWMax')}
-                            </strong>
-                          </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <label className="table-label">
-                    Potential Maxima KWMax (€): <strong>
-                      {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PotKWMax')}
-                    </strong>
-                  </label>
-
-                  <label className="table-label">
-                    Vastrecht (€): <strong>
-                      {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'TotVastrecht')}
-                    </strong>
-                  </label>
-
-
-                  <label className="table-label">
-                    Total transport costs (€): <strong>
+                    Realised transport costs (€): <strong>
                       {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'TotTransport')}
                     </strong>
-                  </label>                             
+                  </label> 
+
+                  <div className='cost_container'>
+                    <label className="table-label">
+                      KWContract (€): <strong>
+                        {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'KWContract')}
+                      </strong>
+                    </label>
+
+                    <label className="table-label">
+                      KWMax (€):
+                    </label>
+                    <div className='table-style'>                    
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th className='cell-style'>
+                              <span className="table-text">Weeks</span>
+                            </th>
+                            <th className='cell-style'>
+                              <span className="table-text">Chargepeak(kW)</span>
+                            </th>
+                            <th className='cell-style'>
+                              <span className="table-text">KWmax(€)</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+
+                          {calculatedTransportCosts.hasOwnProperty(activeTaskID) &&
+                          safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'KWMax') !== null && 
+                          safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'Charge_peak_week') !== null && (
+                            Array.from({ length: calculatedTransportCosts[activeTaskID].KWMax.length }).map((_, index) => (
+                              <tr key={index}>
+                                <td className='cell-style'>
+                                  <span className="table-text">Week {index + 1}</span>
+                                </td>
+                                <td className='cell-style'>
+                                  <span className="table-text">{safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'Charge_peak_week', null, index)}</span>
+                                </td>
+                                <td className='cell-style'>
+                                  <span className="table-text">{safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'KWMax', null, index)}</span>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                          <tr className="cell-style thick-border-top">
+                            <td className='cell-style'>
+                              <span className="table-text"><strong>Total</strong></span>
+                            </td>
+                            <td className='cell-style'>
+                              <span className="table-text"><strong>{safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'totalChargePeakWeek')}</strong></span>
+                            </td>
+                            <td className='cell-style'>
+                            <span className="table-text">
+                              <strong>
+                              {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'totalKWMax')}
+                              </strong>
+                            </span>
+                            </td>
+                          </tr>
+                          <tr className="cell-style thick-border-top">
+                            <td className='cell-style'>
+                              <span className="table-text"><strong>Max</strong></span>
+                            </td>
+                            <td className='cell-style'>
+                              <span className="table-text"><strong>{safeRetrieveNested(calculatedTransportCosts, activeTaskID, 'MaxPeak')}</strong></span>
+                            </td>
+                            <td className='cell-style'>
+                            <span className="table-text">
+                              <strong>
+                              {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'MaxKWMax')}
+                              </strong>
+                            </span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <label className="table-label">
+                      Vastrecht (€): <strong>
+                        {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'TotVastrecht')}
+                      </strong>
+                    </label>
+                  </div>  
+
+                  <hr className='hr' />
+                  <hr className='hr' />
+
+                  <label className="table-label">
+                    Possible transport costs [{getParamValue(1)} MW] (€): <strong>
+                      {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PossibleTotTransport')}
+                    </strong>
+                  </label>
+
+                  <div className='cost_container'>
+                    <label className="table-label">
+                      KWContract (€): <strong>
+                        {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PossibleKWContract')}
+                      </strong>
+                    </label>
+                    <label className="table-label">
+                      KWMax (€): <strong>
+                        {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PossibleKWMax')}
+                      </strong>
+                    </label>
+                  </div>
+
+                  <hr className='hr' />
+                  
+                  <label className="table-label">
+                    Potential transport costs [{safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PotentialPeakSize')} MW] (€): <strong>
+                      {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PotentialTotTransport')}
+                    </strong>
+                  </label>
+
+                  <div className='cost_container'>
+                    <label className="table-label">
+                      KWContract (€): <strong>
+                        {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PotentialKWContract')}
+                      </strong>
+                    </label>
+                    <label className="table-label">
+                      KWMax (€): <strong>
+                        {safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'PotentialKWMax')}
+                      </strong>
+                    </label>
+                  </div>
+
+
               </div>              
             </div>
             <div className="graph-content">
@@ -293,7 +335,7 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                 <div className="tabs-container">
                     {Object.keys(calculatedTransportCosts).length > 1 && 
                       Object.keys(calculatedTransportCosts)
-                      .sort((a, b) => calculatedTransportCosts[a].Year - calculatedTransportCosts[b].Year)
+                      .sort((a, b) => calculatedTransportCosts[a].label - calculatedTransportCosts[b].label)
                       .map((field, index) => {
                         const tabID = `tab${index + 1}`;
                         return (
@@ -306,7 +348,7 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                               setActiveTaskID(field);
                             }}
                           >
-                            {calculatedTransportCosts[field].Year}
+                            {calculatedTransportCosts[field].label}
                           </button>
                         );
                       })
@@ -347,7 +389,10 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   </strong>
                 </label>
 
-                <label className="table-label">Total curtailment costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], 'TotCurtailment')}</strong></label>
+                <div className='cost_container'>
+                  <label className="table-label">Total curtailment costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], 'TotCurtailment')}</strong></label>
+                  <label className="table-label">Total transport costs (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], 'TotTransport')}</strong></label>
+                </div>
 
                 <label className="table-label">Cycles: <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], 'TotCycles')}</strong></label>
 
@@ -378,11 +423,6 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                     {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], 'PowerCongestion')}
                   </strong>
                 </label>
-
-                <hr />
-
-                <label className="table-label">Maximal State of Charge (MWh): <strong>{inputValues.sliderValue && getParamValue(1) ? formatNumbers(parseFloat(getParamValue(1)) / parseFloat(inputValues.sliderValue)) : null}</strong></label>
-
               </div>
             </div>
             <div className="graph-content">
@@ -390,7 +430,7 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].cumulRevenueConfig && (
                   <div className="graph-item large">
                       <Bar data={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.data} options={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.options} />
-                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(calculatedTransportCosts[activeTaskID].ChargePeakConfig, "Bar")} />   
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].cumulRevenueConfig, "Bar")} />   
                   </div>                      
                 )}
                 {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].socConfig && (
@@ -415,6 +455,12 @@ function ResultBox ({ inputValues, calculatedMarketRenewables, marketGraphConfig
                   <div className="graph-item large">
                       <Line data={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.data} options={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.options} />
                       <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")} />   
+                  </div>                      
+                )}
+                {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].revenuePowerMarkets && (
+                  <div className="graph-item large">
+                      <Bar data={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.data} options={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.options} />
+                      <img src="/cablepooling/img/expand-graph.png" alt="Expand" className="expand-icon" onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")} />   
                   </div>                      
                 )}
               </div>

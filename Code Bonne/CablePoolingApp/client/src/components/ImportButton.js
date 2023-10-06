@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 import * as XLSX from 'xlsx'; // Excel handling library
 
 // Component for the file import button
-function ImportButton({setInputValues, setIsModelImported}) {  
-    const importText = 'Import model';
-    const [buttonText, setButtonText] = useState(importText);
-  
+function ImportButton({setInputValues, setIsModelImported, importText, buttonText, setButtonText}) {    
     // Handler to trigger the file input
     const handleImportClick = () => {
+      console.log("Importing model")
       document.getElementById('fileInput').click();
     };
 
@@ -30,7 +28,6 @@ function ImportButton({setInputValues, setIsModelImported}) {
       }, {})).flat();
     }
     
-
     const handleFileChange = async (event) => {
       const file = event.target.files[0];
       console.log("Choosing file")
@@ -111,7 +108,7 @@ function ImportButton({setInputValues, setIsModelImported}) {
         <button 
           className={`button ${buttonText !== importText ? '' : 'action-needed-button'}`} 
         
-          onClick={() => handleImportClick}>{buttonText}</button>
+          onClick={handleImportClick}>{buttonText}</button>
       </div>
     );
   }

@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import ImportButton from './ImportButton';
 import requestModel from '../model/requestModel';
 import ScenarioBox from './ScenarioBox';
-
+import { formatNumbers } from '../utils';
 
 import '../styles/style_dropdown.css';
 
@@ -23,6 +23,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
 
   const solverOptions = ["gurobi", "CBC", "GLPK", "CPLEX"];
   const yearOptions = [2022, 2023, 2024, 2025, 2026];
+  const [yearScenarioOptions, setYearScenarioOptions] = useState(yearOptions); // Array of years
 
   //For voltage 110kV and 150kV, Tennet
   //TODO: Fetch automatically from some API?
@@ -32,9 +33,11 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
 
   const [isScenarioMenuOpen, setIsScenarioMenuOpen] = useState(false);
   const [isYearScenarioMenuOpen, setIsYearScenarioMenuOpen] = useState([]); // Array of booleans
-  const [selectedScenario, setSelectedScenario] = useState(null);
   const [selectedYearScenario, setSelectedYearScenario] = useState([]); // Array of selected years
   const [scenarios, setScenarios] = useState([]);
+  
+  const importText = 'Import model';
+  const [buttonText, setButtonText] = useState(importText);
 
   // Handle the change of user inputs
   const handleInputChange = (index, event) => {
@@ -133,8 +136,6 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
           setIsSolving(2);   
           setRunStatus("Starting computation...");
 
-          const scenarios = null;
-
           setFetchData(null);
 
           const formatPayloadForModel = () => {
@@ -185,6 +186,8 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
             console.log("Task ID:", taskIds);
 
             let iterationCount = 0;
+
+            let taskCount = 1;
           
             const pollStatus = () => {
               fetch(`/cablepooling/compute_status/${sessionId}`)
@@ -216,7 +219,8 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                   // Handle the result from the server here
                   console.log("Computation results: ", Data);
 
-                  handleResults(Data, Data.taskID);                  
+                  handleResults(Data, Data.taskID);    
+                  taskCount++;              
                 } else if (Data.status === 'FAILURE') { //not used
                   console.error("Error: Computation failed.");
                   setIsSolving(4);
@@ -230,8 +234,11 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                   clearInterval(interval);
                 } else if (Data.status === 'PENDING') {
                   console.log(`Session Status: pending, ${Data.run_status}`);
-                  //Get specific status
-                  if (Data.run_status) {
+
+                  //CHeck if there are multiple taskIds and if so, attach a count numer to the run-status
+                  if (taskIds.length > 1) {
+                    setRunStatus(`${Data.run_status} (Task ${taskCount})`)
+                  } else {
                     setRunStatus(Data.run_status)
                   }
                 } else {
@@ -294,6 +301,48 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
     })  
     setFetchData(null);
   };
+
+  const handleYearClick = (index, option) => () => {
+    setSelectedYear(option);
+    setIsYearMenuOpen(false);
+
+    const batteryParameters = inputValues.batteryparams.map((param, i) => {
+      if (i === 5) {
+        return { ...param, placeholder: kw_contract[index] };
+      } else if (i === 6) {
+        return { ...param, placeholder: kw_max[index] };
+      } else if (i === 7) {
+        return { ...param, placeholder: vastrecht[index] };
+      }
+      return param;  // Return unchanged for other params
+    });
+    
+    setInputValues(prevState => ({
+      ...prevState,
+      batteryparams: batteryParameters, // Notice the key here
+      YearDataset: option
+    }));                                
+
+    checkIfAllowedToSolve(windSolarChecked, isServerRunning, batteryParameters);
+
+    //yearScenarioOptions should be the same as yearOptions excluding the chosen year
+    const newYearScenarioOptions = [...yearOptions];
+    newYearScenarioOptions.splice(index, 1);
+    setYearScenarioOptions(newYearScenarioOptions);
+  };
+
+  //Get value from inputValues, else placeholder (check if text entered)
+  const getParamValue = (index) => {
+    // Check if index is out of range
+    if (index < 0 || index >= inputValues.batteryparams.length) {
+      return "Index out of range";
+    }
+  
+    const param = inputValues.batteryparams[index];
+  
+    // Return the value if it exists; otherwise, return the placeholder
+    return param.value !== "" ? param.value : param.placeholder;
+  };
   
   //-------------------------------RENDER---------------------------------------
   return (
@@ -327,34 +376,11 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                   
                   {isYearMenuOpen && (
                     <div className="dropdown-options">
-                      {yearOptions.map((option, index) => (
+                      {yearScenarioOptions.map((option, index) => (
                         <div 
-                          key={index}
-                          onClick={() => {
-                            setSelectedYear(option);
-                            setIsYearMenuOpen(false);
-    
-                            const batteryParameters = inputValues.batteryparams.map((param, i) => {
-                              if (i === 6) {
-                                return { ...param, placeholder: kw_contract[index] };
-                              } else if (i === 7) {
-                                return { ...param, placeholder: kw_max[index] };
-                              } else if (i === 8) {
-                                return { ...param, placeholder: vastrecht[index] };
-                              }
-                              return param;  // Return unchanged for other params
-                            });
-                            
-                            setInputValues(prevState => ({
-                              ...prevState,
-                              batteryparams: batteryParameters, // Notice the key here
-                              YearDataset: option
-                            }));                                
-    
-                            checkIfAllowedToSolve(windSolarChecked, isServerRunning, batteryParameters);
-                          }}
-                          className="dropdown-option"
-                        >
+                          key={index + "  yeardropdown"}
+                          onClick={handleYearClick(index, option)}
+                          className="dropdown-option">
                           {option}
                         </div>
                       ))}
@@ -374,31 +400,36 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
               </div>
     
               {inputValues.batteryparams.map((field, index) => (
-                <div 
-                  key={index} 
-                  className={`field-container ${index === 2 || index === 5 ? 'extra-spacing' : ''}`}>
-                    <label className="label_input" htmlFor={`input${index}`}>{field.label}</label>
-                    <input 
-                        className="entry_input_field" 
-                        type="number"
-                        id={`input${index}`}
-                        placeholder={field.placeholder}
-                        //value={field.value}
-                        onChange={event => handleInputChange(index, event)}
-                        onInput={event => {
-                            const value = event.target.value;
-                            if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
-                                event.target.setCustomValidity('Only decimal numbers are allowed.');
-                            } else {
-                                event.target.setCustomValidity('');
-                            }
-                        }}
-                        pattern="^[0-9]*[.,]?[0-9]*$"
-                        title="Only decimal numbers are allowed"
-                    />
-                </div>
-              ))}          
-                        
+                <>
+                  <div 
+                    key={index + "  batteryparams"}
+                    className={`field-container ${index === 4 ? 'extra-spacing' : ''}`}>
+                      <label className="label_input" htmlFor={`input${index}`}>{field.label}</label>
+                      <input 
+                          className="entry_input_field"
+                          type="number"
+                          id={`input${index}`}
+                          placeholder={field.placeholder}
+                          //value={field.value}
+                          onChange={event => handleInputChange(index, event)}
+                          onInput={event => {
+                              const value = event.target.value;
+                              if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
+                                  event.target.setCustomValidity('Only decimal numbers are allowed.');
+                              } else {
+                                  event.target.setCustomValidity('');
+                              }
+                          }}
+                          pattern="^[0-9]*[.,]?[0-9]*$"
+                          title="Only decimal numbers are allowed"
+                      />
+                  </div>
+                  {(index === 1) ? (
+                    <label className="table-label extra-spacing">Maximal State of Charge (MWh): <strong>{inputValues.sliderValue && getParamValue(1) ? formatNumbers(parseFloat(getParamValue(1))/parseFloat(inputValues.sliderValue)) : null}</strong></label>
+                  ) : null}
+                </>
+              ))}
+       
               <hr />
     
               <div className="box-title">Wind & Solar data</div>           
@@ -406,6 +437,9 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
               <ImportButton 
                 setInputValues={setInputValues}
                 setIsModelImported={setIsModelImported}
+                importText={importText}
+                buttonText={buttonText}
+                setButtonText={setButtonText}
               />
 
               <div className="checkbox-group-container">
@@ -440,7 +474,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
     
               <div className="button-container">
                 <label className="button-label">GOPACS</label>
-                <button className="button" onClick={() => handleGOPACSclick}>Scrape data</button>
+                <button className="button" onClick={handleGOPACSclick}>Scrape data</button>
               </div>
     
               <hr />
@@ -458,7 +492,7 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                       <div className="dropdown-options">
                           {solverOptions.map((option, index) => (
                               <div 
-                              key={index}
+                              key={index  + " solveroptions"}
                               onClick={() => {
                                   setSelectedSolver(option);
                                   setIsSolverMenuOpen(false);
@@ -490,9 +524,8 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
                 <button 
                   className={`button ${getButtonClassName(isSolving)}`} 
                   style={{ flex: 8 }} 
-                  onClick={() => handleSolveClick} 
-                  disabled={isSolving === 0}
-                >
+                  onClick={handleSolveClick} 
+                  disabled={isSolving === 0}>
                   {getButtonText(isSolving)}
                 </button>
     
@@ -514,7 +547,6 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
             inputValues={inputValues}
             isScenarioMenuOpen={isScenarioMenuOpen}
             setIsScenarioMenuOpen={setIsScenarioMenuOpen}
-            setSelectedScenario={setSelectedScenario}
             isYearMenuOpen={isYearScenarioMenuOpen}
             setIsYearMenuOpen={setIsYearScenarioMenuOpen}
             selectedYear={selectedYearScenario}
@@ -524,8 +556,10 @@ function InputBox ({inputValues, setInputValues, setIsModelImported, windSolarCh
             kw_contract={kw_contract}
             kw_max={kw_max}
             vastrecht={vastrecht}
-            yearOptions={yearOptions}
+            yearScenarioOptions={yearScenarioOptions}
             selectedYearText={selectedYearText}
+            yearOptions={yearOptions}
+            setYearScenarioOptions={setYearScenarioOptions}
           />
         )}
       </div>  

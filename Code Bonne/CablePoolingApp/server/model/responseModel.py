@@ -1,13 +1,11 @@
 class responseModel:
-    def __init__(self, solver_results, modelConstrained, timesteps, efficiency, payload, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, year):
+    def __init__(self, solver_results, modelConstrained, timesteps, efficiency, payload, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, label):
         self.solver_status = solver_results.status
         self.solver_time = solver_results.time
         self.model_variables = self._compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c)
         self.payload = payload
-        self.year = year
-
+        self.label = label
         
-
     def _compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c):
         PTU_DIVISOR = 4
         
@@ -69,5 +67,5 @@ class responseModel:
             "solver_time": self.solver_time,
             "model_variables": self.model_variables,
             "payload": self.payload,
-            "year": int(self.year)
+            "label": self.label
         }

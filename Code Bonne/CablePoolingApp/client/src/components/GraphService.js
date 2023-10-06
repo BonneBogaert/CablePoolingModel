@@ -1,3 +1,6 @@
+import ChartDataLabels from 'chartjs-plugin-datalabels';
+import { formatNumbers } from '../utils';
+
 import { 
     Chart as ChartJS, 
     BarElement, 
@@ -22,7 +25,8 @@ ChartJS.register(
     LineController, 
     LineElement, 
     PointElement,
-    Filler
+    Filler,
+    ChartDataLabels 
 );
 
 class GraphService {
@@ -38,7 +42,7 @@ class GraphService {
     .map((taskID, index) => {
       const charge_peak_week_temp = calculatedTransportCosts[taskID].Charge_peak_week;
       const cappedArray = charge_peak_week_temp.slice(0, 52);
-      const year = calculatedTransportCosts[taskID].Year;
+      const year = calculatedTransportCosts[taskID].label;
       return {
         label: year,
         data: cappedArray,
@@ -101,6 +105,9 @@ class GraphService {
                       size: 16,
                       weight: 'bold'
                   }
+              },
+              datalabels: {
+                display: false
               }
           }
       }
@@ -162,6 +169,9 @@ class GraphService {
                     size: 16,
                     weight: 'bold'
                 }
+            },
+            datalabels: {
+                display: false
             }
           }
       }
@@ -237,6 +247,9 @@ class GraphService {
                         weight: 'bold'
                     },
                     position: 'top'
+                },
+                datalabels: {
+                    display: false
                 }
             }
         }
@@ -325,6 +338,9 @@ class GraphService {
                         weight: 'bold'
                     },
                     position: 'top'
+                },
+                datalabels: {
+                    display: false
                 }
             }
         }
@@ -417,6 +433,9 @@ class GraphService {
                         weight: 'bold'
                     },
                     position: 'top'
+                },
+                datalabels: {
+                    display: false
                 }
             }
         }
@@ -489,13 +508,16 @@ class GraphService {
                         weight: 'bold'
                     },
                     position: 'top'
+                },
+                datalabels: {
+                    display: false
                 }
             }
         }
       };
   }  
 
-  static ChargingChart(charging, disCharging, day, color, label) {
+  static ChargingChart(charging, disCharging, day, label) {
     if (charging && disCharging) {
         const daycharging = charging.slice(96*(day-1), 96*day);
         const daydisCharging = disCharging.slice(96*(day-1), 96*day);
@@ -513,16 +535,16 @@ class GraphService {
                     {  // First dataset (Charge)
                         label: 'Charging',
                         data: daycharging,  
-                        borderColor: this.getColor(color),  // Color of the line
-                        backgroundColor: this.getColor(color),  // Fill color beneath the line
+                        borderColor: this.getColor(5),  // Color of the line
+                        backgroundColor: this.getColor(5),  // Fill color beneath the line
                         fill: false,  // Ensure the area below the line is filled
                         pointRadius: 0,  // Hide the points
                     },
                     {  // First dataset (Charge)
                         label: 'discharging',
                         data: daydisCharging,  
-                        borderColor: this.getColor(color+2),  // Color of the line
-                        backgroundColor: this.getColor(color+2),  // Fill color beneath the line
+                        borderColor: this.getColor(6),  // Color of the line
+                        backgroundColor: this.getColor(6),  // Fill color beneath the line
                         fill: false,  // Ensure the area below the line is filled
                         pointRadius: 0,  // Hide the points
                     }
@@ -571,6 +593,9 @@ class GraphService {
                             weight: 'bold'
                         },
                         position: 'top'
+                    },
+                    datalabels: {
+                        display: false
                     }
                 }
             }
@@ -580,9 +605,11 @@ class GraphService {
     }   
   }  
 
-  static chargingGridRenewableChart(grid, ren, day) {
-      const dayGrid = grid.slice(96*(day-1), 96*day);
-      const dayRen = ren.slice(96*(day-1), 96*day);
+  static chargingGridRenewableChart(gridcharge, rencharge, rengen, day) {
+      const dayGrid = gridcharge.slice(96*(day-1), 96*day);
+      const dayRen = rencharge.slice(96*(day-1), 96*day);
+
+      const dayRenGen = rengen.slice(96*(day-1), 96*day);
 
       return {
         type: 'line',
@@ -595,7 +622,7 @@ class GraphService {
             }),
             datasets: [
                 {  // First dataset (Charge)
-                    label: 'Charging/Discharging grid',
+                    label: 'Charging grid',
                     data: dayGrid,  
                     borderColor: this.getColor(1),  // Color of the line
                     backgroundColor: this.getColor(1),  // Fill color beneath the line
@@ -603,8 +630,16 @@ class GraphService {
                     pointRadius: 2,  // Hide the points
                 },
                 {  // First dataset (Charge)
-                    label: 'renewable generation',
+                    label: 'Charging renewables',
                     data: dayRen,  
+                    borderColor: this.getColor(3),  // Color of the line
+                    backgroundColor: this.getColor(3),  // Fill color beneath the line
+                    fill: false,  // Ensure the area below the line is filled
+                    pointRadius: 2,  // Hide the points
+                },
+                {  // First dataset (Charge)
+                    label: 'renewable generation',
+                    data: dayRenGen,  
                     borderColor: this.getColor(2),  // Color of the line
                     backgroundColor: this.getColor(2),  // Fill color beneath the line
                     fill: false,  // Ensure the area below the line is filled
@@ -655,6 +690,9 @@ class GraphService {
                         weight: 'bold'
                     },
                     position: 'top'
+                },
+                datalabels: {
+                    display: false
                 }
             }
         }
@@ -662,16 +700,23 @@ class GraphService {
   }  
 
   // Method to get the configuration for the KWMax Bar Chart
-  static CumulRevenueChart(revenueWeekCumul) {
+  static CumulAndRegularRevenueChart(revenueWeekCumul, revenueWeekRegular) {
     return {
-      type: 'bar',
+      type: 'horizontalBar',
       data: {
           labels: revenueWeekCumul.map((_, index) => `${index + 1}`),
-          datasets: [{
-              label: 'Revenue/MW',
-              data: revenueWeekCumul,
-              backgroundColor: this.getColor(1),
-          }]
+          datasets: [
+          {
+            label: 'Cumulative Revenue/MW',
+            data: revenueWeekCumul,
+            backgroundColor: this.getColor(1),
+          },
+          {
+            label: 'Revenue/MW',
+            data: revenueWeekRegular,
+            backgroundColor: this.getColor(2),  // Assuming getColor function can handle different indexes
+          }
+        ]
       },
       options: {
           scales: {
@@ -709,17 +754,74 @@ class GraphService {
               },
               title: {
                   display: true,
-                  text: 'Cumulative Revenue/MW per week',
+                  text: 'Revenue/MW per week',
                   font: {
                       size: 16,
                       weight: 'bold'
                   }
+              },
+              datalabels: {
+                display: false
               }
           }
       }
-    };
-  
+    };  
   }
+
+  static RevenuePowerMarkets(revI, revC, powI, powC) {
+    return {        
+        data: {
+            labels: ['Revenue Imbalance', 'Revenue Congestion', 'Power Imbalance', 'Power Congestion'],
+            datasets: [{
+                data: [revI[1], revC[1], powI[1], powC[1]], // Only the percentages
+                backgroundColor: [this.getColor(0), this.getColor(0), this.getColor(1), this.getColor(1)], // Colors based on getColor
+                datalabels: {
+                    align: 'end',
+                    anchor: 'end',
+                    formatter: function(value, context) {
+                        const index = context.dataIndex;
+                        let unit = (index < 2) ? '€' : 'MW';
+                        let actualValue = [revI[0], revC[0], powI[0], powC[0]][index];
+                        actualValue = formatNumbers(parseFloat(actualValue));  // Rounding to 1 decimal place
+                        return `${actualValue} ${unit}`;
+                    }
+                }
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Percentage (%)'
+                    },
+                    beginAtZero: true,
+                },
+                x: {
+                    title: {
+                        display: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                datalabels: {
+                    // Config for datalabels
+                },
+                title: {
+                    display: true,
+                    text: 'Revenue and Power per market',
+                    font: {
+                        size: 16,
+                        weight: 'bold'
+                    }
+                }
+            }
+        }
+    };
+  }  
 
   static getColor(index) {
     const colors = [
@@ -737,5 +839,4 @@ class GraphService {
     return colors[index];
   }
 }
-
 export default GraphService;

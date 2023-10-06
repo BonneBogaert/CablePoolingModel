@@ -28,6 +28,7 @@ import './styles/style_overlay.css';
 //convert xlsx to csv?, no 2 sheets then
 //import sheets with cell values instead of names?
 //Parallel solving possible?
+//Status codes for API requests
 
 //TODO: v1.1
 //add more solvers
@@ -53,7 +54,6 @@ import './styles/style_overlay.css';
 // Getallen: revenue per MW – los revenue uit opladen per MW & los revenue uit ontladen per MW, i dat niet gwn hetwelfde 2 keer 56 MW?
 
 //600h norm which energy? sum of grid charging times 4?
-//What is potential maximal KWMax, is that max charge peak times 52 weeks? only kwmax?
 //normal that charging discharging doesnt change for changing transport costs?
 
 // The main component for the web application
@@ -66,14 +66,13 @@ function WebApp() {
     // Input fields for the battery parameters
     batteryparams: [
       { label: "Efficiency (%)", placeholder: "0.922", value: "" },
-      { label: "Charge_rate (MW)", placeholder: "56", value: "" },
-      { label: "Discharge_rate (MW)", placeholder: "56", value: "" },
-      { label: "Charge_cost (€)", placeholder: "41.79", value: "" },
-      { label: "Discharge_cost (€)", placeholder: "41.79", value: "" },
-      { label: "Curtailment_cost (€/MWh)", placeholder: "74.48", value: "" },
-      { label: "KWcontract_costs (€/kW)", placeholder: "", value: "" },
-      { label: "KWmax_costs (€/kW)", placeholder: "", value: "" },
-      { label: "Vastrecht (€/month)", placeholder: "", value: "" }
+      { label: "Power output (MW)", placeholder: "56", value: "" },
+      { label: "Charge cost (€/MWh)", placeholder: "41.79", value: "" },
+      { label: "Discharge cost (€/MWh)", placeholder: "41.79", value: "" },
+      { label: "Curtailment cost (€/MWh)", placeholder: "74.48", value: "" },
+      { label: "KWcontract costs (€/kW)", placeholder: "", value: "" },
+      { label: "KWmax cost (€/kW)", placeholder: "", value: "" },
+      { label: "Vastrecht (€/year)", placeholder: "", value: "" }
     ],
     // Slider value for the battery ratio
     sliderValue: 0.5,
@@ -272,16 +271,22 @@ function WebApp() {
     // Initialize an object to hold the calculated transport costs for each taskId.
     let calculatedTransportCostsByTaskId = {};
 
-    const KWContractList = [parseFloat(inputValues.batteryparams[6].value)];
-    const KWMaxList = [parseFloat(inputValues.batteryparams[7].value)];
-    const VastrechtList = [parseFloat(inputValues.batteryparams[8].value)];
+    const KWContractList = [parseFloat(inputValues.batteryparams[5].value)];
+    const KWMaxList = [parseFloat(inputValues.batteryparams[6].value)];
+    const VastrechtList = [parseFloat(inputValues.batteryparams[7].value)];
 
     //loop over scenarios and add to lists
-    if (inputValues.scenarios !== null) {
+    if (inputValues.scenarios !== null && inputValues.scenarios !== undefined) {
       for (let i = 0; i < inputValues.scenarios.length; i++) {
-        KWContractList.push(parseFloat(inputValues.scenarios[i].kwcontract));
-        KWMaxList.push(parseFloat(inputValues.scenarios[i].kwmax));
-        VastrechtList.push(parseFloat(inputValues.scenarios[i].vastrecht));
+        if (inputValues.scenarios[i].id === 99) {
+          KWContractList.push(parseFloat(inputValues.scenarios[i].kwcontract));
+          KWMaxList.push(parseFloat(inputValues.scenarios[i].kwmax));
+          VastrechtList.push(parseFloat(inputValues.scenarios[i].vastrecht));
+        } else {
+          KWContractList.push(parseFloat(inputValues.batteryparams[5].value));
+          KWMaxList.push(parseFloat(inputValues.batteryparams[6].value));
+          VastrechtList.push(parseFloat(inputValues.batteryparams[7].value));
+        }
       }
     }
 
@@ -298,13 +303,21 @@ function WebApp() {
       const totalChargePeakWeek_temp = charge_peak_week_temp.reduce((a, b) => a + b, 0);
       const KWMax_week = charge_peak_week_temp.map(value => value * KWMaxList[index]);
       const totalKWMax_temp = KWMax_week.reduce((a, b) => a + b, 0);
-      const max_KWMax_potential = Math.max(...KWMax_week) * 52;
 
       const vastrecht_temp = VastrechtList[index];
 
       const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
 
-      const normTakenGrid = taskResults.GridMaxChargePeak;
+      //hypotethical
+      const max_KWMax_potential_temp = Math.max(...KWMax_week) * 52;
+      const max_KWContract_potential_temp = KWContract;
+      const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp;
+      const peak_size_potential = Math.max(...charge_peak_week_temp)/1000;
+
+      //max possible transport costs
+      const max_KWMax_possible = getParamValue(1) * KWMaxList[index] * 1000 * 52;
+      const max_KWContract_possible = getParamValue(1) * KWContractList[index] * 1000;
+      const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
 
       calculatedTransportCostsByTaskId[taskId] = {
         KWContract: [KWContract, computeShare(KWContract, TotTransport_temp)],
@@ -313,18 +326,29 @@ function WebApp() {
         Charge_peak_week: charge_peak_week_temp,
         TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
         totalChargePeakWeek: totalChargePeakWeek_temp,
-        TotTransport: TotTransport_temp,
-        PotKWMax: max_KWMax_potential,
-        Year: taskResults.Year,
+        TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
+        PotKWMax: max_KWMax_potential_temp,
+        label: taskResults.label,
         MaxPeak: Math.max(...charge_peak_week_temp),
         MaxKWMax: Math.max(...KWMax_week),
+
+        PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
+        PossibleKWContract: [max_KWContract_possible, computeShare(max_KWContract_possible, max_transportcosts_possible)],
+        PossibleTotTransport: max_transportcosts_possible,
+
+        PotentialKWMax: [max_KWMax_potential_temp, computeShare(max_KWMax_potential_temp, max_transportcosts_potential)],
+        PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
+        PotentialTotTransport: max_transportcosts_potential,
+        PotentialPeakSize: peak_size_potential
       };
       index++;
     }
 
-    //set active Results tab to the latest value, get size of resultsSolver+1
+    //set active Results tab to the latest value
     const activeResultsTabtemp = 'tab' + (index);
     setActiveResultsTab(activeResultsTabtemp);
+
+    console.log(calculatedTransportCostsByTaskId);
 
     // Now you can set the calculated values.
     setCalculatedTransportCosts(calculatedTransportCostsByTaskId);
@@ -350,7 +374,7 @@ function WebApp() {
       const totCycles_temp = (sumIgnoreNull(taskResults.ChargeI) +
         sumIgnoreNull(taskResults.DischargeI) +
         sumIgnoreNull(taskResults.ChargeC) +
-        sumIgnoreNull(taskResults.DischargeC)) / 896; //56*16  
+        sumIgnoreNull(taskResults.DischargeC)) / getParamValue(1) * 16; //56*16  
 
       //Lifespan battery
       const totLifespan_temp = 7000 / totCycles_temp;
@@ -365,16 +389,62 @@ function WebApp() {
       const RevenueCongestion_temp = sumIgnoreNull(taskResults.IncomePriceC);
 
       //charging source
-      const chargingRenewabletemp = inputValues.dataset.renewableGeneration
+      const renewableGeneration = inputValues.dataset.renewableGeneration
       const chargingGridtemp = taskResults.ChargeI.map((val, index) => {
-        return -(val + (taskResults.ChargeC[index] || 0) - (taskResults.DischargeC[index] || 0) - (taskResults.DischargeI[index] || 0) - (chargingRenewabletemp[index] || 0));
+        const chargeI = val || 0;
+        const chargeC = taskResults.ChargeC[index] || 0;
+        const dischargeI = taskResults.DischargeI[index] || 0;
+        const dischargeC = taskResults.DischargeC[index] || 0;
+      
+        // If there is no charging activity, return 0.
+        if (chargeI === 0 && chargeC === 0) {
+          return 0;
+        }      
+        // Calculate total charging need.
+        let totalChargeNeed = chargeI + chargeC - dischargeI - dischargeC;
+        //check if total charge need is negative, then return 0
+        if (totalChargeNeed < 0) {
+          totalChargeNeed = 0;
+        }
+
+        // Check if renewable generation can fulfill the charge need.
+        if (totalChargeNeed <= renewableGeneration[index]) {
+          return 0;  // The grid doesn't need to supply anything.
+        }
+      
+        // If renewable generation is not sufficient, charge the remaining from the grid., negative
+        return renewableGeneration[index] - totalChargeNeed;
+      });  
+      const ChargingRenewable = taskResults.ChargeI.map((val, index) => {
+        const chargeI = val || 0;
+        const chargeC = taskResults.ChargeC[index] || 0;
+        const dischargeI = taskResults.DischargeI[index] || 0;
+        const dischargeC = taskResults.DischargeC[index] || 0;
+        
+        if (chargeI === 0 && chargeC === 0) {
+          return 0;
+        }
+
+        let totalChargeNeed = chargeI + chargeC - dischargeI - dischargeC;
+
+        if (totalChargeNeed < 0) {
+          totalChargeNeed = 0;
+        }
+
+        if (totalChargeNeed <= renewableGeneration[index]) {
+          return totalChargeNeed;
+        }
+
+        return renewableGeneration[index];
       });
 
       let cumulativeRevenuePerMW = 0;
       const cumulativeRevenuePerWeek = [];
+      const TotWeeklyRevenue = [];
       for (let i = 0; i < taskResults.Revenue.length; i += 672) {
         const chunk = taskResults.Revenue.slice(i, i + 672);
         const weeklyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
+        TotWeeklyRevenue.push(weeklyRevenue/ getParamValue(1));
         cumulativeRevenuePerMW += weeklyRevenue / getParamValue(1);
         cumulativeRevenuePerWeek.push(cumulativeRevenuePerMW);
       }
@@ -392,8 +462,9 @@ function WebApp() {
         PowerImbalance: [PowerImbalance_temp, computeShare(PowerImbalance_temp, totalPower)],
         PowerCongestion: [PowerCongestion_temp, computeShare(PowerCongestion_temp, totalPower)],
         ChargingGrid: chargingGridtemp,
-        ChargingRenewable: chargingRenewabletemp,
-        CumulativeRevenuePerWeek: cumulativeRevenuePerWeek
+        ChargingRenewable: ChargingRenewable,
+        CumulativeRevenuePerWeek: cumulativeRevenuePerWeek,
+        TotWeeklyRevenue: TotWeeklyRevenue,
       };
     }
 
@@ -415,14 +486,13 @@ function WebApp() {
       if (!deepEqual(payload, inputValues)) {
         const labelMapping = {
           "efficiency": 0,
-          "charge_rate": 1,
-          "discharge_rate": 2,
-          "charge_cost": 3,
-          "discharge_cost": 4,
-          "curtailment_cost": 5,
-          "kwcontract_costs": 6,
-          "kwmax_costs": 7,
-          "vastrecht": 8
+          "power_output": 1,
+          "charge_cost": 2,
+          "discharge_cost": 3,
+          "curtailment_cost": 4,
+          "kwcontract_costs": 5,
+          "kwmax_costs": 6,
+          "vastrecht": 7
         };
 
         // Update inputValues if they differ from payload
@@ -472,7 +542,7 @@ function WebApp() {
           IncomePriceC: results.model_variables.Income_Price_C,
           GridChargePeak: results.model_variables.grid_charge_peak,
           GridMaxChargePeak: results.model_variables.grid_max_charge_peak,
-          Year: results.year
+          label: results.label
         }
       }));
     } else {
@@ -481,6 +551,15 @@ function WebApp() {
   };
 
   const expandGraph = (config, type) => {
+    if (config === null || config === undefined) {
+      console.error("Graph config is null");
+      return;
+    }
+    if (type === null) {
+      console.error("Graph type is null");
+      return;
+    }
+
     config.type = type;
     setIsGraphExpanded(true);
     setExpandedGraphConfig(config);
@@ -591,11 +670,12 @@ function WebApp() {
 
       if (allValuesFilled && allResultsFilled) {
         expenseGraphConfigsByTaskId[taskId] = {
-          cumulRevenueConfig: GraphService.CumulRevenueChart(taskExpensiveInfo.CumulativeRevenuePerWeek),
+          cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(taskExpensiveInfo.CumulativeRevenuePerWeek, taskExpensiveInfo.TotWeeklyRevenue),
           socConfig: GraphService.SoCChart(taskResultsSolver.StateOfCharge, daySelect),
-          ImbalanceChargingConfig: GraphService.ChargingChart(taskResultsSolver.ChargeI, taskResultsSolver.DischargeI, daySelect, 7, "Imbalance"),
-          CongestionChargingConfig: GraphService.ChargingChart(taskResultsSolver.ChargeC, taskResultsSolver.DischargeC, daySelect, 5, "Congestion"),
-          chargingGridRenConfig: GraphService.chargingGridRenewableChart(taskExpensiveInfo.ChargingGrid, taskExpensiveInfo.ChargingRenewable, daySelect)
+          ImbalanceChargingConfig: GraphService.ChargingChart(taskResultsSolver.ChargeI, taskResultsSolver.DischargeI, daySelect, "Imbalance"),
+          CongestionChargingConfig: GraphService.ChargingChart(taskResultsSolver.ChargeC, taskResultsSolver.DischargeC, daySelect,"Congestion"),
+          chargingGridRenConfig: GraphService.chargingGridRenewableChart(taskExpensiveInfo.ChargingGrid, taskExpensiveInfo.ChargingRenewable, inputValues.dataset.renewableGeneration ,daySelect),
+          revenuePowerMarkets: GraphService.RevenuePowerMarkets(taskExpensiveInfo.RevenueImbalance, taskExpensiveInfo.RevenueCongestion, taskExpensiveInfo.PowerImbalance, taskExpensiveInfo.PowerCongestion),
         };
       }
     }
@@ -628,8 +708,13 @@ function WebApp() {
         <div className="title-container">
           Cable Pooling Model
         </div>
-        <div className={`server_input ${isServerRunning ? 'online' : 'offline'}`}>
-          <strong>Server status: <span className="status">{isServerRunning ? "ONLINE" : "OFFLINE"}</span></strong>
+        <div className="status-container">
+          <div className={`server_input ${isServerRunning ? 'online' : 'offline'}`}>
+            <strong>Server status: <span className="status">{isServerRunning ? "ONLINE" : "OFFLINE"}</span></strong>
+          </div>
+          <div className="version">
+            Version <strong>1.0</strong> by Bonne Bogaert
+          </div>
         </div>
         </header>
 
@@ -669,7 +754,6 @@ function WebApp() {
           daySelect={daySelect}
           setActiveResultsTab={setActiveResultsTab}
           activeResultsTab={activeResultsTab}
-          getParamValue={getParamValue}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           setActiveTaskID={setActiveTaskID}
@@ -677,6 +761,7 @@ function WebApp() {
           expandGraph={expandGraph}
           handleDayButtonClick={handleDayButtonClick}
           handleDaySelectChange={handleDaySelectChange}
+          getParamValue={getParamValue}
         />
       </div>
     </div>

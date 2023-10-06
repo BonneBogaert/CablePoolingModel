@@ -1,7 +1,8 @@
 import React from 'react';
+import { formatNumbers } from '../utils';
 
-function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, setSelectedScenario, isYearMenuOpen, setIsYearMenuOpen, 
-    selectedYear, setSelectedYear, scenarios, setScenarios, kw_contract, kw_max, vastrecht, yearOptions, selectedYearText}) {
+function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, isYearMenuOpen, setIsYearMenuOpen, 
+    selectedYear, setSelectedYear, scenarios, setScenarios, kw_contract, kw_max, vastrecht, yearScenarioOptions, selectedYearText, yearOptions, setYearScenarioOptions}) {
     
     const scenarioOptions = ["Transport costs", "Battery capacity", "Efficiency"];
 
@@ -9,15 +10,13 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
     const createTransportCostScenario = () => {
         setIsYearMenuOpen([...isYearMenuOpen, false]);
         setSelectedYear([...selectedYear, selectedYearText]);
-    
+           
         return {
             id: 99,
-            year: "",
-            fields: [
-                { label: 'kwmax', value: null },
-                { label: 'kwcontract', value: null },
-                { label: 'vastrecht', value: null },
-            ]
+            label: "",
+            kwmax: null,
+            kwcontract: null,
+            vastrecht: null            
         };
     };
     
@@ -25,10 +24,9 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
     const createBatteryCapacityScenario = () => {
         return {
             id: 88,
-            fields: [
-                { label: 'charge_rate', value: null },
-                { label: 'discharge_rate', value: null },
-        ]
+            label: "",
+            power_output: null,
+            slider_value: 0.5
         };
     };
 
@@ -36,10 +34,14 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
     const createEfficiencyScenario = () => {
         return {
             id: 77,
-            fields: [
-                { label: 'efficiency', value: null },
-        ]
+            efficiency: null
         };
+    };
+
+    const handleSliderChange = (index, value) => {
+        const newScenarios = [...scenarios];
+        newScenarios[index].slider_value = value;
+        setScenarios(newScenarios);
     };
     
     const addScenario = (index) => {
@@ -62,34 +64,43 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
         setScenarios([...scenarios, newScenario]);
     };
 
-    const handleInputChange = (scenarioIndex, fieldIndex, event) => {
+    const handleInputChange = (scenarioIndex, fieldName, event, extra=null) => {
+        // Clone the existing state so as not to mutate it directly
         const newScenarios = [...scenarios];
-
+      
         // Check if scenarioIndex is out of bounds
         if (newScenarios[scenarioIndex] === undefined) {
-            console.error(`Scenario index ${scenarioIndex} is out of bounds.`);
-            return;
+          console.error(`Scenario index ${scenarioIndex} is out of bounds.`);
+          return;
         }
-
-        if (newScenarios[scenarioIndex].fields === undefined) {
-            console.error(`Fields are undefined for scenario index ${scenarioIndex}.`);
-            return;
+      
+        // Update the field value
+        if (fieldName in newScenarios[scenarioIndex]) {
+          newScenarios[scenarioIndex][fieldName] = event.target.value;
+          if (extra) {
+            newScenarios[scenarioIndex].label = event.target.value + " MW";
+          }
+        } else {
+          console.error(`Field name ${fieldName} is not valid for scenario index ${scenarioIndex}.`);
+          return;
         }
-        
-        // Check if fieldIndex is out of bounds
-        if (newScenarios[scenarioIndex].fields[fieldIndex] === undefined) {
-            console.error(`Field index ${fieldIndex} is out of bounds for scenario index ${scenarioIndex}.`);
-            return;
-        }
-        newScenarios[scenarioIndex].fields[fieldIndex].value = event.target.value;
+      
+        // Update the state
         setScenarios(newScenarios);
-    };
+    };      
 
     const removeScenario = (scenarioIndex) => {
         const newScenarios = [...scenarios];
         newScenarios.splice(scenarioIndex, 1);
         setScenarios(newScenarios);
     };
+
+    const calculateMaxStateOfCharge = (scenario) => {
+        if(scenario.slider_value && scenario.power_output) {
+          return formatNumbers(parseFloat(scenario.power_output) / parseFloat(scenario.slider_value));
+        }
+        return null;
+    }      
 
     return (
         <>
@@ -98,9 +109,9 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
             {scenarios.map((scenario, scenarioIndex) => {
               return scenario.id === 99 ? (  // Only showing for 'Transport costs'
                 
-                <div key={scenarioIndex}>
+                <div key={scenarioIndex + " 99"}>
                     <div className="subtitle-label-wrapper">
-                        <label className="subtitle-label">Scenario {scenarioIndex}: Transport costs</label>
+                        <label className="subtitle-label">Scenario {scenarioIndex+2}: Transport costs</label>
                         <span className="remove-icon" onClick={() => removeScenario(scenarioIndex)}>✖</span>
                     </div>
 
@@ -118,9 +129,9 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
                             
                             {isYearMenuOpen[scenarioIndex] && (
                                 <div className="dropdown-options">
-                                {yearOptions.map((option, index) => (
+                                {yearScenarioOptions.map((option, index) => (
                                     <div 
-                                    key={index}
+                                    key={scenarioIndex + " - " +index + " 99"}
                                     onClick={() => {
                                         const newSelectedYear = [...selectedYear];
                                         newSelectedYear[scenarioIndex] = option;
@@ -130,27 +141,22 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
                                         newIsYearMenuOpen[scenarioIndex] = false;
                                         setIsYearMenuOpen(newIsYearMenuOpen);
 
+                                        // Create a new copy of scenarios
                                         const newScenarios = [...scenarios];
-                                        const targetScenario = newScenarios[scenarioIndex];
+                                        const yearIndex = yearOptions.indexOf(option);
 
-                                        if (Array.isArray(targetScenario.fields)) {
-                                            targetScenario.fields.forEach(field => {
-                                              switch (field.label) {
-                                                case 'kwmax':
-                                                  field.value = kw_max[index];
-                                                  break;
-                                                case 'kwcontract':
-                                                  field.value = kw_contract[index];
-                                                  break;
-                                                case 'vastrecht':
-                                                  field.value = vastrecht[index];
-                                                  break;
-                                                default:
-                                                  break;
-                                                }
-                                            }); 
-                                        }                                
+                                        // Directly update properties on the object at scenarioIndex
+                                        newScenarios[scenarioIndex].label = option;
+                                        newScenarios[scenarioIndex].kwmax = kw_max[yearIndex];
+                                        newScenarios[scenarioIndex].kwcontract = kw_contract[yearIndex];
+                                        newScenarios[scenarioIndex].vastrecht = vastrecht[yearIndex];
+
+                                        // Set the updated scenarios back to state
                                         setScenarios(newScenarios);
+
+                                        const newYearScenarioOptions = [...yearScenarioOptions];
+                                        newYearScenarioOptions.splice(yearScenarioOptions.indexOf(option), 1);
+                                        setYearScenarioOptions(newYearScenarioOptions);
                                     }}
                                     className="dropdown-option">
                                     {option}
@@ -166,31 +172,33 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
                         const yearIndex = yearOptions.indexOf(selectedYear[scenarioIndex]);
                         
                         // Getting the value based on the field
-                        let value;
+                        let value, fieldName;
                         switch (index) {
                             case 0: // kwcontract
                                 value = kw_contract[yearIndex];
+                                fieldName = 'kwcontract';
                                 break;
                             case 1: // kwmax
                                 value = kw_max[yearIndex];
+                                fieldName = 'kwmax';
                                 break;
                             case 2: // vastrecht
                                 value = vastrecht[yearIndex];
+                                fieldName = 'vastrecht';
                                 break;
                             default:
-                                value = null;
                                 break;
                         }
 
                         return (
-                            <div key={index} className={`field-container`}>
+                            <div key={scenarioIndex + '-' + index} className={`field-container`}>
                                 <label className="label_input" htmlFor={`input${scenarioIndex}${index}`}>{field.label}</label>
                                 <input 
                                     className="entry_input_field" 
                                     type="number"
                                     id={`input${scenarioIndex}${index}`}
                                     value={value || ''}
-                                    onChange={event => handleInputChange(scenarioIndex, index, event)}
+                                    onChange={event => handleInputChange(scenarioIndex, fieldName, event)}
                                 />
                             </div>
                         );
@@ -201,42 +209,37 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
               ) : 
               // Only showing for 'Battery capacity'
               scenario.id === 88 ? (
-                <>
+                <div key={scenarioIndex + " 88"}>
                     <div className="subtitle-label-wrapper">
-                        <label className="subtitle-label">Scenario {scenarioIndex}: Battery capacity</label>
+                        <label className="subtitle-label">Scenario {scenarioIndex+2}: Battery capacity</label>
                         <span className="remove-icon" onClick={() => removeScenario(scenarioIndex)}>✖</span>
                     </div>
 
+                    <div className="slider-container">
+                        <label className="slider-label" htmlFor="bess-slider">Bess ratio {scenarios[scenarioIndex].slider_value} C</label>
+                        <input type="range" id="bess-slider" name="bess-slider" min="0.25" max="2" step="0.25" value={scenarios[scenarioIndex].slider_value} onChange={(e) => handleSliderChange(scenarioIndex, e.target.value)}/>
+                    </div>
+
                     <div className={`field-container`}>
-                        <label className="label_input" htmlFor={`input${scenarioIndex}1`}>Charge_rate (MW)</label>
+                        <label className="label_input" htmlFor={`input${scenarioIndex}1`}>Power Output (MW)</label>
                         <input 
                             className="entry_input_field" 
                             type="number"
                             id={`input${scenarioIndex}1`}
-                            onChange={event => handleInputChange(scenarioIndex, 0, event)}
+                            onChange={event => handleInputChange(scenarioIndex, 'power_output' , event, 'label')}
                         />
                     </div>
 
-                    <div className={`field-container`}>
-                        <label className="label_input" htmlFor={`input${scenarioIndex}2`}>Discharge_rate (MW)</label>
-                        <input 
-                            className="entry_input_field" 
-                            type="number"
-                            id={`input${scenarioIndex}2`}
-                            onChange={event => handleInputChange(scenarioIndex, 1, event)}
-                        />
-                    </div>
+                    <label className="table-label">Maximal State of Charge (MWh): <strong>{calculateMaxStateOfCharge(scenarios[scenarioIndex])}</strong></label>
 
                     <hr className="hr" />
-                </>
+                </div>
               ) : 
               scenario.id === 77 ? (
-                <div key={scenarioIndex}>
+                <div key={scenarioIndex + " 77"}>
                     <div className="subtitle-label-wrapper">
-                        <label className="subtitle-label">Scenario {scenarioIndex}: Efficiency</label>
-                        <span className="remove-icon" onClick={() => removeScenario(scenarioIndex)}>
-                            <img src="cablepooling/img/close.png" alt="" />
-                        </span>
+                        <label className="subtitle-label">Scenario {scenarioIndex+2}: Efficiency</label>
+                        <span className="remove-icon" onClick={() => removeScenario(scenarioIndex)}>✖</span>
                     </div>
 
                     <div className={`field-container`}>
@@ -251,12 +254,25 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
 
                     <hr className="hr" />
                 </div>
-              ) : null              
+              ) : null
             })}
 
             <div className="center-container">
                 <div className="dropdown-menu">
-                    <button onClick={() => setIsScenarioMenuOpen(!isScenarioMenuOpen)} 
+                    <button onClick={() => {
+                        if (scenarios.length === 0) {
+                            setIsScenarioMenuOpen(!isScenarioMenuOpen)
+                        } else {
+                            const id = scenarios[0].id;
+                            if (id === 99) {
+                                addScenario(0);
+                            } else if (id === 88) {
+                                addScenario(1);
+                            } else if (id === 77) {
+                                addScenario(2);
+                            }
+                        }
+                    }} 
                     className={`scenario_button`}>
                     {"+"}
                     </button>
@@ -265,9 +281,8 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
                         <div className="dropdown-options">
                             {scenarioOptions.map((option, index) => (
                                 <div 
-                                    key={index}
+                                    key={index + " scenariooptions"}
                                     onClick={() => {
-                                        setSelectedScenario(option);
                                         setIsScenarioMenuOpen(false);
 
                                         addScenario(index);
@@ -280,8 +295,7 @@ function ScenarioBox ({inputValues, isScenarioMenuOpen, setIsScenarioMenuOpen, s
                         </div>
                     )}
                 </div>
-            </div>
-            
+            </div>            
 
           </>
     );

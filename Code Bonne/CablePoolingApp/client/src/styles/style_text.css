@@ -39,6 +39,7 @@
 .title-container {
   display: flex;
   justify-content: center; 
+  align-self: center;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -58,6 +59,7 @@
 .subtitle-label {
   font-weight: bold;
   font-size: var(--font_subtitle);
+  margin-bottom: var(--padding_medium_h);
 }
 
 .info-label {
@@ -80,13 +82,22 @@ input[type="number"] {
   padding-bottom: var(--padding_medium_h); 
 }
 
-.server_input {
-  font-size: var(--font_text);
-  padding-right: var(--padding_right); /* Adjust based on your needs */
+.status-container {
   text-align: right;
-  top: 0;
-  position: absolute;
-  right: 0;
+  flex: 1;
+}
+
+.server_input, .version {
+  font-size: var(--font_text);
+  margin-bottom: 5px;
+}
+
+.online .status {
+  color: green;
+}
+
+.offline .status {
+  color: red;
 }
 
 /* For Online Status */

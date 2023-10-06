@@ -52,9 +52,7 @@
 }
 
 .header {
-  position: relative;
   display: flex;
-  align-items: center;
   justify-content: space-between;
   height: var(--header_height);
 }
@@ -177,15 +175,20 @@ hr {
 
 .subtitle-label-wrapper {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  position: relative;
 }
 
 .remove-icon {
+  position: absolute;
+  top: calc(var(--padding_small_h)*-1);
+  right: 0;
   cursor: pointer;
-  align-items: top;
   font-size: var(--padding_big_w);
   width: var(--expand_icon_width);
   height: var(--expand_icon_width);
   color: red;
+}
+
+.cost_container {
+  margin-left: var(--padding_medium_w);
 }
