@@ -1,6 +1,9 @@
 {
   "name": "client",
   "version": "0.1.0",
+  "prettier": {
+    "printWidth": 150
+  },
   "private": true,
   "proxy": "http://127.0.0.1:5000",
   "homepage": "http://127.0.0.1:5000/cablepooling",

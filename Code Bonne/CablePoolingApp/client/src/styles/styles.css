@@ -23,10 +23,10 @@
   --padding_small_w:0.8vw;
   --padding_tiny_w:0.5vw;
   
-  --logo_width: 9vw;
+  --logo_width: 6vw;
   --expand_icon_width: 0.9vw;
 
-  --header_height: 8vh;
+  --header_height: 5vh;
 
   --padding_large_h: 3vh;
   --padding_big_h: 1.2vh;  
@@ -34,8 +34,8 @@
   --padding_small_h: 0.7vh;
   --padding_tiny_h: 0.3vh;
 
-  --content_max_height: 87vh;
-  --results_max_height: 72.5vh;
+  --content_max_height: 90vh;
+  --results_max_height: 80vh;
   --table_max_height: 25vh;
 
   --cell_padding: 0.3vh 0.4vw;
@@ -55,11 +55,13 @@
   display: flex;
   justify-content: space-between;
   height: var(--header_height);
+  margin-left: var(--padding_small_w);
 }
 
 body {
   background-color: var(--background);
   color: black;
+  overflow: hidden;
 }
 
 .logo-container img {
@@ -69,9 +71,9 @@ body {
 .content-container {
   display: flex;
   gap: var(--padding_medium_w);
-  padding: var(--padding_small_w);
+  margin: var(--padding_small_w);
   overflow: hidden;
-  min-height: var(--content_min_height);
+  max-height: var(--content_max_height);
 }
 
 .content-box {
@@ -82,6 +84,7 @@ body {
 
 .content-box.small {
   flex: 0 0 20%;
+  overflow-y: auto;
 }
 
 .content-box.large {
@@ -114,7 +117,7 @@ body {
 }
 
 .graph-content {
-  flex: 0 0 60%;
+  flex: 0 0 61.4%;
   background-color: white;
 }
 
