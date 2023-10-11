@@ -1,65 +1,64 @@
 .tabs-container {
-    display: flex;
-    justify-content: start;
-    gap: var(--padding_small_w); /* Adjust this for the spacing between the tabs */
-    margin-bottom: var(--padding_small_w);
-    margin-top: var(--padding_small_h);
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--padding_small_w); /* Adjust this for the spacing between the tabs */
+  margin-bottom: var(--padding_small_w);
+  margin-top: var(--padding_small_h);
 }
 
 .tab {
-    border: none;
-    padding: var(--padding_small_h) var(--padding_small_w);
-    border-radius: var(--padding_small_w);
-    background-color: var(--light_green);
-    font-size: var(--font_text);
-    color: black;
-    cursor: pointer;
-    transition: all 0.1s ease-in-out; /* Smoothens the transition */
-    position: relative;
+  border: none;
+  padding: var(--padding_small_h) var(--padding_small_w);
+  border-radius: var(--padding_small_w);
+  background-color: var(--light_green);
+  font-size: var(--font_text);
+  color: black;
+  cursor: pointer;
+  transition: all 0.1s ease-in-out; /* Smoothens the transition */
+  position: relative;
 }
 
 .tabscenario {
-    border: none;
-    padding: var(--padding_small_h) var(--padding_small_w);
-    border-radius: var(--padding_small_w);
-    background-color: white;
-    font-size: var(--font_text);
-    color: black;
-    cursor: pointer;
-    transition: all 0.1s ease-in-out; /* Smoothens the transition */
-    position: relative;
+  border: none;
+  padding: var(--padding_small_h) var(--padding_small_w);
+  border-radius: var(--padding_small_w);
+  background-color: white;
+  font-size: var(--font_text);
+  color: black;
+  cursor: pointer;
+  transition: all 0.1s ease-in-out; /* Smoothens the transition */
+  position: relative;
 }
 
 .tabscenario:hover {
-    background-color: var(--light_green); 
+  background-color: var(--light_green);
 }
 
 .tabscenario.active {
-    background-color: var(--primary-light-green);
-    color: black;
+  background-color: var(--primary-light-green);
+  color: black;
 }
 
 .tab#tab1 {
-    margin-right: calc(var(--padding_tiny_w)/2); /* Adjust this to space out Tab 1 and Tab 2 */
+  margin-right: calc(var(--padding_tiny_w) / 2); /* Adjust this to space out Tab 1 and Tab 2 */
 }
 
 .tab#tab1:after {
-    content: "";
-    position: absolute;
-    right: calc(var(--padding_tiny_w)*-1); /* Adjust based on the desired spacing between the vertical line and Tab 1 */
-    top: 50%;
-    transform: translateY(-50%);
-    height: 60%; /* Adjust based on desired line height */
-    width: var(--thick_line);
-    background-color: var(--darker_white);
+  content: "";
+  position: absolute;
+  right: calc(var(--padding_tiny_w) * -1); /* Adjust based on the desired spacing between the vertical line and Tab 1 */
+  top: 50%;
+  transform: translateY(-50%);
+  height: 60%; /* Adjust based on desired line height */
+  width: var(--thick_line);
+  background-color: var(--darker_white);
 }
 
-
 .tab:hover {
-    background-color: var(--hover_green); 
+  background-color: var(--hover_green);
 }
 
 .tab.active {
-    background-color: white;
-    color: black;
+  background-color: white;
+  color: black;
 }

@@ -5,6 +5,7 @@ import GraphService from "./GraphService";
 
 function ResultBox({
   inputValues,
+  inputSolver,
   calculatedMarketRenewables,
   marketGraphConfigs,
   calculatedTransportCosts,
@@ -20,8 +21,8 @@ function ResultBox({
   expandGraph,
   handleDayButtonClick,
   handleDaySelectChange,
-  getParamValue,
   batteryComparisonGraphConfig,
+  dataset,
 }) {
   //-------------------------------FUNCTIONS---------------------------------------
   const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null) => {
@@ -77,7 +78,7 @@ function ResultBox({
         <button className={`tab ${activeTab === "tab3" ? "active" : ""}`} id="tab3" onClick={() => setActiveTab("tab3")}>
           Expenses
         </button>
-        {inputValues.scenarios && inputValues.scenarios.length > 0 && inputValues.scenarios[0].id === 88 && (
+        {Object.keys(inputSolver).length > 1 && inputSolver[Object.keys(inputSolver)[0]].label.includes("MW") && (
           <button className={`tab ${activeTab === "tab4" ? "active" : ""}`} id="tab4" onClick={() => setActiveTab("tab4")}>
             Battery size comparison
           </button>
@@ -90,7 +91,7 @@ function ResultBox({
             <div className="table-content-box">
               <label className="subtitle-label">Markets & Renewables</label>
 
-              {inputValues.dataset.priceICharge && (
+              {dataset && (
                 <div className="field-container">
                   <label className="label_input">Day of year selector: </label>
                   <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
@@ -197,12 +198,15 @@ function ResultBox({
               <label className="subtitle-label">Transport costs</label>
 
               <div className="tabs-container">
-                {Object.keys(calculatedTransportCosts).length > 1 &&
-                  Object.keys(calculatedTransportCosts)
+                {Object.keys(inputSolver).length > 1 &&
+                  Object.keys(inputSolver)
                     .sort((a, b) => {
-                      const numA = parseFloat(calculatedTransportCosts[a].label.match(/\d+/)[0]);
-                      const numB = parseFloat(calculatedTransportCosts[b].label.match(/\d+/)[0]);
-                      return numA - numB;
+                      if (inputSolver[a].label && inputSolver[b].label) {
+                        const numA = parseFloat(inputSolver[a].label.match(/\d+/)[0]);
+                        const numB = parseFloat(inputSolver[b].label.match(/\d+/)[0]);
+                        return numA - numB;
+                      }
+                      return 0;
                     })
                     .map((field, index) => {
                       const tabID = `tab${index + 1}`;
@@ -217,7 +221,7 @@ function ResultBox({
                               setActiveTaskID(field);
                             }}
                           >
-                            {calculatedTransportCosts[field].label}
+                            {inputSolver[field].label}
                           </button>
 
                           <hr />
@@ -317,7 +321,7 @@ function ResultBox({
               <hr className="hr" />
 
               <label className="table-label">
-                Possible transport costs [{getParamValue(1)} MW] (€):{" "}
+                Possible transport costs [{inputSolver[activeTaskID] ? inputSolver[activeTaskID].power_output : ""} MW] (€):{" "}
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleTotTransport")}</strong>
               </label>
 
@@ -371,27 +375,32 @@ function ResultBox({
               <label className="subtitle-label">Expenses</label>
 
               <div className="tabs-container">
-                {Object.keys(calculatedTransportCosts).length > 1 &&
-                  Object.keys(calculatedTransportCosts).map((field, index) => {
-                    const tabID = `tab${index + 1}`;
-                    return (
-                      <>
-                        <button
-                          key={tabID}
-                          className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
-                          id={tabID}
-                          onClick={() => {
-                            setActiveResultsTab(tabID);
-                            setActiveTaskID(field);
-                          }}
-                        >
-                          {calculatedTransportCosts[field].label}
-                        </button>
-
-                        <hr />
-                      </>
-                    );
-                  })}
+                {Object.keys(inputSolver).length > 1 &&
+                  Object.keys(inputSolver)
+                    .sort((a, b) => {
+                      const numA = parseFloat(inputSolver[a].label.match(/\d+/)[0]);
+                      const numB = parseFloat(inputSolver[b].label.match(/\d+/)[0]);
+                      return numA - numB;
+                    })
+                    .map((field, index) => {
+                      const tabID = `tab${index + 1}`;
+                      return (
+                        <>
+                          <button
+                            key={tabID}
+                            className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
+                            id={tabID}
+                            onClick={() => {
+                              setActiveResultsTab(tabID);
+                              setActiveTaskID(field);
+                            }}
+                          >
+                            {inputSolver[field].label}
+                          </button>
+                          <hr />
+                        </>
+                      );
+                    })}
               </div>
 
               {
@@ -433,10 +442,10 @@ function ResultBox({
                 </label>
                 <div className="cost_container">
                   <label className="table-label">
-                    Imbalance market (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}</strong>
+                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
                   </label>
                   <label className="table-label">
-                    Congestion market (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}</strong>
+                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
                   </label>
                 </div>
                 <label className="table-label">
@@ -444,10 +453,10 @@ function ResultBox({
                 </label>
                 <div className="cost_container">
                   <label className="table-label">
-                    Imbalance market (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}</strong>
+                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
                   </label>
                   <label className="table-label">
-                    Congestion market (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}</strong>
+                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
                   </label>
                 </div>
                 <label className="table-label">

@@ -21,13 +21,11 @@ function InputBox({
   handleResults,
   checkIfAllowedToSolve,
   isServerRunning,
-  setResultsSolver,
-  setCalculatedTransportCosts,
-  setCalculatedExpensiveInfo,
-  setExpenseGraphConfigs,
+  resetAll,
   handleSaveClick,
   fetchData,
   setFetchData,
+  setDataset,
 }) {
   //-------------------------------FUNCTIONS---------------------------------------
 
@@ -213,10 +211,8 @@ function InputBox({
           .then((response) => {
             console.log("response", response);
 
-            setResultsSolver({});
-            setCalculatedTransportCosts({});
-            setCalculatedExpensiveInfo({});
-            setExpenseGraphConfigs({});
+            resetAll();
+            setDataset(inputValues.dataset);
 
             return response.json(); // Return the Promise here
           })
@@ -229,7 +225,6 @@ function InputBox({
             console.log("Task ID:", taskIds);
 
             let iterationCount = 0;
-
             let taskCount = 1;
 
             const pollStatus = () => {
@@ -262,7 +257,7 @@ function InputBox({
                     // Handle the result from the server here
                     console.log("Computation results: ", Data);
 
-                    handleResults(Data, Data.taskID);
+                    handleResults(Data);
                     taskCount++;
                   } else if (Data.status === "FAILURE") {
                     //not used
@@ -347,7 +342,7 @@ function InputBox({
 
       // Check if this task has status 'SENT'
       if (taskData && taskData.status && taskData.status === "SENT") {
-        handleResults(taskData, taskID);
+        handleResults(taskData);
       }
     });
     setFetchData(null);

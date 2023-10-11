@@ -28,7 +28,6 @@ function ScenarioBox({
 
     return {
       id: 99,
-      taskID: null,
       label: "",
       kwmax: null,
       kwcontract: null,
@@ -40,7 +39,6 @@ function ScenarioBox({
   const createBatteryCapacityScenario = () => {
     return {
       id: 88,
-      taskID: null,
       label: null,
       power_output: null,
       slider_value: 0.5,
@@ -51,7 +49,6 @@ function ScenarioBox({
   const createEfficiencyScenario = () => {
     return {
       id: 77,
-      taskID: null,
       efficiency: null,
     };
   };

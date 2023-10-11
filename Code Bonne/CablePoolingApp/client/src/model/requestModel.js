@@ -4,13 +4,13 @@ class requestModel {
   constructor(data) {
     this.yearDataset = data.YearDataset;
     this.timesteps = data.timesteps;
-    this.priceICharge = data.priceICharge;
-    this.priceIDischarge = data.priceIDischarge;
-    this.priceC = data.priceC;
-    this.volumeC = data.volumeC;
-    this.renewableGeneration = data.renewableGeneration;
-    this.solarGeneration = data.solarGeneration;
-    this.weeklyIntervals = data.weeklyIntervals;
+    this.price_i_charge = data.price_i_charge;
+    this.price_i_discharge = data.price_i_discharge;
+    this.price_c = data.price_c;
+    this.volume_c = data.volume_c;
+    this.renewable_generation = data.renewable_generation;
+    this.solar_generation = data.solar_generation;
+    this.weekly_intervals_int = data.weekly_intervals_int;
 
     this.efficiency = data.finalEntries[0];
     this.power_output = data.finalEntries[1];

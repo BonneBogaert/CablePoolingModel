@@ -31,7 +31,7 @@ class GraphService {
       .map((taskID, index) => {
         const charge_peak_week_temp = calculatedTransportCosts[taskID].Charge_peak_week;
         const cappedArray = charge_peak_week_temp.slice(0, 52);
-        const year = calculatedTransportCosts[taskID].label;
+        const year = calculatedTransportCosts[taskID].graphLabel;
         return {
           label: year,
           data: cappedArray,

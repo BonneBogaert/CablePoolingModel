@@ -57,12 +57,12 @@ function ImportButton({ setInputValues, setIsModelImported, importText, buttonTe
 
       const timestepsList = Object.keys(jsonData1);
 
-      const priceICharge = cleanAndExtractData(jsonData1, "t", "Charge Price I");
-      const priceIDischarge = cleanAndExtractData(jsonData1, "t", "Discharge Price I");
-      const priceC = cleanAndExtractData(jsonData1, "t", "Price C");
-      const volumeC = cleanAndExtractData(jsonData1, "t", "Volume C");
+      const price_i_charge = cleanAndExtractData(jsonData1, "t", "Charge Price I");
+      const price_i_discharge = cleanAndExtractData(jsonData1, "t", "Discharge Price I");
+      const price_c = cleanAndExtractData(jsonData1, "t", "Price C");
+      const volume_c = cleanAndExtractData(jsonData1, "t", "Volume C");
       const renewableGenerationRaw = cleanAndExtractData(jsonData1, "t", "Renewable Energy Generation");
-      const solarGeneration = cleanAndExtractData(jsonData2, "t", "Solar Generation ");
+      const solar_generation = cleanAndExtractData(jsonData2, "t", "Solar Generation ");
 
       const weeklyIntervalsData = [];
       const quartersInWeek = 672;
@@ -70,20 +70,20 @@ function ImportButton({ setInputValues, setIsModelImported, importText, buttonTe
         weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
       }
 
-      const renewableGeneration = renewableGenerationRaw.map((value) => value * 4); // 4 quarters in an hour, Energy to Power
+      const renewable_generation = renewableGenerationRaw.map((value) => value * 4); // 4 quarters in an hour, Energy to Power
 
       setInputValues((prevState) => ({
         ...prevState,
         dataset: {
           ...prevState.dataset,
           timesteps: timestepsList,
-          priceICharge,
-          priceIDischarge,
-          priceC,
-          volumeC,
-          renewableGeneration,
-          solarGeneration,
-          weeklyIntervals: weeklyIntervalsData,
+          price_i_charge,
+          price_i_discharge,
+          price_c,
+          volume_c,
+          renewable_generation,
+          solar_generation,
+          weekly_intervals_int: weeklyIntervalsData,
         },
       }));
 
