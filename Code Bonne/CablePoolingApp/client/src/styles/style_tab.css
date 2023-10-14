@@ -1,9 +1,12 @@
 .tabs-container {
   display: flex;
   justify-content: flex-start;
-  gap: var(--padding_small_w); /* Adjust this for the spacing between the tabs */
+  gap: var(--padding_small_w);
   margin-bottom: var(--padding_small_w);
   margin-top: var(--padding_small_h);
+  overflow-x: auto; /* Enable horizontal scrolling */
+  max-width: 100%; /* Set maximum width */
+  white-space: nowrap; /* Ensure inline elements stay on the same line */
 }
 
 .tab {
@@ -19,9 +22,9 @@
 }
 
 .tabscenario {
-  border: none;
   padding: var(--padding_small_h) var(--padding_small_w);
   border-radius: var(--padding_small_w);
+  border: 1px solid darkgray;
   background-color: white;
   font-size: var(--font_text);
   color: black;
@@ -37,6 +40,7 @@
 .tabscenario.active {
   background-color: var(--primary-light-green);
   color: black;
+  border: none;
 }
 
 .tab#tab1 {

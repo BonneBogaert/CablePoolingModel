@@ -2,19 +2,40 @@ import React from "react";
 import * as XLSX from "xlsx"; // Excel handling library
 
 // Component for the file import button
-function ImportButton({ setInputValues, setIsModelImported, importText, buttonText, setButtonText }) {
+function ImportButton({
+  setInputValuesList,
+  inputValuesList,
+  setIsModelImported,
+  isModelImported,
+  importText,
+  buttonText,
+  setButtonText,
+  netConnection,
+  calculateRenewables,
+  windSolarChecked,
+  scenarioIndex,
+}) {
   // Handler to trigger the file input
   const handleImportClick = () => {
     console.log("Importing model");
     document.getElementById("fileInput").click();
   };
 
-  const cleanAndExtractData = (jsonData, field, key) => {
+  const cleanAndExtractData = (jsonData, field, key, isCell = false) => {
     return Object.values(
       jsonData.reduce((acc, row) => {
-        let value = row[key];
+        let value;
+
+        if (isCell) {
+          // For cell references, directly use the cell as the key.
+          //FIXME: doesnt work yet
+          value = row[`__EMPTY_${key.charCodeAt(0) - 65}`]; // 'B1' -> 'B' -> 'B'.charCodeAt(0) - 65 = 1
+        } else {
+          value = row[key];
+        }
+
         if (value) {
-          value = parseFloat(value.replace("€", "").replace(",", ".").replace(" ", "").trim());
+          value = parseFloat(value.toString().replace("€", "").replace(",", ".").replace(" ", "").trim());
         } else {
           value = null;
         }
@@ -37,7 +58,9 @@ function ImportButton({ setInputValues, setIsModelImported, importText, buttonTe
     // If no file is selected, return immediately
     if (!file) return;
 
-    setButtonText("Loading Model...");
+    const newbuttonText = [...buttonText];
+    newbuttonText[scenarioIndex] = "Loading Model...";
+
     try {
       const reader = new FileReader();
       await new Promise((resolve, reject) => {
@@ -48,21 +71,19 @@ function ImportButton({ setInputValues, setIsModelImported, importText, buttonTe
 
       const data = reader.result;
 
-      //FIXME: manual get from excel
       const workbook = XLSX.read(data, { type: "binary" });
-      const worksheet1 = workbook.Sheets[workbook.SheetNames[0]];
-      const worksheet2 = workbook.Sheets[workbook.SheetNames[1]];
-      const jsonData1 = XLSX.utils.sheet_to_json(worksheet1, { raw: false });
-      const jsonData2 = XLSX.utils.sheet_to_json(worksheet2, { raw: false });
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, { raw: false });
 
-      const timestepsList = Object.keys(jsonData1);
+      const timestepsList = Object.keys(jsonData);
 
-      const price_i_charge = cleanAndExtractData(jsonData1, "t", "Charge Price I");
-      const price_i_discharge = cleanAndExtractData(jsonData1, "t", "Discharge Price I");
-      const price_c = cleanAndExtractData(jsonData1, "t", "Price C");
-      const volume_c = cleanAndExtractData(jsonData1, "t", "Volume C");
-      const renewableGenerationRaw = cleanAndExtractData(jsonData1, "t", "Renewable Energy Generation");
-      const solar_generation = cleanAndExtractData(jsonData2, "t", "Solar Generation ");
+      //TODO: cell coordinates
+      const price_i_charge = cleanAndExtractData(jsonData, "t", "Charge Price I", false);
+      const price_i_discharge = cleanAndExtractData(jsonData, "t", "Discharge Price I", false);
+      const price_c = cleanAndExtractData(jsonData, "t", "Price C", false);
+      const volume_c = cleanAndExtractData(jsonData, "t", "Volume C", false);
+      const solar_generation = cleanAndExtractData(jsonData, "t", "Solar Generation", false);
+      const wind_generation = cleanAndExtractData(jsonData, "t", "Wind Generation", false);
 
       const weeklyIntervalsData = [];
       const quartersInWeek = 672;
@@ -70,30 +91,49 @@ function ImportButton({ setInputValues, setIsModelImported, importText, buttonTe
         weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
       }
 
-      const renewable_generation = renewableGenerationRaw.map((value) => value * 4); // 4 quarters in an hour, Energy to Power
+      //check if any is null
+      if (
+        price_i_charge === null ||
+        price_i_discharge === null ||
+        price_c === null ||
+        volume_c === null ||
+        solar_generation === null ||
+        wind_generation === null
+      ) {
+        newbuttonText[scenarioIndex] = "Error!";
+        return;
+      }
 
-      setInputValues((prevState) => ({
-        ...prevState,
+      const renewable_generation = calculateRenewables(windSolarChecked[scenarioIndex], netConnection, wind_generation, solar_generation);
+
+      const newInputValuesList = [...inputValuesList];
+      newInputValuesList[scenarioIndex] = {
+        ...newInputValuesList[scenarioIndex],
         dataset: {
-          ...prevState.dataset,
           timesteps: timestepsList,
           price_i_charge,
           price_i_discharge,
           price_c,
           volume_c,
-          renewable_generation,
           solar_generation,
+          wind_generation,
+          renewable_generation,
           weekly_intervals_int: weeklyIntervalsData,
         },
-      }));
+      };
+      setInputValuesList(newInputValuesList);
 
-      setIsModelImported(true);
+      const newIsModelImported = [...isModelImported];
+      newIsModelImported[scenarioIndex] = true;
+      setIsModelImported(newIsModelImported);
+
       console.log("successfully imported model");
-      setButtonText(file.name);
+      newbuttonText[scenarioIndex] = file.name;
     } catch (e) {
       console.error("Error reading file:", e);
-      setButtonText("Error!");
+      newbuttonText[scenarioIndex] = "Error!";
     }
+    setButtonText(newbuttonText);
     event.target.value = null;
   };
 
@@ -101,8 +141,8 @@ function ImportButton({ setInputValues, setIsModelImported, importText, buttonTe
     <div className="button-container">
       <label className="button-label">Dataset</label>
       <input type="file" id="fileInput" style={{ display: "none" }} accept=".xlsx,.csv" onChange={handleFileChange} />
-      <button className={`button ${buttonText !== importText ? "" : "action-needed-button"}`} onClick={handleImportClick}>
-        {buttonText}
+      <button className={`button ${buttonText[scenarioIndex] !== importText ? "" : "action-needed-button"}`} onClick={handleImportClick}>
+        {buttonText[scenarioIndex]}
       </button>
     </div>
   );

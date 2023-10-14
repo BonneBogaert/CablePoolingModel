@@ -25,12 +25,12 @@ function ResultBox({
   dataset,
 }) {
   //-------------------------------FUNCTIONS---------------------------------------
-  const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null) => {
+  const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null, extra_text = null) => {
     const retrieveValue = (value) => {
       if (index !== null && Array.isArray(value) && value.length > index) {
         return formatNumbers(value[index]);
       } else if (Array.isArray(value) && value.length > 0) {
-        return `${formatNumbers(value[0])} ${value[1] !== null ? `(${formatNumbers(value[1], 1)}%)` : ""}`;
+        return `${formatNumbers(value[0])} ${value[1] !== null ? `(${formatNumbers(value[1], 1)}% ${extra_text != null ? extra_text : ""})` : ""}`;
       } else if (value !== null && !Array.isArray(value)) {
         return formatNumbers(value);
       }
@@ -47,22 +47,6 @@ function ResultBox({
     return "";
   };
 
-  const safeRetrievedWithIndex = (obj, ...args) => {
-    return args.reduce((accumulator, currentValue) => {
-      if (accumulator === null || accumulator === undefined) {
-        return null;
-      }
-      if (currentValue === null || currentValue === undefined) {
-        return formatNumbers(accumulator);
-      }
-      if (Array.isArray(accumulator) && !isNaN(currentValue)) {
-        // If accumulator is an array and currentValue is a number, return the corresponding element
-        return formatNumbers(accumulator[currentValue]);
-      }
-      return formatNumbers(accumulator[currentValue]);
-    }, obj);
-  };
-
   const chargePeakConfig = useMemo(() => GraphService.ChargePeakBarChart(calculatedTransportCosts), [calculatedTransportCosts]);
 
   //-------------------------------RENDER---------------------------------------
@@ -70,7 +54,7 @@ function ResultBox({
     <div className="content-box large">
       <div className="tabs-container">
         <button className={`tab ${activeTab === "tab1" ? "active" : ""}`} id="tab1" onClick={() => setActiveTab("tab1")}>
-          Markets & Renewables
+          Input dataset
         </button>
         <button className={`tab ${activeTab === "tab2" ? "active" : ""}`} id="tab2" onClick={() => setActiveTab("tab2")}>
           Transport costs
@@ -78,7 +62,7 @@ function ResultBox({
         <button className={`tab ${activeTab === "tab3" ? "active" : ""}`} id="tab3" onClick={() => setActiveTab("tab3")}>
           Expenses
         </button>
-        {Object.keys(inputSolver).length > 1 && inputSolver[Object.keys(inputSolver)[0]].label.includes("MW") && (
+        {Object.values(inputSolver).some((input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output) && (
           <button className={`tab ${activeTab === "tab4" ? "active" : ""}`} id="tab4" onClick={() => setActiveTab("tab4")}>
             Battery size comparison
           </button>
@@ -91,7 +75,51 @@ function ResultBox({
             <div className="table-content-box">
               <label className="subtitle-label">Markets & Renewables</label>
 
-              {dataset && (
+              <div className="tabs-container">
+                {Object.keys(inputSolver).length > 1 &&
+                  Object.keys(inputSolver)
+                    .sort((a, b) => {
+                      let numA = 0,
+                        numB = 0;
+
+                      // Assume that inputSolver[a] and inputSolver[b] are the actual objects
+                      const objA = inputSolver[a];
+                      const objB = inputSolver[b];
+
+                      // Check and perform match
+                      if (objA && objA.label && typeof objA.label === "string") {
+                        const matchA = objA.label.match(/\d+/);
+                        numA = matchA ? parseFloat(matchA[0]) : 0;
+                      }
+
+                      if (objB && objB.label && typeof objB.label === "string") {
+                        const matchB = objB.label.match(/\d+/);
+                        numB = matchB ? parseFloat(matchB[0]) : 0;
+                      }
+
+                      return numA - numB;
+                    })
+                    .map((field, index) => {
+                      const tabID = `tab${index + 1}`;
+                      return (
+                        <>
+                          <button
+                            key={tabID}
+                            className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
+                            id={tabID}
+                            onClick={() => {
+                              setActiveResultsTab(tabID);
+                              setActiveTaskID(field);
+                            }}
+                          >
+                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                          </button>
+                        </>
+                      );
+                    })}
+              </div>
+
+              {dataset[activeTaskID] && (
                 <div className="field-container">
                   <label className="label_input">Day of year selector: </label>
                   <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
@@ -111,10 +139,10 @@ function ResultBox({
               </label>
 
               <label className="table-label">
-                Maximum (€): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.imbalanceDetails, 0)}</strong>
+                Maximum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 0)}</strong>
               </label>
               <label className="table-label">
-                Minimum (€): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.imbalanceDetails, 1)}</strong>
+                Minimum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 1)}</strong>
               </label>
 
               <hr />
@@ -124,13 +152,13 @@ function ResultBox({
               </label>
 
               <label className="table-label">
-                Maximum (€): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.congestionDetails, 0)}</strong>
+                Maximum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 0)}</strong>
               </label>
               <label className="table-label">
-                Minimum (€): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.congestionDetails, 1)}</strong>
+                Minimum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 1)}</strong>
               </label>
               <label className="table-label">
-                Occurrence (%): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.congestionDetails, 2)}</strong>
+                Occurrence (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 2)}</strong>
               </label>
 
               <hr />
@@ -140,50 +168,53 @@ function ResultBox({
               </label>
 
               <label className="table-label">
-                Maximum (€): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.renGenDetails, 0)}</strong>
+                Maximum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
               </label>
               <label className="table-label">
-                Minimum (€): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.renGenDetails, 1)}</strong>
+                Minimum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
               </label>
               <label className="table-label">
-                Occurrence (%): <strong>{safeRetrievedWithIndex(calculatedMarketRenewables.renGenDetails, 2)}</strong>
+                Occurrence (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
               </label>
             </div>
           </div>
           <div className="graph-content">
             <div className="graph-content-box">
-              {marketGraphConfigs.priceIconfig && (
+              {marketGraphConfigs[activeTaskID] && (
                 <div className="graph-item large">
-                  <Bar data={marketGraphConfigs.priceIconfig.data} options={marketGraphConfigs.priceIconfig.options} />
+                  <Bar data={marketGraphConfigs[activeTaskID].priceIconfig.data} options={marketGraphConfigs[activeTaskID].priceIconfig.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(marketGraphConfigs.priceIconfig, "Bar")}
+                    onClick={() => expandGraph(marketGraphConfigs[activeTaskID].priceIconfig, "Bar")}
                   />
                 </div>
               )}
 
-              {marketGraphConfigs.congestionConfig && (
+              {marketGraphConfigs[activeTaskID] && (
                 <div className="graph-item large">
-                  <Bar data={marketGraphConfigs.congestionConfig.data} options={marketGraphConfigs.congestionConfig.options} />
+                  <Bar
+                    data={marketGraphConfigs[activeTaskID].congestionConfig.data}
+                    options={marketGraphConfigs[activeTaskID].congestionConfig.options}
+                  />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(marketGraphConfigs.congestionConfig, "Bar")}
+                    onClick={() => expandGraph(marketGraphConfigs[activeTaskID].congestionConfig, "Bar")}
                   />
                 </div>
               )}
 
-              {marketGraphConfigs.renGenConfig && (
+              {marketGraphConfigs[activeTaskID] && (
                 <div className="graph-item large">
-                  <Line data={marketGraphConfigs.renGenConfig.data} options={marketGraphConfigs.renGenConfig.options} />
+                  <Line data={marketGraphConfigs[activeTaskID].renGenConfig.data} options={marketGraphConfigs[activeTaskID].renGenConfig.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(marketGraphConfigs.renGenConfig, "Line")}
+                    onClick={() => expandGraph(marketGraphConfigs[activeTaskID].renGenConfig, "Line")}
                   />
                 </div>
               )}
@@ -201,12 +232,25 @@ function ResultBox({
                 {Object.keys(inputSolver).length > 1 &&
                   Object.keys(inputSolver)
                     .sort((a, b) => {
-                      if (inputSolver[a].label && inputSolver[b].label) {
-                        const numA = parseFloat(inputSolver[a].label.match(/\d+/)[0]);
-                        const numB = parseFloat(inputSolver[b].label.match(/\d+/)[0]);
-                        return numA - numB;
+                      let numA = 0,
+                        numB = 0;
+
+                      // Assume that inputSolver[a] and inputSolver[b] are the actual objects
+                      const objA = inputSolver[a];
+                      const objB = inputSolver[b];
+
+                      // Check and perform match
+                      if (objA && objA.label && typeof objA.label === "string") {
+                        const matchA = objA.label.match(/\d+/);
+                        numA = matchA ? parseFloat(matchA[0]) : 0;
                       }
-                      return 0;
+
+                      if (objB && objB.label && typeof objB.label === "string") {
+                        const matchB = objB.label.match(/\d+/);
+                        numB = matchB ? parseFloat(matchB[0]) : 0;
+                      }
+
+                      return numA - numB;
                     })
                     .map((field, index) => {
                       const tabID = `tab${index + 1}`;
@@ -221,25 +265,30 @@ function ResultBox({
                               setActiveTaskID(field);
                             }}
                           >
-                            {inputSolver[field].label}
+                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
                           </button>
-
-                          <hr />
                         </>
                       );
                     })}
               </div>
 
               <label className="table-label">
-                Realised transport costs (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport")}</strong>
+                Realised charge peak (MW): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak")}</strong>
+              </label>
+
+              <label className="table-label">
+                Realised transport costs (€):{" "}
+                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport", null, null, " - of possible TC")}</strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWContract")}</strong>
+                  Realised KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWContract")}</strong>
                 </label>
 
-                <label className="table-label">KWMax (€):</label>
+                <label className="table-label">
+                  Realised KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "totalKWMax")}</strong>{" "}
+                </label>
                 <div className="table-style">
                   <table className="data-table">
                     <thead>
@@ -327,10 +376,10 @@ function ResultBox({
 
               <div className="cost_container">
                 <label className="table-label">
-                  KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
+                  Possible KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
+                  Possible KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
                 </label>
               </div>
 
@@ -343,12 +392,17 @@ function ResultBox({
 
               <div className="cost_container">
                 <label className="table-label">
-                  KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWContract")}</strong>
+                  Potential KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWMax")}</strong>
+                  Potential KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWMax")}</strong>
                 </label>
               </div>
+
+              <label className="table-label">
+                KWMax reduced due to weeks of lower grid charge (MW): {"\n"}
+                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWMaxcostsreduceddueto")}</strong>
+              </label>
             </div>
           </div>
           <div className="graph-content">
@@ -378,8 +432,24 @@ function ResultBox({
                 {Object.keys(inputSolver).length > 1 &&
                   Object.keys(inputSolver)
                     .sort((a, b) => {
-                      const numA = parseFloat(inputSolver[a].label.match(/\d+/)[0]);
-                      const numB = parseFloat(inputSolver[b].label.match(/\d+/)[0]);
+                      let numA = 0,
+                        numB = 0;
+
+                      // Assume that inputSolver[a] and inputSolver[b] are the actual objects
+                      const objA = inputSolver[a];
+                      const objB = inputSolver[b];
+
+                      // Check and perform match
+                      if (objA && objA.label && typeof objA.label === "string") {
+                        const matchA = objA.label.match(/\d+/);
+                        numA = matchA ? parseFloat(matchA[0]) : 0;
+                      }
+
+                      if (objB && objB.label && typeof objB.label === "string") {
+                        const matchB = objB.label.match(/\d+/);
+                        numB = matchB ? parseFloat(matchB[0]) : 0;
+                      }
+
                       return numA - numB;
                     })
                     .map((field, index) => {
@@ -395,9 +465,8 @@ function ResultBox({
                               setActiveTaskID(field);
                             }}
                           >
-                            {inputSolver[field].label}
+                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"}
                           </button>
-                          <hr />
                         </>
                       );
                     })}
@@ -536,6 +605,21 @@ function ResultBox({
                   />
                 </div>
               )}
+
+              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].chargingGridRenConfig && (
+                <div className="graph-item large">
+                  <Line
+                    data={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.data}
+                    options={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")}
+                  />
+                </div>
+              )}
               {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
                 <div className="graph-item large">
                   <Bar
@@ -561,20 +645,6 @@ function ResultBox({
                     alt="Expand"
                     className="expand-icon"
                     onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
-                  />
-                </div>
-              )}
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].chargingGridRenConfig && (
-                <div className="graph-item large">
-                  <Line
-                    data={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.data}
-                    options={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")}
                   />
                 </div>
               )}
@@ -616,6 +686,31 @@ function ResultBox({
                     alt="Expand"
                     className="expand-icon"
                     onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.yearlyPeakPowerRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig.yearlyPeakPowerRelation.data}
+                    options={batteryComparisonGraphConfig.yearlyPeakPowerRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.yearlyPeakPowerRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ShareTCRelation && (
+                <div className="graph-item large">
+                  <Line data={batteryComparisonGraphConfig.ShareTCRelation.data} options={batteryComparisonGraphConfig.ShareTCRelation.options} />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.ShareTCRelation, "Line")}
                   />
                 </div>
               )}

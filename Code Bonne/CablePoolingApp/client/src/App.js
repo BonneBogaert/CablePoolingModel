@@ -1,40 +1,35 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Bar, Line } from "react-chartjs-2";
+import * as XLSX from "xlsx";
+import GraphService from "./components/GraphService";
 import InputBox from "./components/InputBox";
 import ResultBox from "./components/ResultBox";
-import GraphService from "./components/GraphService";
-import { Bar, Line } from "react-chartjs-2";
-import { computeShare, deepEqual, sumIgnoreNull } from "./utils";
-import * as XLSX from "xlsx";
+import { computeShare, sumIgnoreNull } from "./utils";
 
 // Style imports
-import "./styles/styles.css";
-import "./styles/style_slider.css";
 import "./styles/style_button.css";
-import "./styles/style_text.css";
-import "./styles/style_tab.css";
 import "./styles/style_overlay.css";
+import "./styles/style_slider.css";
+import "./styles/style_tab.css";
+import "./styles/style_text.css";
+import "./styles/styles.css";
 
 //Format doc
 //Shift + Alt + F
 
 // TODO: v1.0
-//Battery comparison section
-
-//Multi processing - inputValues seperate with taskID and slider value
-
 //use enum with session statusses
 //Save run info, elapsed time, solver time, way of solving, size of payload, etc.
 //Save run to specific folder
 //ENTSO-E fetch data automatically, no need for column 1,2 then
 //finding different solvers
 //import sheets with cell values instead of names?
-//Parallel solving possible?
 //Status codes for API requests
 //Calendar instead of dayselect
+//Serialize payload?
 
 //TODO: v1.1
 //add more solvers
-//Entry fields only allow numbers
 //When clicking solve, check wether all fields are valid types
 //license file solver local
 
@@ -56,14 +51,12 @@ import "./styles/style_overlay.css";
 // Getallen: revenue per MW – los revenue uit opladen per MW & los revenue uit ontladen per MW, i dat niet gwn hetwelfde 2 keer 56 MW?
 
 //600h norm which energy? sum of grid charging times 4?
-//normal that charging discharging doesnt change for changing transport costs?
 
 // The main component for the web application
 function WebApp() {
   //-------------------------------STATES---------------------------------------
-  //Objects
   //TODO: placeholders numbers
-  const [inputValues, setInputValues] = useState({
+  const inputValuesTemplate = {
     // Input fields for the battery parameters
     batteryparams: [
       { label: "Efficiency (%) (Single trip)", placeholder: "0.922", value: "" },
@@ -86,23 +79,26 @@ function WebApp() {
       price_i_discharge: null,
       price_c: null,
       volume_c: null,
+      wind_generation: null,
       renewable_generation: null,
       solar_generation: null,
       weekly_intervals_int: null,
     },
     // State for the solver
-    solver: "gurobi",
-    scenarios: null,
     YearDataset: null,
-  });
+  };
+  const [inputValuesList, setInputValuesList] = useState([inputValuesTemplate]);
+
+  //Objects
   const [fetchData, setFetchData] = useState(null); //Object with fetched data from the server
 
   //Booleans
-  const [isModelImported, setIsModelImported] = useState(false); //State to track if the model is imported
+  const [isModelImported, setIsModelImported] = useState([false]); //State to track if the model is imported
   const [isServerRunning, setIsServerRunning] = useState(false); //State to track if the server is running
   const [isLoading, setIsLoading] = useState(true); //State to track if the server is loading
   const [isGraphExpanded, setIsGraphExpanded] = useState(false); //State to track if the graph is expanded full-screen
-  const [windSolarChecked, setWindSolarChecked] = useState([true, true]); //State to track if wind and solar are checked
+  const [windSolarChecked, setWindSolarChecked] = useState([[true, true]]); //State to track if wind and solar are checked, [Wind, Solar]
+  const [solver, setSolver] = useState("gurobi"); //State to track which solver is selected
 
   //States for the solver
   const [isSolving, setIsSolving] = useState(0); //0 = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
@@ -119,30 +115,23 @@ function WebApp() {
   const [sessionId, setSessionId] = useState(null); //Session id of the solver in backend for this front end session
   const [activeTaskID, setActiveTaskID] = useState(null); //Active task ID for shown data
 
-  //Calculated values, market & renewables
-  const [calculatedMarketRenewables, setCalculatedMarketRenewables] = useState({});
-
-  //Market Graph configurations
-  const [marketGraphConfigs, setMarketGraphConfigs] = useState({});
-
   const [expandedGraphConfig, setExpandedGraphConfig] = useState(null); //Graph config for expanded graph
 
   //-----------------------------RESULTS BY TASKID------------------------------------
   const [inputSolver, setInputSolver] = useState({}); //inputs for different scenarios
-  const [dataset, setDataset] = useState(null); //should be the same for all taskIDs, no changes there
-
+  const [dataset, setDataset] = useState({});
   // Raw results from solver
   const [resultsSolver, setResultsSolver] = useState({});
-
+  //Calculated values, market & renewables
+  const [calculatedMarketRenewables, setCalculatedMarketRenewables] = useState({});
+  //Market Graph configurations
+  const [marketGraphConfigs, setMarketGraphConfigs] = useState({});
   //Calculated values, transport costs
   const [calculatedTransportCosts, setCalculatedTransportCosts] = useState({});
-
   //Calculated values, expensive info
   const [calculatedExpensiveInfo, setCalculatedExpensiveInfo] = useState({});
-
   //Expense Graph configurations
   const [expenseGraphConfigs, setExpenseGraphConfigs] = useState({});
-
   //Battery Comparison configurations
   const [batteryComparisonGraphConfig, setBatteryComparisonGraphConfig] = useState({});
 
@@ -150,18 +139,39 @@ function WebApp() {
 
   //Check these states to enable solve button
   const checkIfAllowedToSolve = useCallback(
-    (newWindSolarChecked, newIsServerRunning, newBatteryparams) => {
-      const atLeastOneChecked = (newWindSolarChecked ?? windSolarChecked).some((isChecked) => isChecked);
+    (newWindSolarChecked, newIsServerRunning, newList) => {
+      let atLeastOneChecked = false;
+      newWindSolarChecked.forEach((singleWindSolarChecked) => {
+        atLeastOneChecked = (singleWindSolarChecked ?? singleWindSolarChecked).some((isChecked) => isChecked);
 
-      const allParamsValid = newBatteryparams.every((param) => {
-        return (!isNaN(parseFloat(param.value)) && isFinite(param.value)) || (!isNaN(parseFloat(param.placeholder)) && isFinite(param.placeholder));
+        if (!atLeastOneChecked) {
+          return;
+        }
+      });
+
+      let allParamsValid = false;
+      newList.forEach((inputValues) => {
+        allParamsValid = inputValues.batteryparams.every((param) => {
+          return (!isNaN(parseFloat(param.value)) && isFinite(param.value)) || (!isNaN(parseFloat(param.placeholder)) && isFinite(param.placeholder));
+        });
+        if (!allParamsValid) {
+          return;
+        }
+      });
+
+      let areAllModelImported = false;
+      isModelImported.forEach((singleIsModelImported) => {
+        areAllModelImported = singleIsModelImported;
+        if (!areAllModelImported) {
+          return;
+        }
       });
 
       /*if (!newIsServerRunning) {
-      checkServerStatus(false);
-    }*/
+        checkServerStatus(false);
+      }*/
 
-      if (isModelImported && inputValues.solver && newIsServerRunning && atLeastOneChecked && allParamsValid) {
+      if (areAllModelImported && solver && newIsServerRunning && atLeastOneChecked && allParamsValid) {
         if (isSolving === 0) {
           setIsSolving(1);
         }
@@ -169,7 +179,7 @@ function WebApp() {
         setIsSolving(0);
       }
     },
-    [inputValues.solver, isModelImported, isSolving, windSolarChecked]
+    [solver, isModelImported, isSolving]
   );
 
   // Function to check the server status
@@ -186,33 +196,33 @@ function WebApp() {
           }
         })
         .then((data) => {
-          if (data.state === "running") {
+          if (data.state && data.state === "running") {
             console.log("Server is running.");
             setIsLoading(false);
             setIsServerRunning(true);
 
-            checkIfAllowedToSolve(windSolarChecked, true, inputValues.batteryparams);
+            checkIfAllowedToSolve(windSolarChecked, true, inputValuesList);
 
             if (needsToFetch) {
               fetchResults();
             }
           } else {
-            console.error("Server is not running.");
+            console.log("Server is not running.");
 
             setIsLoading(false);
           }
         })
         .catch((error) => {
-          console.error("Error:", error);
-          console.error("Server is not reachable.");
+          console.log("Error:", error);
           setIsLoading(false);
         });
     },
-    [checkIfAllowedToSolve, inputValues.batteryparams, windSolarChecked]
+    [checkIfAllowedToSolve, inputValuesList, windSolarChecked]
   );
 
   const resetAll = () => {
-    setDataset(null);
+    console.log("resetAll");
+    setDataset({});
     setActiveTaskID(null);
     setMarketGraphConfigs({});
     setCalculatedMarketRenewables({});
@@ -249,24 +259,33 @@ function WebApp() {
   const setMarketRenewables = useCallback(() => {
     console.log("setMarketRenewables");
 
-    // Perform calculations and set the calculatedMarketRenewables state
-    const maxPrice = Math.max(Math.max(...dataset.price_i_charge), Math.max(...dataset.price_i_discharge));
-    const minPrice = Math.min(Math.min(...dataset.price_i_charge), Math.min(...dataset.price_i_discharge));
+    let calculatedMarketRenewablesByTaskId = {};
 
-    const validPriceC = dataset.price_c.filter((value) => value !== null && value !== undefined);
-    const maxPriceC = validPriceC.length > 0 ? Math.max(...validPriceC) : 0;
-    const minPriceC = validPriceC.length > 0 ? Math.min(...validPriceC) : 0;
-    const occurancePriceC = (100 * validPriceC.length) / dataset.price_c.length;
+    for (let taskId in dataset) {
+      const taskDataset = dataset[taskId];
 
-    const maxRenGen = Math.max(...dataset.renewable_generation);
-    const minRenGen = Math.min(...dataset.renewable_generation);
-    const averageRenGen = dataset.renewable_generation.reduce((a, b) => a + b, 0) / dataset.renewable_generation.length;
+      // Perform calculations and set the calculatedMarketRenewables state
+      const maxPrice = Math.max(Math.max(...taskDataset.price_i_charge), Math.max(...taskDataset.price_i_discharge));
+      const minPrice = Math.min(Math.min(...taskDataset.price_i_charge), Math.min(...taskDataset.price_i_discharge));
 
-    setCalculatedMarketRenewables({
-      imbalanceDetails: [maxPrice, minPrice],
-      congestionDetails: [maxPriceC, minPriceC, occurancePriceC],
-      renGenDetails: [maxRenGen, minRenGen, averageRenGen],
-    });
+      const validPriceC = taskDataset.price_c.filter((value) => value !== null && value !== undefined);
+      const maxPriceC = validPriceC.length > 0 ? Math.max(...validPriceC) : 0;
+      const minPriceC = validPriceC.length > 0 ? Math.min(...validPriceC) : 0;
+      const occurancePriceC = (100 * validPriceC.length) / taskDataset.price_c.length;
+
+      const maxRenGen = Math.max(...taskDataset.renewable_generation);
+      const minRenGen = Math.min(...taskDataset.renewable_generation);
+      const averageRenGen = taskDataset.renewable_generation.reduce((a, b) => a + b, 0) / taskDataset.renewable_generation.length;
+
+      // Create a graph config for this taskId.
+      calculatedMarketRenewablesByTaskId[taskId] = {
+        imbalanceDetails: [maxPrice, minPrice],
+        congestionDetails: [maxPriceC, minPriceC, occurancePriceC],
+        renGenDetails: [maxRenGen, minRenGen, averageRenGen],
+      };
+    }
+
+    setCalculatedMarketRenewables(calculatedMarketRenewablesByTaskId);
   }, [dataset]);
 
   //Show second tab about transport costs from imported model, also show charge peak graph
@@ -306,6 +325,9 @@ function WebApp() {
       const max_KWContract_possible = taskInput.power_output * taskInput.KWcontract_costs * 1000;
       const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
 
+      //KWMax costs reduced due to weeks of lower grid charge
+      const KWMaxcostsreduceddueto_temp = max_KWMax_potential_temp - totalKWMax_temp;
+
       calculatedTransportCostsByTaskId[taskId] = {
         KWContract: [KWContract, computeShare(KWContract, TotTransport_temp)],
         KWMax: KWMax_week,
@@ -326,6 +348,8 @@ function WebApp() {
         PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
         PotentialTotTransport: max_transportcosts_potential,
         PotentialPeakSize: peak_size_potential,
+
+        KWMaxcostsreduceddueto: KWMaxcostsreduceddueto_temp,
 
         graphLabel: taskInput.label,
       };
@@ -374,7 +398,8 @@ function WebApp() {
         const RevenueCongestion_temp = sumIgnoreNull(taskResults.Income_Price_C);
 
         //charging source
-        const renewableGeneration = dataset.renewable_generation;
+        const renewableGeneration = dataset[taskId].renewable_generation;
+
         const chargingGridtemp = taskResults.charge_i.map((val, index) => {
           const chargeI = val || 0;
           const chargeC = taskResults.charge_c[index] || 0;
@@ -385,6 +410,7 @@ function WebApp() {
           if (chargeI === 0 && chargeC === 0) {
             return 0;
           }
+
           // Calculate total charging need.
           let totalChargeNeed = chargeI + chargeC - dischargeI - dischargeC;
           //check if total charge need is negative, then return 0
@@ -400,6 +426,7 @@ function WebApp() {
           // If renewable generation is not sufficient, charge the remaining from the grid., negative
           return renewableGeneration[index] - totalChargeNeed;
         });
+
         const ChargingRenewable = taskResults.charge_i.map((val, index) => {
           const chargeI = val || 0;
           const chargeC = taskResults.charge_c[index] || 0;
@@ -446,7 +473,7 @@ function WebApp() {
         const disChargingICosttemp = (sumIgnoreNull(taskResults.discharge_i) * taskInput.discharge_cost) / 4;
         const disChargingCCosttemp = (sumIgnoreNull(taskResults.discharge_c) * taskInput.discharge_cost) / 4;
 
-        const curtailmentCosttemp = (sumIgnoreNull(taskResults.curtail_renewable) * taskInput.curtailment_cost) / 4;
+        const curtailmentCosttemp = (sumIgnoreNull(taskResults.curtail_solar) * taskInput.curtailment_cost) / 4;
         const transportCosttemp = allTransportInfo[taskId].TotTransport[0];
 
         computedResultsByTaskId[taskId] = {
@@ -488,20 +515,33 @@ function WebApp() {
     console.log("setBatteryComparison");
 
     const powerList_temp = [];
+    const revenueList_temp = [];
+    const RevenueListMinusTransport = [];
+    const yearlyPeak_temp = [];
+    const shareTC_temp = [];
+
     for (let taskId in inputSolver) {
       powerList_temp.push(parseFloat(inputSolver[taskId].power_output));
-    }
 
-    const revenueList_temp = [];
-    for (let taskId in calculatedExpensiveInfo) {
       const taskExpensiveInfo = calculatedExpensiveInfo[taskId];
       revenueList_temp.push(taskExpensiveInfo.TotRevenueMW);
+
+      const taskInput = inputSolver[taskId];
+      RevenueListMinusTransport.push(taskExpensiveInfo.TotRevenueMW - taskExpensiveInfo.TotTransportCost[0] / taskInput.power_output);
+
+      const taskTransportInfo = calculatedTransportCosts[taskId];
+      yearlyPeak_temp.push(taskTransportInfo.PotentialPeakSize);
+
+      shareTC_temp.push(taskTransportInfo.TotTransport[1]);
     }
 
     // Combine the two lists into an array of objects, each having a power and a revenue property
     const combinedList = powerList_temp.map((power, index) => ({
       power,
       revenue: revenueList_temp[index],
+      revenueMinusTransport: RevenueListMinusTransport[index],
+      yearlyPeak: yearlyPeak_temp[index],
+      shareTC: shareTC_temp[index],
     }));
 
     // Sort the combined list by the power property
@@ -510,11 +550,16 @@ function WebApp() {
     // Extract the sorted lists
     const sortedPowerList = combinedList.map((item) => item.power);
     const sortedRevenueList = combinedList.map((item) => item.revenue);
+    const sortedRevenueListMinusTransport = combinedList.map((item) => item.revenueMinusTransport);
+    const sortedYearlyPeakList = combinedList.map((item) => item.yearlyPeak);
+    const sortedShareTCList = combinedList.map((item) => item.shareTC);
 
     setBatteryComparisonGraphConfig({
-      revenuePowerRelation: GraphService.RevenuePowerRelation(sortedRevenueList, sortedPowerList),
+      revenuePowerRelation: GraphService.RevenuePowerRelation(sortedRevenueList, sortedRevenueListMinusTransport, sortedPowerList),
+      yearlyPeakPowerRelation: GraphService.YearlyPeakPowerRelation(sortedYearlyPeakList, sortedPowerList),
+      ShareTCRelation: GraphService.ShareTCPowerRelation(sortedShareTCList, sortedPowerList),
     });
-  }, [calculatedExpensiveInfo, inputSolver]);
+  }, [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts]);
 
   // Function to handle the results from the solver or fetched results
   const handleResults = (results) => {
@@ -527,17 +572,14 @@ function WebApp() {
 
     // Ensure results, payload, and model_variables exist
     if (results && results_model && inputs && datasetResult) {
-      if (activeTaskID === null) {
+      if (activeTaskID !== taskID) {
         setActiveTaskID(taskID);
       }
 
-      // Check if the payload and dataset are equal to the current values
-      if (!deepEqual(datasetResult, dataset)) {
-        //fill in dataset
-        setDataset(datasetResult);
-      } else {
-        console.log("Payload and dataset are equal");
-      }
+      setDataset((prevResults) => ({
+        ...prevResults,
+        [taskID]: datasetResult,
+      }));
 
       setInputSolver((prevResults) => ({
         ...prevResults,
@@ -585,6 +627,7 @@ function WebApp() {
   };
 
   const handleSaveClick = () => {
+    console.log("handleSaveClick");
     // Generate a unique file name based on the date
     const date = new Date();
     const dateString = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}_${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`;
@@ -626,12 +669,14 @@ function WebApp() {
 
   //Check when solver is selected to enable the solve button whenver the solve selector is changed
   useEffect(() => {
-    checkIfAllowedToSolve(windSolarChecked, isServerRunning, inputValues.batteryparams);
-  }, [inputValues.solver, checkIfAllowedToSolve, isServerRunning, windSolarChecked, inputValues.batteryparams]);
+    checkIfAllowedToSolve(windSolarChecked, isServerRunning, inputValuesList);
+  }, [solver, checkIfAllowedToSolve, isServerRunning, windSolarChecked, inputValuesList]);
 
   //Listen when dataset is filled to show market and renewables
   useEffect(() => {
-    if (dataset !== null && Object.keys(dataset).length > 0) {
+    const hasDataset = Object.keys(dataset).length > 0;
+
+    if (hasDataset) {
       setMarketRenewables();
     }
   }, [dataset, setMarketRenewables]);
@@ -639,9 +684,10 @@ function WebApp() {
   //Listen when results are filled to show transport costs and expensive info after solver is done
   useEffect(() => {
     const hasResults = Object.keys(resultsSolver).length > 0;
+    const hasDataset = Object.keys(dataset).length > 0;
 
     // Check if all values in resultsSolver have at least one item
-    if (hasResults && dataset !== null && Object.keys(dataset).length > 0) {
+    if (hasResults && hasDataset) {
       const TCinfo = setTransportAndShares();
       setComputedResults(TCinfo);
     }
@@ -649,14 +695,20 @@ function WebApp() {
 
   //Listen for changes and update market charts
   useEffect(() => {
-    if (dataset !== null && Object.keys(dataset).length > 0) {
-      setMarketGraphConfigs({
-        priceIconfig: GraphService.PriceIchargeChart(dataset.price_i_charge, dataset.price_i_discharge, daySelect),
-        congestionConfig: GraphService.CongestionChart(dataset.price_c, dataset.volume_c, daySelect),
-        renGenConfig: GraphService.RenGenChart(dataset.renewable_generation, dataset.solar_generation, daySelect),
-      });
+    let marketGraphConfigsByTaskId = {};
+
+    for (let taskId in calculatedMarketRenewables) {
+      const allDatasetFilled = Object.values(dataset).every((value) => value !== null);
+      if (allDatasetFilled) {
+        marketGraphConfigsByTaskId[taskId] = {
+          priceIconfig: GraphService.PriceIchargeChart(dataset[taskId].price_i_charge, dataset[taskId].price_i_discharge, daySelect),
+          congestionConfig: GraphService.CongestionChart(dataset[taskId].price_c, dataset[taskId].volume_c, daySelect),
+          renGenConfig: GraphService.RenGenChart(dataset[taskId].renewable_generation, dataset[taskId].solar_generation, daySelect),
+        };
+      }
     }
-  }, [dataset, daySelect]); //when day or dataset changes, change
+    setMarketGraphConfigs(marketGraphConfigsByTaskId);
+  }, [dataset, daySelect, calculatedMarketRenewables]); //when day or dataset changes, change
 
   useEffect(() => {
     let expenseGraphConfigsByTaskId = {};
@@ -682,7 +734,7 @@ function WebApp() {
           chargingGridRenConfig: GraphService.chargingGridRenewableChart(
             taskExpensiveInfo.ChargingGrid,
             taskExpensiveInfo.ChargingRenewable,
-            dataset.renewable_generation,
+            dataset[taskId].renewable_generation,
             daySelect
           ),
           revenuePowerMarkets: GraphService.RevenuePowerMarkets(
@@ -699,10 +751,15 @@ function WebApp() {
   }, [calculatedExpensiveInfo, daySelect, resultsSolver, dataset]);
 
   useEffect(() => {
-    //check if there is at least one key in inputSolver and check if id is present in the first key
+    //check inputSolver to check if power_output across all taskIds is different, if so perform battery comparison
+    const hasDifferentPowerLevels = Object.values(inputSolver).some(
+      (input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output
+    );
 
-    //check if the first inputSolver.label contains "MW"
-    if (Object.keys(inputSolver).length > 1 && inputSolver[Object.keys(inputSolver)[0]].label.includes("MW")) {
+    //check if calculatedExpensiveInfo has at least one key
+    const hasExpensiveInfo = Object.keys(calculatedExpensiveInfo).length > 0;
+
+    if (hasDifferentPowerLevels && hasExpensiveInfo) {
       setBatteryComparison();
     }
   }, [calculatedExpensiveInfo, setBatteryComparison, inputSolver]);
@@ -746,8 +803,9 @@ function WebApp() {
 
       <div className="content-container">
         <InputBox
-          inputValues={inputValues}
-          setInputValues={setInputValues}
+          inputValuesTemplate={inputValuesTemplate}
+          inputValuesList={inputValuesList}
+          setInputValuesList={setInputValuesList}
           isModelImported={isModelImported}
           setIsModelImported={setIsModelImported}
           windSolarChecked={windSolarChecked}
@@ -766,10 +824,11 @@ function WebApp() {
           fetchData={fetchData}
           setFetchData={setFetchData}
           setDataset={setDataset}
+          setSolver={setSolver}
+          solver={solver}
         />
 
         <ResultBox
-          inputValues={inputValues}
           inputSolver={inputSolver}
           calculatedMarketRenewables={calculatedMarketRenewables}
           marketGraphConfigs={marketGraphConfigs}

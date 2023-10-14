@@ -1,4 +1,5 @@
 import pyomo.environ as pyo
+import os
 
 
 class Computation:
@@ -6,6 +7,7 @@ class Computation:
         self.run_status = "Starting computation"
         self.stop_flag = False
         self.PTU_DIVISOR = 4
+        self.MWTOKW_MULTIPLIER = 1000
 
     def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, efficiency, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, fixedcharge):
         try:
@@ -19,17 +21,13 @@ class Computation:
             model.discharge_i = pyo.Var(timesteps, within=pyo.NonNegativeReals)
             model.charge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
             model.discharge_c = pyo.Var(timesteps, within=pyo.NonNegativeReals)
-            model.curtail_renewable = pyo.Var(
-                timesteps, within=pyo.NonNegativeReals)
-            model.soc = pyo.Var(
-                timesteps, within=pyo.NonNegativeReals, bounds=(0, max_soc))
+            model.curtail_solar = pyo.Var(timesteps, within=pyo.NonNegativeReals)
+            model.soc = pyo.Var(timesteps, within=pyo.NonNegativeReals, bounds=(0, max_soc))
             # The maximum amount of electricity charged from the grid at one PTU for the entire year.
             model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals)
             # The maximum amount of electricity charged from the grid at one PTU every week.
             model.grid_max_charge_peak = pyo.Var(
                 range(weekly_intervals_count), within=pyo.NonNegativeReals)
-
-            MWTOKW_MULTIPLIER = 1000
 
             # Define objective function
             def objective_rule(model):
@@ -40,12 +38,11 @@ class Computation:
                 for t in timesteps:
                     # Add common terms to total
                     total += (
-                        price_i_discharge[t] *
-                        efficiency * model.discharge_i[t]
+                        price_i_discharge[t] * efficiency * model.discharge_i[t]
                         - price_i_charge[t] * efficiency * model.charge_i[t]
                         - charge_cost * model.charge_i[t]
                         - discharge_cost * model.discharge_i[t]
-                        - curtailment_cost * model.curtail_renewable[t]
+                        - curtailment_cost * model.curtail_solar[t]
                     ) / self.PTU_DIVISOR
 
                     # If both price_c and volume_c are available, add additional terms
@@ -59,9 +56,9 @@ class Computation:
                         ) / self.PTU_DIVISOR
 
                 # Subtract transport costs
-                total -= model.grid_charge_peak * KWcontract_costs * MWTOKW_MULTIPLIER
+                total -= model.grid_charge_peak * KWcontract_costs * self.MWTOKW_MULTIPLIER
                 total -= sum(model.grid_max_charge_peak[w] * KWmax_costs *
-                             MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
+                             self.MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
                 total -= fixedcharge
 
                 return total
@@ -79,7 +76,7 @@ class Computation:
             print(f"General exception: {e}")
             return None
 
-    def define_constraints(self, model, timesteps, price_c, volume_c, renewable_generation, efficiency, power_output, max_soc, weekly_intervals, weekly_intervals_count, net_connection):
+    def define_constraints(self, model, timesteps, price_c, volume_c, renewable_generation, solar_generation, efficiency, power_output, max_soc, weekly_intervals, weekly_intervals_count, net_connection):
         print("---Defining constraints...")
 
         self.run_status = "Defining constraints"
@@ -87,29 +84,20 @@ class Computation:
         model.charge_discharge_con = pyo.ConstraintList()
         for t in timesteps:
             # Charging and discharging on both markets cannot occur simultaneously
-            model.charge_discharge_con.add(
-                model.charge_i[t] + model.discharge_i[t] <= power_output)
-            model.charge_discharge_con.add(
-                model.charge_c[t] + model.discharge_c[t] <= power_output)
+            model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] <= power_output)
+            model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= power_output)
 
             # trading on one market per interval
             model.charge_discharge_con.add(model.charge_i[t] + model.discharge_i[t] +
                                            model.charge_c[t] + model.discharge_c[t] <= power_output)
 
-            # Combined charge and discharge rates at both markets must be respected
+            # Maximal current trough cable to grid, only curtailement for solar, discharge_c is 0 when congestion is not present
             model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] +
-                                           renewable_generation[t] - model.curtail_renewable[t] <= net_connection)
+                                           solar_generation[t] - model.curtail_solar[t] <= net_connection)
 
             # Combined charge and discharge rates at both markets must be respected
-            if price_c[t] is None:
-                model.charge_discharge_con.add(
-                    model.discharge_i[t] + renewable_generation[t] - model.curtail_renewable[t] <= net_connection)
-
-            # Combined charge and discharge rates at both markets must be respected
-            model.charge_discharge_con.add(
-                model.charge_i[t] + model.charge_c[t] <= power_output)
-            model.charge_discharge_con.add(
-                model.discharge_i[t] + model.discharge_c[t] <= power_output)
+            model.charge_discharge_con.add(model.charge_i[t] + model.charge_c[t] <= power_output)
+            model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] <= power_output)
 
             # Charge rate on Price C market cannot exceed Volume C (when Volume C is positive)
             if volume_c[t] is not None and volume_c[t] > 0:
@@ -144,9 +132,16 @@ class Computation:
         for t in timesteps:
             model.min_soc_con.add(model.soc[t] >= 0)
 
-        # Maximum grid charge peak constraint
+        # FIXME: is is renewable generation all or netto?
+        # (renewables - solar curtailment)
+        model.grid_connection_charge_peak_con = pyo.Constraint(timesteps, rule=lambda model, t:
+                                                               model.grid_charge_peak <= net_connection)
+
+        # Maximum grid charge peak constraint, keep constant when reaching max
         model.grid_charge_peak_con = pyo.Constraint(timesteps, rule=lambda model, t:
                                                     model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_charge_peak)
+
+        # TODO: Add curtailement constraint = size solar park
 
         # Maximum grid charge peak constraint for KWmax costs
         model.grid_max_charge_peak_con = pyo.ConstraintList()
@@ -155,12 +150,16 @@ class Computation:
                 model.grid_max_charge_peak_con.add(
                     model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= model.grid_max_charge_peak[w])
 
+                # Adding the new hard limit constraint based on net_connection
+                model.grid_max_charge_peak_con.add(
+                    model.charge_i[t] + model.charge_c[t] - renewable_generation[t] <= net_connection)
+
         return model
 
     def solve_model(self, model, solver):
         print("---Solving model...")
 
-        self.run_status = "solving model"
+        self.run_status = "Solving model"
         # Solve model
         # solvers: Gurobi, CPLEX, GLPK, CBC, SCIP, BARON, PICO, IPOPT, BONMIN, Couenne
         # working solvers: Gurobi
@@ -176,9 +175,9 @@ class Computation:
         if solver == "gurobi":
             solver = pyo.SolverFactory('gurobi')
             # Adjust the MIP gap tolerance (lower values can lead to longer solve times but better solutions)
-            solver.options['MIPGap'] = 0.01
+            # solver.options['MIPGap'] = 0.01
             # Set the number of threads to utilize (adjust based on your CPU cores)
-            solver.options['Threads'] = 4
+            solver.options['Threads'] = 1
             # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
             # solver.options['TimeLimit'] = 3600  # Set a time limit in seconds for the solver to terminate (adjust as needed)
             # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
@@ -186,7 +185,7 @@ class Computation:
             # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
             # solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
 
-            results = solver.solve(model, tee=True)
+            results = solver.solve(model, tee=False)  # set True for debugging
 
             # check if status is not okay, then return None
             if results.solver == None or results.solver.status != pyo.SolverStatus.ok:
@@ -204,7 +203,7 @@ class Computation:
             return None
 
     def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-                          renewable_generation, efficiency, power_output, Bess_value,
+                          renewable_generation, solar_generation, efficiency, power_output, Bess_value,
                           charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, fixedcharge, net_connection, taskId):
         print(
             "/////////////////////////////////////////////////////////////////////////////")
@@ -226,7 +225,7 @@ class Computation:
 
         modelConstrained = self.define_constraints(
             modelDefined, timesteps, price_c, volume_c, renewable_generation,
-            efficiency, power_output, max_soc,
+            solar_generation, efficiency, power_output, max_soc,
             weekly_intervals, weekly_intervals_count, net_connection)
 
         if self.stop_flag:

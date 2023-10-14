@@ -2,8 +2,8 @@ import requests
 import json
 import os
 import uuid
-import threading
 import pandas as pd
+from threading import Thread
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -11,6 +11,9 @@ from Computation import Computation
 from Utils import get_data_size, equalize_list_lengths
 from model.responseModel import responseModel
 from datetime import datetime, timedelta
+
+from concurrent.futures import ProcessPoolExecutor, as_completed
+import traceback
 
 app = Flask(__name__)
 CORS(app)
@@ -234,164 +237,197 @@ def safe_float_convert(val, return_int=False):
     return None
 
 
-def threaded_compute_session(task_ids, session_id, data):
+def single_scenario_computation(task_id, task_ids, session_id, label, efficiency, power_output, Bess_value,
+                                charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
+                                fixedcharge, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                                timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                                renewable_generation, solar_generation, weekly_intervals_int, weekly_intervals_count):
+    print(">>>Starting computation for Task ID: ", task_id)
+
+    comp = Computation()  # Create a new computation object
+    result = {}
+    solver_results = None
+    modelConstrained = None
+
+    if session_id not in computations:
+        computations[session_id] = {}
+
+    computations[session_id][task_id] = comp  # Store the computation object for each task ID in the Session ID
+
+    try:
+        computation_results = comp.start_computation(
+            solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation,
+            solar_generation, efficiency, power_output, Bess_value, charge_cost, discharge_cost,
+            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, fixedcharge, net_connection, task_id)
+
+        if computation_results is None:
+            print(">>> start_computation returned None")
+            return None
+        else:
+            solver_results, modelConstrained = computation_results
+    except Exception as e:
+        print(">>>Error in task: ", task_id)
+        print(e)
+
+    if solver_results is not None and modelConstrained is not None:
+        try:
+            result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
+                                          price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, fixedcharge,
+                                          weekly_intervals_count, net_connection, Bess_value, yearDataset, renewable_generation, solar_generation, solver, power_output, tot_cycles, label)
+
+            if result_object is not None:
+                result = result_object.to_dict()
+                result["status"] = "COMPLETED"
+
+                if task_id == task_ids[0]:
+                    result["case"] = "MAIN"
+                else:
+                    result["case"] = "SCENARIO"
+
+                return result
+        except Exception as e:
+            print(e)
+            result["status"] = "FAILURE"
+            return result
+    else:
+        print(">>> solver_results is None")
+
+        result["status"] = "FAILURE"
+        return result
+
+
+def threaded_compute_session(task_ids, session_id, data_array):
     print(">>>Starting computation for Session ID: ", session_id)
+
+    task_data_map = list(zip(task_ids, data_array))
+    tasks = []
     success = 1
 
-    # Use list comprehension with the utility function.
-    timesteps = [safe_float_convert(step, return_int=True) for step in data.get('timesteps', [])]
-    price_i_charge = [safe_float_convert(val) for val in data.get('price_i_charge', [])]
-    price_i_discharge = [safe_float_convert(val) for val in data.get('price_i_discharge', [])]
-    price_c = [safe_float_convert(val) for val in data.get('price_c', [])]
-    volume_c = [safe_float_convert(val) for val in data.get('volume_c', [])]
-    renewable_generation = [safe_float_convert(val) for val in data.get('renewable_generation', [])]
-    solar_generation = [safe_float_convert(val) for val in data.get('solar_generation', [])]
+    for task_id, data in task_data_map:
+        # Use list comprehension with the utility function.
+        timesteps = [safe_float_convert(step, return_int=True) for step in data.get('timesteps', [])]
+        price_i_charge = [safe_float_convert(val) for val in data.get('price_i_charge', [])]
+        price_i_discharge = [safe_float_convert(val) for val in data.get('price_i_discharge', [])]
+        price_c = [safe_float_convert(val) for val in data.get('price_c', [])]
+        volume_c = [safe_float_convert(val) for val in data.get('volume_c', [])]
+        renewable_generation = [safe_float_convert(val) for val in data.get('renewable_generation', [])]
+        solar_generation = [safe_float_convert(val) for val in data.get('solar_generation', [])]
 
-    weekly_intervals_int = [[safe_float_convert(item, return_int=True) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
-    weekly_intervals_count = len(weekly_intervals_int)
+        weekly_intervals_int = [[safe_float_convert(item, return_int=True) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
+        weekly_intervals_count = len(weekly_intervals_int)
 
-    # For singular float values, use the utility function directly.
-    efficiency = safe_float_convert(data.get('efficiency'))
-    Bess_value = safe_float_convert(data.get('bess_cvalue'))
-    power_output = safe_float_convert(data.get('power_output'), True)
-    charge_cost = safe_float_convert(data.get('charge_cost'))
-    discharge_cost = safe_float_convert(data.get('discharge_cost'))
-    curtailment_cost = safe_float_convert(data.get('curtailment_cost'))
-    KWcontract_costs = safe_float_convert(data.get('kwcontract_costs'))
-    KWmax_costs = safe_float_convert(data.get('kwmax_costs'))
-    fixedcharge = safe_float_convert(data.get('fixedcharge'))
-    net_connection = safe_float_convert(data.get('net_connection'))
-    tot_cycles = safe_float_convert(data.get('tot_cycles'))
+        # For singular float values, use the utility function directly.
+        efficiency = safe_float_convert(data.get('efficiency'))
+        Bess_value = safe_float_convert(data.get('bess_cvalue'))
+        power_output = safe_float_convert(data.get('power_output'), True)
+        charge_cost = safe_float_convert(data.get('charge_cost'))
+        discharge_cost = safe_float_convert(data.get('discharge_cost'))
+        curtailment_cost = safe_float_convert(data.get('curtailment_cost'))
+        KWcontract_costs = safe_float_convert(data.get('kwcontract_costs'))
+        KWmax_costs = safe_float_convert(data.get('kwmax_costs'))
+        fixedcharge = safe_float_convert(data.get('fixedcharge'))
+        net_connection = safe_float_convert(data.get('net_connection'))
+        tot_cycles = safe_float_convert(data.get('tot_cycles'))
 
-    yearDataset = data.get('yearDataset')
+        yearDataset = data.get('yearDataset')
 
-    scenarios = data.get('scenarios')
-    solver = data.get('solver')
+        label = data.get('scenarios')
+        solver = data.get('solver')
 
-    # Checking single values for None
-    single_values_to_check = {
-        'efficiency': efficiency,
-        'power_output': power_output,
-        'Bess_value': Bess_value,
-        'charge_cost': charge_cost,
-        'discharge_cost': discharge_cost,
-        'curtailment_cost': curtailment_cost,
-        'KWcontract_costs': KWcontract_costs,
-        'KWmax_costs': KWmax_costs,
-        'fixedcharge': fixedcharge,
-        'net_connection': net_connection,
-        'tot_cycles': tot_cycles,
-        'solver': solver,
-        'yearDataset': yearDataset,
+        windSolarChecked_str = data.get('windSolarChecked')
+        windSolarChecked = [True, True]  # Initialize with a default value
+        try:
+            if windSolarChecked_str:
+                windSolarChecked = json.loads(windSolarChecked_str)
+        except json.JSONDecodeError:
+            print("Invalid JSON received for windSolarChecked")
 
-        'timesteps': timesteps,
-        'price_i_charge': price_i_charge,
-        'price_i_discharge': price_i_discharge,
-        'price_c': price_c,
-        'volume_c': volume_c,
-        'renewable_generation': renewable_generation,
-        'solar_generation': solar_generation,
-        'weekly_intervals_int': weekly_intervals_int,
-    }
+        # Checking single values for None
+        single_values_to_check = {
+            'efficiency': efficiency,
+            'power_output': power_output,
+            'Bess_value': Bess_value,
+            'charge_cost': charge_cost,
+            'discharge_cost': discharge_cost,
+            'curtailment_cost': curtailment_cost,
+            'KWcontract_costs': KWcontract_costs,
+            'KWmax_costs': KWmax_costs,
+            'fixedcharge': fixedcharge,
+            'net_connection': net_connection,
+            'tot_cycles': tot_cycles,
+            'solver': solver,
+            'yearDataset': yearDataset,
+            'windSolarChecked': windSolarChecked,
 
-    for name, single_val in single_values_to_check.items():
-        if single_val is None:
-            print(f"{name} is None.")
-            success = 0
+            'timesteps': timesteps,
+            'price_i_charge': price_i_charge,
+            'price_i_discharge': price_i_discharge,
+            'price_c': price_c,
+            'volume_c': volume_c,
+            'renewable_generation': renewable_generation,
+            'solar_generation': solar_generation,
+            'weekly_intervals_int': weekly_intervals_int,
+        }
+
+        for name, single_val in single_values_to_check.items():
+            if single_val is None:
+                print(f"{name} is None.")
+                success = 0
+                break
+
+        if success == 1:
+            tasks.append((task_id, task_ids, session_id, label, efficiency, power_output, Bess_value,
+                          charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
+                          fixedcharge, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                          timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                          renewable_generation, solar_generation, weekly_intervals_int, weekly_intervals_count))
 
     if success == 1:
-        results[session_id] = {}
-        computations[session_id] = {}
-        result = {}
+        if len(task_ids) >= 3:
+            print(">>>Starting computation with ProcessPoolExecutor")
 
-        label = ""
-        # check if the length of the scenarios is larger than 0
-        if scenarios is not None and len(scenarios) > 0 and 'id' in scenarios[0]:
-            if scenarios[0]['id'] == 99:
-                label = str(yearDataset)
-            elif scenarios[0]['id'] == 88:
-                label = str(power_output) + " MW"
+            num_cores = os.cpu_count() or 4
+            num_tasks = len(task_ids)
+            if num_tasks <= 4:
+                max_workers = 2  # Use two cores for 3 or 4 tasks
+            else:
+                max_workers = num_cores - 1
 
-        for task_id in task_ids:  # loop all the scenarios and the main computation
-            comp = Computation()  # Create a new computation object
+            with ProcessPoolExecutor(max_workers=max_workers) as executor:
+                future_to_task = None
+                try:
+                    future_to_task = {executor.submit(single_scenario_computation, *task): task[0] for task in tasks}
+                except Exception as e:
+                    print(f"Exception encountered: {e}")
+                    traceback.print_exc()
 
-            computations[session_id][task_id] = comp  # Store the computation object for each task ID in the Session ID
-            # Get the test scenario if any
-            testScenario = None
+                if future_to_task is not None:
+                    for future in as_completed(future_to_task):
+                        task_id = future_to_task[future]
 
-            if task_id != task_ids[0]:
-                testScenario = scenarios[task_ids.index(task_id) - 1]
+                        try:
+                            print(f"Task {task_id} completed.")
+                            result = future.result()
 
-            finalKWMax_cost = KWmax_costs
-            finalKWContract_cost = KWcontract_costs
-            finalFixedCharge = fixedcharge
-            finalEfficiency = efficiency
-            finalPowerOutput = power_output
-            finalSliderValue = Bess_value
+                            if session_id not in results:
+                                results[session_id] = {}
 
-            try:
-                if testScenario is not None and 'id' in testScenario:
-                    if testScenario['id'] == 99:
-                        if ('kwmax' in testScenario and 'kwcontract' in testScenario and
-                            testScenario['kwmax'] is not None and testScenario['kwcontract'] is not None and
-                                'fixedcharge' in testScenario and testScenario['fixedcharge'] is not None):
-                            finalKWMax_cost = float(testScenario['kwmax'])
-                            finalKWContract_cost = float(testScenario['kwcontract'])
-                            finalFixedCharge = float(testScenario['fixedcharge'])
-                            label = str(testScenario['label'])
-                    elif testScenario['id'] == 88:
-                        if 'power_output' in testScenario and testScenario['power_output'] is not None and 'slider_value' in testScenario and testScenario['slider_value'] is not None:
-                            finalPowerOutput = float(testScenario['power_output'])
-                            finalSliderValue = float(testScenario['slider_value'])
-                            label = str(testScenario['label'])
+                            results[session_id][task_id] = result
+                        except Exception as e:
+                            print(f"Task {task_id} generated an exception: {e}")
+                            traceback.print_exc()
+        else:
+            for task in tasks:
+                try:
+                    print(f"Running task {task[0]} without parallelism.")
+                    result = single_scenario_computation(*task)
+                    if session_id not in results:
+                        results[session_id] = {}
 
-            except ValueError as e:
-                print(f"Exception: {e}")
-                return None
-
-            try:
-                computation_results = comp.start_computation(
-                    solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation,
-                    finalEfficiency, finalPowerOutput, finalSliderValue, charge_cost, discharge_cost,
-                    curtailment_cost, weekly_intervals_int, weekly_intervals_count, finalKWContract_cost, finalKWMax_cost, finalFixedCharge, net_connection, task_id)
-
-                if computation_results is None:
-                    print(">>> start_computation returned None")
-                    continue
-                else:
-                    solver_results, modelConstrained = computation_results
-
-                    if solver_results is None:
-                        print(">>> solver_results is None")
-
-                        result["status"] = "FAILURE"
-                        results[session_id][task_id] = result
-
-                        continue
-            except Exception as e:
-                print(">>>Error in task: ", task_id)
-                print(e)
-                continue
-
-            try:
-                result_object = responseModel(solver_results, modelConstrained, timesteps, finalEfficiency, charge_cost, discharge_cost, curtailment_cost,
-                                              price_c, price_i_charge, price_i_discharge, volume_c, finalKWContract_cost, finalKWMax_cost, finalFixedCharge,
-                                              weekly_intervals_count, net_connection, Bess_value, yearDataset, renewable_generation, solar_generation, solver, finalPowerOutput, tot_cycles, label)
-
-                if result_object is not None:
-                    result = result_object.to_dict()
-                    result["status"] = "COMPLETED"
-
-                    if task_id == task_ids[0]:
-                        result["case"] = "MAIN"
-                    else:
-                        result["case"] = "SCENARIO"
-
-                    results[session_id][task_id] = result
-            except Exception as e:
-                print(e)
-                result["status"] = "FAILURE"
-                results[session_id][task_id] = result
+                    results[session_id][task[0]] = result
+                except Exception as e:
+                    print(f"Task {task[0]} generated an exception: {e}")
+                    traceback.print_exc()
 
         # Check if all the results are filled - there are as many resuls filled/completed as there are taskIds
         if len(results.get(session_id, {})) == len(task_ids):
@@ -413,21 +449,19 @@ def compute_model():
     session_id = str(uuid.uuid4())  # Generate a unique session ID for your device
     print(">>>Generated Session ID:", session_id)
     if data is not None:
-        scenarios = data.get('scenarios')  # get the scenarios, if any
-
-        # Generate a unique task ID for each scenario + always 1 for the main computation
-        task_ids = [str(uuid.uuid4())]
-        if scenarios is not None and len(scenarios) > 0:
-            newTaskIDs = [str(uuid.uuid4()) for _ in range(len(scenarios))]
+        # Generate a unique task ID for each scenario
+        task_ids = []
+        if len(data) > 0:
+            newTaskIDs = [str(uuid.uuid4()) for _ in range(len(data))]
             task_ids += newTaskIDs
 
         print(">>>Generated Task IDs:", task_ids)
 
         session_statuses[session_id] = "PENDING"  # Set the initial status as pending for your device
 
-        # Start a new thread for the computation, not on UI thread
-        thread = threading.Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
-        thread.start()
+        # Spin off the heavy work to a separate thread.
+        thread_compute_session = Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
+        thread_compute_session.start()
 
         return jsonify({"session_id": session_id, "task_ids": task_ids}), 202
     return jsonify({"error": "No data received"}), 400
@@ -439,8 +473,8 @@ def compute_status(session_id):
         status = session_statuses[session_id]
 
         # Loop over the computations and check the status
-        if session_id in computations:
-            for task_id, comp in reversed(computations[session_id].items()):
+        if session_id in results:
+            for task_id, comp in reversed(results[session_id].items()):
                 # If there is an Id in the results, it needs to be send and change the status to Sent
                 if len(results.get(session_id, {})) > 0 and task_id in results[session_id] and results[session_id][task_id]["status"] == "COMPLETED":
                     print(">>>Sending result for task ID: ", task_id)
@@ -453,7 +487,12 @@ def compute_status(session_id):
                     return jsonify(result)
 
         if status == "COMPLETED":
-            return jsonify({"status": "COMPLETED"})
+            # check if all status in taskId in session ID are SENT
+            for task_id, comp in reversed(results[session_id].items()):
+                if len(results.get(session_id, {})) > 0 and task_id in results[session_id] and results[session_id][task_id]["status"] != "SENT":
+                    break
+                return jsonify({"status": "COMPLETED"})
+            return jsonify({"status": "PENDING"})
         elif status == "PENDING":
             if session_id in computations:
                 for idx, (task_id, comp) in enumerate(reversed(computations[session_id].items())):
@@ -466,7 +505,10 @@ def compute_status(session_id):
                             if len(computations[session_id]) > 1:
                                 prefix_status = f"Scenario {idx} - "
 
-                            run_status[session_id] = prefix_status + run_status_value
+                            if session_id not in run_status:
+                                run_status[session_id] = {}
+
+                            run_status[session_id][task_id] = prefix_status + run_status_value
                             return jsonify({"status": "PENDING", "run_status": run_status_value})
                         return jsonify({"status": "PENDING"})
                     return jsonify({"status": "Computation object is None"})

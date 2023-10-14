@@ -49,55 +49,42 @@ class responseModel:
             "charge_c": [modelConstrained.charge_c[i].value for i in range(len(modelConstrained.charge_c))],
             "discharge_c": [modelConstrained.discharge_c[i].value for i in range(len(modelConstrained.discharge_c))],
             "soc": [modelConstrained.soc[i].value for i in range(len(modelConstrained.soc))],
-            "curtail_renewable": [modelConstrained.curtail_renewable[i].value for i in range(len(modelConstrained.curtail_renewable))],
+            "curtail_solar": [modelConstrained.curtail_solar[i].value for i in range(len(modelConstrained.curtail_solar))],
             "grid_charge_peak": modelConstrained.grid_charge_peak.value,
             "grid_max_charge_peak": [modelConstrained.grid_max_charge_peak[i].value for i in range(len(modelConstrained.grid_max_charge_peak))],
             'Income_Price_C': [
-                (price_c[t] * efficiency * modelConstrained.discharge_c[t].value -
-                 price_c[t] * efficiency * modelConstrained.charge_c[t].value)/PTU_DIVISOR
-                if price_c[t] is not None and volume_c[t] is not None
-                else None
+                ((price_c[t] * efficiency * modelConstrained.discharge_c[t].value -
+                  price_c[t] * efficiency * modelConstrained.charge_c[t].value) / PTU_DIVISOR)
+                if price_c[t] is not None and volume_c[t] is not None else None
                 for t in timesteps
             ],
             'Income_Price_I': [
-                (price_i_discharge[t] * efficiency * modelConstrained.discharge_i[t].value
-                 - price_i_charge[t] * efficiency * modelConstrained.charge_i[t].value)/PTU_DIVISOR
+                ((price_i_discharge[t] * efficiency * modelConstrained.discharge_i[t].value -
+                  price_i_charge[t] * efficiency * modelConstrained.charge_i[t].value) / PTU_DIVISOR)
                 for t in timesteps
             ],
-            'Profit_notc': [  # profit without Transport costs
-                (price_i_discharge[t] * efficiency * modelConstrained.discharge_i[t].value
-                 - price_i_charge[t] * efficiency * \
-                 modelConstrained.charge_i[t].value
-                 - charge_cost * modelConstrained.charge_i[t].value
-                 - discharge_cost * modelConstrained.discharge_i[t].value
-                 + (price_c[t] * efficiency * modelConstrained.discharge_c[t].value - price_c[t] * efficiency * modelConstrained.charge_c[t].value
-                    - charge_cost * modelConstrained.charge_c[t].value - discharge_cost * modelConstrained.discharge_c[t].value) * (price_c[t] is not None and volume_c[t] is not None)
-                 - curtailment_cost * modelConstrained.curtail_renewable[t].value)/PTU_DIVISOR
-                if price_c[t] is not None and volume_c[t] is not None
-                else (
-                    price_i_discharge[t] * efficiency * \
-                    modelConstrained.discharge_i[t].value
-                    - price_i_charge[t] * efficiency * \
-                    modelConstrained.charge_i[t].value
-                    - charge_cost * modelConstrained.charge_i[t].value
-                    - discharge_cost * modelConstrained.discharge_i[t].value
-                    - curtailment_cost * \
-                    modelConstrained.curtail_renewable[t].value
-                )/PTU_DIVISOR
+            'Profit_notc': [
+                ((price_i_discharge[t] * efficiency * modelConstrained.discharge_i[t].value -
+                  price_i_charge[t] * efficiency * modelConstrained.charge_i[t].value -
+                  charge_cost * modelConstrained.charge_i[t].value -
+                  discharge_cost * modelConstrained.discharge_i[t].value) +
+
+                 ((price_c[t] * efficiency * modelConstrained.discharge_c[t].value -
+                  price_c[t] * efficiency * modelConstrained.charge_c[t].value -
+                  charge_cost * modelConstrained.charge_c[t].value -
+                  discharge_cost * modelConstrained.discharge_c[t].value)
+                 if price_c[t] is not None and volume_c[t] is not None else 0)
+                 - curtailment_cost * modelConstrained.curtail_solar[t].value) / PTU_DIVISOR
                 for t in timesteps
             ],
             'Revenue': [
-                (price_i_discharge[t] * efficiency * modelConstrained.discharge_i[t].value
-                 - price_i_charge[t] * efficiency * \
-                 modelConstrained.charge_i[t].value
-                 + (price_c[t] * efficiency * modelConstrained.discharge_c[t].value - price_c[t] * efficiency * modelConstrained.charge_c[t].value) * (price_c[t] is not None and volume_c[t] is not None))/PTU_DIVISOR
-                if price_c[t] is not None and volume_c[t] is not None
-                else (
-                    price_i_discharge[t] * efficiency * \
-                    modelConstrained.discharge_i[t].value
-                    - price_i_charge[t] * efficiency * \
-                    modelConstrained.charge_i[t].value
-                )/PTU_DIVISOR
+                ((price_i_discharge[t] * efficiency * modelConstrained.discharge_i[t].value -
+                  price_i_charge[t] * efficiency * modelConstrained.charge_i[t].value) +
+
+                 ((price_c[t] * efficiency * modelConstrained.discharge_c[t].value -
+                  price_c[t] * efficiency * modelConstrained.charge_c[t].value)
+
+                 if price_c[t] is not None and volume_c[t] is not None else 0)) / PTU_DIVISOR
                 for t in timesteps
             ]
         }

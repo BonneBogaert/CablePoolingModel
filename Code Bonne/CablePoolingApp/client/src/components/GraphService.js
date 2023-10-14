@@ -169,7 +169,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Imbalance market prices",
+            text: dayOfYearToDate(day) + ": Imbalance market prices per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -261,7 +261,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Congestion market prices and volume",
+            text: dayOfYearToDate(day) + ": Congestion market prices and volume per hour",
             font: {
               size: 16,
               weight: "bold",
@@ -360,7 +360,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Renewable generation",
+            text: dayOfYearToDate(day) + ": Renewable generation per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -437,7 +437,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": State of charge battery",
+            text: dayOfYearToDate(day) + ": State of charge battery per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -479,7 +479,7 @@ class GraphService {
             },
             {
               // First dataset (Charge)
-              label: "discharging",
+              label: "Discharging",
               data: daydisCharging,
               borderColor: getColor(6), // Color of the line
               backgroundColor: getColor(6), // Fill color beneath the line
@@ -525,7 +525,7 @@ class GraphService {
             },
             title: {
               display: true,
-              text: dayOfYearToDate(day) + ": charging and discharging " + label + " market",
+              text: dayOfYearToDate(day) + ": Charging and Discharging " + label + " market per PTU",
               font: {
                 size: 16,
                 weight: "bold",
@@ -580,7 +580,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "renewable generation",
+            label: "Renewable generation",
             data: dayRenGen,
             borderColor: getColor(2), // Color of the line
             backgroundColor: getColor(2), // Fill color beneath the line
@@ -626,7 +626,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Day " + day + ": comparison charging source",
+            text: "Day " + day + ": Comparison charging source per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -713,7 +713,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Day " + day + ": revenue and profit",
+            text: "Day " + day + ": Revenue and Profit per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -854,7 +854,7 @@ class GraphService {
     };
   }
 
-  static RevenuePowerRelation(revenueList, powerList) {
+  static RevenuePowerRelation(revenueList, revenueList_notc, powerList) {
     return {
       type: "line",
       data: {
@@ -862,10 +862,19 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Revenue/MW per Power level",
+            label: "Revenue/MW ",
             data: revenueList,
             borderColor: getColor(2), // Color of the line
             backgroundColor: getColor(2),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+          {
+            // First dataset (Charge)
+            label: "(Revenue - TC)/MW",
+            data: revenueList_notc,
+            borderColor: getColor(7), // Color of the line
+            backgroundColor: getColor(7),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
@@ -874,21 +883,22 @@ class GraphService {
       options: {
         scales: {
           y: {
+            min: 0,
             title: {
               display: true,
-              text: "Revenue €/MW", // Set the y-axis label here
+              text: "Revenue kEUR/MW", // Set the y-axis label here
               align: "end",
             },
             ticks: {
               callback: function (value) {
-                return value; // No need for '€' prefix here, since it's set as y-axis label
+                return value / 1000; // No need for '€' prefix here, since it's set as y-axis label
               },
             },
           },
           x: {
             title: {
               display: true,
-              text: "Power level", // Set the x-axis label here
+              text: "Installed Battery Power (MW)", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -909,6 +919,158 @@ class GraphService {
           title: {
             display: true,
             text: "Revenue/MW per Power level",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+        },
+      },
+    };
+  }
+
+  static YearlyPeakPowerRelation(peak, powerList) {
+    return {
+      type: "line",
+      data: {
+        labels: powerList,
+        datasets: [
+          {
+            // First dataset (Charge)
+            label: "KWContract peak (MW)",
+            data: peak,
+            borderColor: getColor(5), // Color of the line
+            backgroundColor: getColor(5),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+
+            datalabels: {
+              align: "end",
+              anchor: "end",
+              formatter: function (value, context) {
+                const index = context.dataIndex;
+
+                const percentage = (100 * peak[index]) / powerList[index];
+
+                return `${percentage} %`;
+              },
+            },
+          },
+        ],
+      },
+      options: {
+        scales: {
+          y: {
+            min: 0,
+            title: {
+              display: true,
+              text: "KWContract peak (MW)", // Set the y-axis label here
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return value; // No need for '€' prefix here, since it's set as y-axis label
+              },
+            },
+          },
+          x: {
+            title: {
+              display: true,
+              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false,
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+          },
+          title: {
+            display: true,
+            text: "Optimized KWContract Peak (MW)",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+        },
+      },
+    };
+  }
+
+  static ShareTCPowerRelation(shareTC, powerList) {
+    return {
+      type: "line",
+      data: {
+        labels: powerList,
+        datasets: [
+          {
+            // First dataset (Charge)
+            label: "Share Max TC",
+            data: shareTC,
+            borderColor: getColor(8), // Color of the line
+            backgroundColor: getColor(8),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+        ],
+      },
+      options: {
+        scales: {
+          y: {
+            min: 0,
+            title: {
+              display: true,
+              text: "Share (%)", // Set the y-axis label here
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return value; // No need for '€' prefix here, since it's set as y-axis label
+              },
+            },
+          },
+          x: {
+            title: {
+              display: true,
+              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false,
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+          },
+          title: {
+            display: true,
+            text: "Share Max possible Transport costs",
             font: {
               size: 16,
               weight: "bold",

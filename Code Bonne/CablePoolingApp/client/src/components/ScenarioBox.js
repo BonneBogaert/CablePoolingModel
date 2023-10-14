@@ -1,5 +1,6 @@
 import React from "react";
 import { formatNumbers } from "../utils";
+import ImportButton from "./ImportButton";
 
 function ScenarioBox({
   inputValues,
@@ -18,8 +19,17 @@ function ScenarioBox({
   selectedYearText,
   yearOptions,
   setYearScenarioOptions,
+
+  calculateRenewables,
+  importText,
+  buttonText,
+  setButtonText,
+  isModelScenarioImported,
+  setIsModelScenarioImported,
 }) {
-  const scenarioOptions = ["Transport costs", "Battery capacity", "Efficiency"];
+  const scenarioOptions = ["Transport costs", "Battery capacity", "Dataset & Renewables"];
+
+  const net_connection_placeholder = 200;
 
   // Function to create Transport Cost Scenario
   const createTransportCostScenario = () => {
@@ -46,10 +56,13 @@ function ScenarioBox({
   };
 
   // Function to create Battery Capacity Scenario
-  const createEfficiencyScenario = () => {
+  const createDatasetScenario = () => {
     return {
       id: 77,
-      efficiency: null,
+      label: "",
+      dataset: null,
+      windSolarChecked: [true, true],
+      net_connection: net_connection_placeholder,
     };
   };
 
@@ -69,14 +82,16 @@ function ScenarioBox({
       case 1: //Battery capacity
         newScenario = createBatteryCapacityScenario();
         break;
-      case 2: //Efficiency
-        newScenario = createEfficiencyScenario();
+      case 2: //Dataset
+        newScenario = createDatasetScenario();
         break;
       default:
         break;
     }
 
     setScenarios([...scenarios, newScenario]);
+
+    console.log("scenarios", scenarios);
   };
 
   const handleInputChange = (scenarioIndex, fieldName, event, extra = null) => {
@@ -116,6 +131,22 @@ function ScenarioBox({
     }
     return null;
   };
+
+  //--------------------------------Dataset & Renewables---------------------------------------------------
+
+  // Handle the change of the wind and solar checkboxes
+  const windSolarCheckbox = (index) => (event) => {
+    const newWindSolarCheckedScenario = scenarios[index].windSolarChecked;
+    newWindSolarCheckedScenario[index] = event.target.checked;
+    scenarios[index].windSolarChecked = newWindSolarCheckedScenario;
+
+    console.log("newWindSolarCheckedScenario", scenarios);
+
+    //const renewable_generation = calculateRenewables(newWindSolarCheckedScenario, getParamValue(9), inputValues.dataset.wind_generation, inputValues.dataset.solar_generation, false);
+  };
+
+  // Handle the change of user inputs
+  const handleNetConnectionChange = (event) => {};
 
   return (
     <>
@@ -274,22 +305,73 @@ function ScenarioBox({
         ) : scenario.id === 77 ? (
           <div key={scenarioIndex + " 77"}>
             <div className="subtitle-label-wrapper">
-              <label className="subtitle-label">Scenario {scenarioIndex + 2}: Efficiency</label>
+              <label className="subtitle-label">Scenario {scenarioIndex + 2}: Dataset & renewables</label>
               <span className="remove-icon" onClick={() => removeScenario(scenarioIndex)}>
                 ✖
               </span>
             </div>
 
             <div className={`field-container`}>
-              <label className="label_input" htmlFor={`input${scenarioIndex}1`}>
-                Efficiency (%)
-              </label>
+              <label className="label_input">{inputValues.batteryparams[9].label}</label>
               <input
                 className="entry_input_field"
                 type="number"
-                id={`input${scenarioIndex}1`}
-                onChange={(event) => handleInputChange(scenarioIndex, 0, event)}
+                id={`inputscenario1`}
+                placeholder={net_connection_placeholder}
+                onChange={(event) => handleNetConnectionChange(event)}
+                onInput={(event) => {
+                  const value = event.target.value;
+                  if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
+                    event.target.setCustomValidity("Only decimal numbers are allowed.");
+                  } else {
+                    event.target.setCustomValidity("");
+                  }
+                }}
+                pattern="^[0-9]*[.,]?[0-9]*$"
+                title="Only decimal numbers are allowed"
               />
+            </div>
+
+            <ImportButton
+              setInputValues={scenarios[scenarioIndex].dataset}
+              setIsModelImported={setIsModelScenarioImported[scenarioIndex]}
+              importText={importText}
+              buttonText={buttonText[scenarioIndex]}
+              setButtonText={setButtonText[scenarioIndex]}
+              netConnection={scenarios[scenarioIndex].net_connection}
+              calculateRenewables={calculateRenewables}
+              windSolarChecked={scenarios[scenarioIndex].windSolarChecked}
+              scenario={scenarioIndex}
+            />
+
+            <div className="checkbox-group-container">
+              <label className="label_input" htmlFor="customCheckboxWind">
+                Wind
+              </label>
+              <div className="checkbox-container">
+                <input
+                  type="checkbox"
+                  id="customCheckboxWind"
+                  className="styled-checkbox"
+                  disabled={false}
+                  defaultChecked={scenarios[scenarioIndex].windSolarChecked[0]}
+                  onChange={windSolarCheckbox(scenarioIndex, 0)}
+                />
+              </div>
+
+              <label className="label_input" htmlFor="customCheckboxSolar">
+                Solar
+              </label>
+              <div className="checkbox-container">
+                <input
+                  type="checkbox"
+                  id="customCheckboxSolar"
+                  className="styled-checkbox"
+                  disabled={false}
+                  defaultChecked={scenarios[scenarioIndex].windSolarChecked[1]}
+                  onChange={windSolarCheckbox(scenarioIndex, 1)}
+                />
+              </div>
             </div>
 
             <hr className="hr" />
@@ -327,7 +409,7 @@ function ScenarioBox({
                   onClick={() => {
                     setIsScenarioMenuOpen(false);
 
-                    addScenario(index);
+                    addScenario(index, scenarios.length);
                   }}
                   className="dropdown-option"
                 >

@@ -3,6 +3,7 @@
 class requestModel {
   constructor(data) {
     this.yearDataset = data.YearDataset;
+
     this.timesteps = data.timesteps;
     this.price_i_charge = data.price_i_charge;
     this.price_i_discharge = data.price_i_discharge;
@@ -26,6 +27,7 @@ class requestModel {
     this.bess_cvalue = data.bess_cvalue;
     this.solver = data.solver;
     this.scenarios = data.scenarios;
+    this.windSolarChecked = data.windSolarChecked;
   }
 }
 

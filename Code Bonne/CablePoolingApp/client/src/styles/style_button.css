@@ -1,4 +1,3 @@
-
 .button-container {
   display: flex;
   align-items: center;
@@ -9,7 +8,7 @@
 .solve-button-container {
   display: flex;
   align-items: center;
-  margin-top: var(--padding_large_h);
+  margin-top: var(--padding_medium_h);
   gap: var(--padding_medium_w);
 }
 
@@ -27,8 +26,8 @@
   padding: var(--padding_small_h) var(--padding_small_w);
   text-align: center;
   display: inline-block;
-  cursor: pointer;  
-  transition: background-color 0.3s;  
+  cursor: pointer;
+  transition: background-color 0.3s;
   font-size: var(--font_text);
   border-radius: var(--padding_small_w);
 }
@@ -58,7 +57,7 @@
   font-size: var(--font_entry);
   background-color: var(--primary-light-green);
   cursor: pointer;
-  outline: none; 
+  outline: none;
   border: none;
   margin: 0 var(--padding_tiny_w);
 }
@@ -143,10 +142,10 @@
   display: block;
   background-color: var(--primary-light-green);
   border: none;
-  padding: var(--padding_small_h) calc(var(--padding_large_w)*2);
+  padding: var(--padding_small_h) calc(var(--padding_large_w) * 2);
   text-align: center;
-  cursor: pointer;  
-  transition: background-color 0.3s;  
+  cursor: pointer;
+  transition: background-color 0.3s;
   font-size: var(--font_text);
   border-radius: var(--padding_small_w);
 }
