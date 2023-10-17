@@ -1,3 +1,4 @@
+from re import M
 import requests
 import json
 import os
@@ -13,10 +14,11 @@ from model.responseModel import responseModel
 from datetime import datetime, timedelta
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from multiprocessing import Manager
 import traceback
 
 app = Flask(__name__)
-CORS(app)
+CORS()
 
 results = {}
 session_statuses = {}
@@ -239,9 +241,9 @@ def safe_float_convert(val, return_int=False):
 
 def single_scenario_computation(task_id, task_ids, session_id, label, efficiency, power_output, Bess_value,
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
-                                fixedcharge, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
-                                timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-                                renewable_generation, solar_generation, weekly_intervals_int, weekly_intervals_count):
+                                vastrecht, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                                imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                                renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count):
     print(">>>Starting computation for Task ID: ", task_id)
 
     comp = Computation()  # Create a new computation object
@@ -257,8 +259,8 @@ def single_scenario_computation(task_id, task_ids, session_id, label, efficiency
     try:
         computation_results = comp.start_computation(
             solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation,
-            solar_generation, efficiency, power_output, Bess_value, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, fixedcharge, net_connection, task_id)
+            solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, Bess_value, charge_cost, discharge_cost,
+            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, net_connection, task_id)
 
         if computation_results is None:
             print(">>> start_computation returned None")
@@ -272,28 +274,24 @@ def single_scenario_computation(task_id, task_ids, session_id, label, efficiency
     if solver_results is not None and modelConstrained is not None:
         try:
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                          price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, fixedcharge,
-                                          weekly_intervals_count, net_connection, Bess_value, yearDataset, renewable_generation, solar_generation, solver, power_output, tot_cycles, label)
+                                          windSolarChecked, imbalanceCongestionChecked, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
+                                          weekly_intervals_count, net_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label)
 
             if result_object is not None:
                 result = result_object.to_dict()
                 result["status"] = "COMPLETED"
-
-                if task_id == task_ids[0]:
-                    result["case"] = "MAIN"
-                else:
-                    result["case"] = "SCENARIO"
-
-                return result
+                result["id"] = label
+            else:
+                result["status"] = "FAILURE"
         except Exception as e:
             print(e)
             result["status"] = "FAILURE"
-            return result
     else:
         print(">>> solver_results is None")
 
         result["status"] = "FAILURE"
-        return result
+
+    return result
 
 
 def threaded_compute_session(task_ids, session_id, data_array):
@@ -312,6 +310,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
         volume_c = [safe_float_convert(val) for val in data.get('volume_c', [])]
         renewable_generation = [safe_float_convert(val) for val in data.get('renewable_generation', [])]
         solar_generation = [safe_float_convert(val) for val in data.get('solar_generation', [])]
+        wind_generation = [safe_float_convert(val) for val in data.get('wind_generation', [])]
 
         weekly_intervals_int = [[safe_float_convert(item, return_int=True) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
         weekly_intervals_count = len(weekly_intervals_int)
@@ -325,7 +324,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
         curtailment_cost = safe_float_convert(data.get('curtailment_cost'))
         KWcontract_costs = safe_float_convert(data.get('kwcontract_costs'))
         KWmax_costs = safe_float_convert(data.get('kwmax_costs'))
-        fixedcharge = safe_float_convert(data.get('fixedcharge'))
+        vastrecht = safe_float_convert(data.get('vastrecht'))
         net_connection = safe_float_convert(data.get('net_connection'))
         tot_cycles = safe_float_convert(data.get('tot_cycles'))
 
@@ -342,6 +341,14 @@ def threaded_compute_session(task_ids, session_id, data_array):
         except json.JSONDecodeError:
             print("Invalid JSON received for windSolarChecked")
 
+        imbalanceCongestionChecked_str = data.get('imbalanceCongestionChecked')
+        imbalanceCongestionChecked = [True, True]  # Initialize with a default value
+        try:
+            if imbalanceCongestionChecked_str:
+                imbalanceCongestionChecked = json.loads(imbalanceCongestionChecked_str)
+        except json.JSONDecodeError:
+            print("Invalid JSON received for imbalanceCongestionChecked")
+
         # Checking single values for None
         single_values_to_check = {
             'efficiency': efficiency,
@@ -352,12 +359,13 @@ def threaded_compute_session(task_ids, session_id, data_array):
             'curtailment_cost': curtailment_cost,
             'KWcontract_costs': KWcontract_costs,
             'KWmax_costs': KWmax_costs,
-            'fixedcharge': fixedcharge,
+            'vastrecht': vastrecht,
             'net_connection': net_connection,
             'tot_cycles': tot_cycles,
             'solver': solver,
             'yearDataset': yearDataset,
             'windSolarChecked': windSolarChecked,
+            'imbalanceCongestionChecked': imbalanceCongestionChecked,
 
             'timesteps': timesteps,
             'price_i_charge': price_i_charge,
@@ -378,20 +386,17 @@ def threaded_compute_session(task_ids, session_id, data_array):
         if success == 1:
             tasks.append((task_id, task_ids, session_id, label, efficiency, power_output, Bess_value,
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
-                          fixedcharge, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
-                          timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-                          renewable_generation, solar_generation, weekly_intervals_int, weekly_intervals_count))
+                          vastrecht, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                          imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                          renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count))
 
     if success == 1:
         if len(task_ids) >= 3:
             print(">>>Starting computation with ProcessPoolExecutor")
 
-            num_cores = os.cpu_count() or 4
-            num_tasks = len(task_ids)
-            if num_tasks <= 4:
-                max_workers = 2  # Use two cores for 3 or 4 tasks
-            else:
-                max_workers = num_cores - 1
+            num_cores = os.cpu_count() or 8
+            max_workers = num_cores - 1
+            print(f"Found {num_cores} Cores, using {max_workers}")
 
             with ProcessPoolExecutor(max_workers=max_workers) as executor:
                 future_to_task = None
@@ -487,31 +492,27 @@ def compute_status(session_id):
                     return jsonify(result)
 
         if status == "COMPLETED":
-            # check if all status in taskId in session ID are SENT
-            for task_id, comp in reversed(results[session_id].items()):
-                if len(results.get(session_id, {})) > 0 and task_id in results[session_id] and results[session_id][task_id]["status"] != "SENT":
-                    break
-                return jsonify({"status": "COMPLETED"})
-            return jsonify({"status": "PENDING"})
+            return jsonify({"status": "COMPLETED"})
         elif status == "PENDING":
             if session_id in computations:
-                for idx, (task_id, comp) in enumerate(reversed(computations[session_id].items())):
+                # Initialize empty list if session_id not in run_status
+                if session_id not in run_status:
+                    run_status[session_id] = ["Waiting for server", "Waiting for server"]
+
+                for idx, (task_id, comp) in enumerate(reversed(list(computations[session_id].items()))):
                     if comp is not None:
                         run_status_value = comp.get_run_status()
                         if run_status_value is not None:
-                            # Check if there are more than 1 computations for this session:
+                            # Append new status to the list
+                            run_status[session_id][idx] = run_status_value
+                        else:
+                            run_status[session_id][idx] = "No run_status found"
+                    else:
+                        run_status[session_id][idx] = "No computation found"
 
-                            prefix_status = ""
-                            if len(computations[session_id]) > 1:
-                                prefix_status = f"Scenario {idx} - "
+                print(">>>Run status:", run_status[session_id])
+                return jsonify({"status": "PENDING", "run_status": run_status[session_id]})
 
-                            if session_id not in run_status:
-                                run_status[session_id] = {}
-
-                            run_status[session_id][task_id] = prefix_status + run_status_value
-                            return jsonify({"status": "PENDING", "run_status": run_status_value})
-                        return jsonify({"status": "PENDING"})
-                    return jsonify({"status": "Computation object is None"})
             return jsonify({"status": "PENDING"})
         elif status == "FAILURE":
             return jsonify({"status": "FAILURE"})
@@ -601,6 +602,11 @@ if __name__ == '__main__':
     print(">>>Starting server...")
     # FIXME: local file
     os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi.lic'
-    # os.environ['GRB_LICENSE_FILE'] = 'D:\\OneDrive\\Bureaublad\\project\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi_home.lic'
+
+    user = os.getlogin()
+    print(">>>Found User:", user)
+
+    manager = Manager()
+    computations = manager.dict()
 
     app.run(debug=True)

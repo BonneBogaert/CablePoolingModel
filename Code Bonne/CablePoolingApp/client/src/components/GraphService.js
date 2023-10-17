@@ -1,18 +1,18 @@
 import ChartDataLabels from "chartjs-plugin-datalabels";
-import { formatNumbers, dayOfYearToDate, getColor } from "../utils";
+import { dayOfYearToDate, formatNumbers, getColor } from "../utils";
 
 import {
-  Chart as ChartJS,
   BarElement,
   CategoryScale,
-  LinearScale,
-  Title,
-  Tooltip,
+  Chart as ChartJS,
+  Filler,
   Legend,
   LineController,
   LineElement,
+  LinearScale,
   PointElement,
-  Filler,
+  Title,
+  Tooltip,
 } from "chart.js";
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend, LineController, LineElement, PointElement, Filler, ChartDataLabels);
@@ -69,6 +69,7 @@ class GraphService {
                 return value; // No need for '€' prefix here, since it's set as y-axis label
               },
             },
+            beginAtZero: true,
           },
           x: {
             title: {
@@ -276,12 +277,10 @@ class GraphService {
     };
   }
 
-  static RenGenChart(RenGen, solarGen, day) {
+  static RenGenChart(RenGen, solarGen, windgen, day) {
     const firstDayRenGen = RenGen.slice(96 * (day - 1), 96 * day);
     const firstDaySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
-    const firstDayWindGen = firstDayRenGen.map((value, index) => {
-      return value - firstDaySolarGen[index];
-    });
+    const firstDayWindGen = windgen.slice(96 * (day - 1), 96 * day);
 
     return {
       type: "line",
@@ -413,6 +412,7 @@ class GraphService {
                 return value; // No need for '€' prefix here, since it's set as y-axis label
               },
             },
+            beginAtZero: true,
           },
           x: {
             title: {
@@ -543,11 +543,60 @@ class GraphService {
     }
   }
 
-  static chargingGridRenewableChart(gridcharge, rencharge, rengen, day) {
+  static chargingGridRenewableChart(gridcharge, rencharge, curtailment, rengen, solarGen, day) {
     const dayGrid = gridcharge.slice(96 * (day - 1), 96 * day);
     const dayRen = rencharge.slice(96 * (day - 1), 96 * day);
-
+    const dayCurtail = curtailment.slice(96 * (day - 1), 96 * day);
     const dayRenGen = rengen.slice(96 * (day - 1), 96 * day);
+    const daySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
+
+    const datasetsGraph = [
+      {
+        label: "Charging grid",
+        data: dayGrid,
+        borderColor: getColor(1), // Color of the line
+        backgroundColor: getColor(1), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 2, // Hide the points
+      },
+      {
+        label: "Charging renewables",
+        data: dayRen,
+        borderColor: getColor(3), // Color of the line
+        backgroundColor: getColor(3), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 2, // Hide the points
+      },
+      {
+        label: "Renewable gen",
+        data: dayRenGen,
+        borderColor: getColor(2), // Color of the line
+        backgroundColor: getColor(2), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 2, // Hide the points
+      },
+      {
+        label: "Solar gen",
+        data: daySolarGen,
+        borderColor: getColor(8), // Color of the line
+        backgroundColor: getColor(8), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 2, // Hide the points
+      },
+    ];
+
+    if (dayCurtail.some((value) => value !== null && value !== undefined && value !== 0)) {
+      datasetsGraph.push({
+        label: "Curtailment",
+        data: dayCurtail.map((value) => {
+          return value !== 0 ? value : null;
+        }), // Filter out null or undefined or 0 values
+        borderColor: getColor(0), // Color of the line
+        backgroundColor: getColor(0), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4, // Hide the points
+      });
+    }
 
     return {
       type: "line",
@@ -559,35 +608,7 @@ class GraphService {
           }
           return ""; // for other items, return an empty string so no label is shown
         }),
-        datasets: [
-          {
-            // First dataset (Charge)
-            label: "Charging grid",
-            data: dayGrid,
-            borderColor: getColor(1), // Color of the line
-            backgroundColor: getColor(1), // Fill color beneath the line
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 2, // Hide the points
-          },
-          {
-            // First dataset (Charge)
-            label: "Charging renewables",
-            data: dayRen,
-            borderColor: getColor(3), // Color of the line
-            backgroundColor: getColor(3), // Fill color beneath the line
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 2, // Hide the points
-          },
-          {
-            // First dataset (Charge)
-            label: "Renewable generation",
-            data: dayRenGen,
-            borderColor: getColor(2), // Color of the line
-            backgroundColor: getColor(2), // Fill color beneath the line
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 2, // Hide the points
-          },
-        ],
+        datasets: datasetsGraph,
       },
       options: {
         scales: {
@@ -854,7 +875,7 @@ class GraphService {
     };
   }
 
-  static RevenuePowerRelation(revenueList, revenueList_notc, powerList) {
+  static RevenuePowerRelation(revenueList, profitList, revenueList_notc, powerList) {
     return {
       type: "line",
       data: {
@@ -866,6 +887,15 @@ class GraphService {
             data: revenueList,
             borderColor: getColor(2), // Color of the line
             backgroundColor: getColor(2),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+          {
+            // First dataset (Charge)
+            label: "Profit/MW ",
+            data: profitList,
+            borderColor: getColor(0), // Color of the line
+            backgroundColor: getColor(0),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },

@@ -27,6 +27,7 @@ import "./styles/styles.css";
 //Status codes for API requests
 //Calendar instead of dayselect
 //Serialize payload?
+//ENTSEO-E data scrapen en eerst saven
 
 //TODO: v1.1
 //add more solvers
@@ -66,7 +67,7 @@ function WebApp() {
       { label: "Curtailment cost (€/MWh)", placeholder: "74.48", value: "" },
       { label: "KWcontract costs (€/kW)", placeholder: "", value: "" },
       { label: "KWmax cost (€/kW)", placeholder: "", value: "" },
-      { label: "Fixed Charge (€/Year)", placeholder: "", value: "" },
+      { label: "Vastrecht (€/Year)", placeholder: "", value: "" },
       { label: "Total cycles", placeholder: "7000", value: "" },
       { label: "Net connection (MW)", placeholder: "200", value: "" },
     ],
@@ -84,6 +85,8 @@ function WebApp() {
       solar_generation: null,
       weekly_intervals_int: null,
     },
+    windSolarChecked: [true, true], // [Wind, Solar]
+    imbalanceCongestionChecked: [true, true], // [Imbalance, Congestion]
     // State for the solver
     YearDataset: null,
   };
@@ -97,11 +100,10 @@ function WebApp() {
   const [isServerRunning, setIsServerRunning] = useState(false); //State to track if the server is running
   const [isLoading, setIsLoading] = useState(true); //State to track if the server is loading
   const [isGraphExpanded, setIsGraphExpanded] = useState(false); //State to track if the graph is expanded full-screen
-  const [windSolarChecked, setWindSolarChecked] = useState([[true, true]]); //State to track if wind and solar are checked, [Wind, Solar]
   const [solver, setSolver] = useState("gurobi"); //State to track which solver is selected
 
   //States for the solver
-  const [isSolving, setIsSolving] = useState(0); //0 = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
+  const [isSolving, setIsSolving] = useState("Input incomplete"); //String = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
 
   //Strings
   const [activeTab, setActiveTab] = useState("tab1"); // Track active results tab, default is first one
@@ -137,24 +139,35 @@ function WebApp() {
 
   //-------------------------------FUNCTIONS------------------------------------
 
-  //Check these states to enable solve button
   const checkIfAllowedToSolve = useCallback(
-    (newWindSolarChecked, newIsServerRunning, newList) => {
-      let atLeastOneChecked = false;
-      newWindSolarChecked.forEach((singleWindSolarChecked) => {
-        atLeastOneChecked = (singleWindSolarChecked ?? singleWindSolarChecked).some((isChecked) => isChecked);
-
-        if (!atLeastOneChecked) {
-          return;
-        }
-      });
-
+    (newIsServerRunning, newList) => {
       let allParamsValid = false;
+      let incompleteParams = false;
+      let atLeastOneWindSolarChecked = false;
+      let atLeastOneImbalanceCongestionChecked = false;
+      let notAllowedReason = "";
+
       newList.forEach((inputValues) => {
         allParamsValid = inputValues.batteryparams.every((param) => {
           return (!isNaN(parseFloat(param.value)) && isFinite(param.value)) || (!isNaN(parseFloat(param.placeholder)) && isFinite(param.placeholder));
         });
+
+        // Check if any params are incomplete
+        incompleteParams = inputValues.batteryparams.some((param) => {
+          return param.value === "" && param.placeholder === "";
+        });
+
+        atLeastOneWindSolarChecked = (inputValues.windSolarChecked ?? []).some((isChecked) => isChecked);
+        atLeastOneImbalanceCongestionChecked = (inputValues.imbalanceCongestionChecked ?? []).some((isChecked) => isChecked);
+
+        // Update the reason for why it can't solve
+        if (incompleteParams) {
+          notAllowedReason = "Incomplete battery parameters";
+          return;
+        }
+
         if (!allParamsValid) {
+          notAllowedReason = "Invalid battery parameters";
           return;
         }
       });
@@ -163,20 +176,38 @@ function WebApp() {
       isModelImported.forEach((singleIsModelImported) => {
         areAllModelImported = singleIsModelImported;
         if (!areAllModelImported) {
+          notAllowedReason = "Model not imported";
           return;
         }
       });
 
-      /*if (!newIsServerRunning) {
-        checkServerStatus(false);
-      }*/
+      if (!atLeastOneWindSolarChecked) {
+        notAllowedReason = "At least one Wind/Solar must be checked";
+      }
 
-      if (areAllModelImported && solver && newIsServerRunning && atLeastOneChecked && allParamsValid) {
-        if (isSolving === 0) {
+      if (!atLeastOneImbalanceCongestionChecked) {
+        notAllowedReason = "At least one Imbalance/Congestion must be checked";
+      }
+
+      if (!newIsServerRunning) {
+        notAllowedReason = "Server not online";
+      }
+
+      if (
+        areAllModelImported &&
+        solver &&
+        newIsServerRunning &&
+        atLeastOneWindSolarChecked &&
+        allParamsValid &&
+        !incompleteParams &&
+        atLeastOneImbalanceCongestionChecked
+      ) {
+        //check if type of isSolving is a string
+        if (typeof isSolving === "string") {
           setIsSolving(1);
         }
       } else {
-        setIsSolving(0);
+        setIsSolving(notAllowedReason);
       }
     },
     [solver, isModelImported, isSolving]
@@ -201,7 +232,7 @@ function WebApp() {
             setIsLoading(false);
             setIsServerRunning(true);
 
-            checkIfAllowedToSolve(windSolarChecked, true, inputValuesList);
+            checkIfAllowedToSolve(true, inputValuesList);
 
             if (needsToFetch) {
               fetchResults();
@@ -217,7 +248,7 @@ function WebApp() {
           setIsLoading(false);
         });
     },
-    [checkIfAllowedToSolve, inputValuesList, windSolarChecked]
+    [checkIfAllowedToSolve, inputValuesList]
   );
 
   const resetAll = () => {
@@ -310,7 +341,7 @@ function WebApp() {
 
       const totalKWMax_temp = KWMax_week.reduce((a, b) => a + b, 0);
 
-      const vastrecht_temp = taskInput.fixedcharge;
+      const vastrecht_temp = taskInput.vastrecht;
 
       const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
 
@@ -321,8 +352,10 @@ function WebApp() {
       const peak_size_potential = Math.max(...charge_peak_week_temp) / 1000;
 
       //max possible transport costs
-      const max_KWMax_possible = taskInput.power_output * taskInput.KWmax_costs * 1000 * 52;
-      const max_KWContract_possible = taskInput.power_output * taskInput.KWcontract_costs * 1000;
+      const max_KWMax_possible =
+        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.net_connection)) * taskInput.KWmax_costs * 1000 * 52;
+      const max_KWContract_possible =
+        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.net_connection)) * taskInput.KWcontract_costs * 1000;
       const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
 
       //KWMax costs reduced due to weeks of lower grid charge
@@ -376,6 +409,7 @@ function WebApp() {
         const total_revenue_temp = sumIgnoreNull(taskResults.Revenue);
         const total_revenue_MW_temp = total_revenue_temp / taskInput.power_output;
         const total_profits_temp = sumIgnoreNull(taskResults.Profit_notc) - allTransportInfo[taskId].TotTransport[0];
+        const total_profit_MW_temp = total_profits_temp / taskInput.power_output;
         const total_costs_temp = total_revenue_temp - total_profits_temp;
 
         const totCycles_temp =
@@ -476,10 +510,13 @@ function WebApp() {
         const curtailmentCosttemp = (sumIgnoreNull(taskResults.curtail_solar) * taskInput.curtailment_cost) / 4;
         const transportCosttemp = allTransportInfo[taskId].TotTransport[0];
 
+        const curtailment = taskResults.curtail_solar;
+
         computedResultsByTaskId[taskId] = {
           TotRevenue: total_revenue_temp,
           TotRevenueMW: total_revenue_MW_temp,
           TotProfits: [total_profits_temp, computeShare(total_profits_temp, total_revenue_temp)],
+          TotProfitsMW: total_profit_MW_temp,
           TotCosts: [total_costs_temp, computeShare(total_costs_temp, total_revenue_temp)],
 
           TotCurtailment: [curtailmentCosttemp, computeShare(curtailmentCosttemp, total_costs_temp)],
@@ -500,6 +537,7 @@ function WebApp() {
           PowerCongestion: [PowerCongestion_temp, computeShare(PowerCongestion_temp, totalPower)],
           ChargingGrid: chargingGridtemp,
           ChargingRenewable: ChargingRenewable,
+          curtailment: curtailment,
           CumulativeRevenuePerWeek: cumulativeRevenuePerWeek,
           TotWeeklyRevenue: TotWeeklyRevenue,
         };
@@ -516,6 +554,7 @@ function WebApp() {
 
     const powerList_temp = [];
     const revenueList_temp = [];
+    const profitList_temp = [];
     const RevenueListMinusTransport = [];
     const yearlyPeak_temp = [];
     const shareTC_temp = [];
@@ -524,7 +563,13 @@ function WebApp() {
       powerList_temp.push(parseFloat(inputSolver[taskId].power_output));
 
       const taskExpensiveInfo = calculatedExpensiveInfo[taskId];
+      if (taskExpensiveInfo === undefined || taskExpensiveInfo === null) {
+        console.log("taskExpensiveInfo is undefined or null");
+        return;
+      }
       revenueList_temp.push(taskExpensiveInfo.TotRevenueMW);
+
+      profitList_temp.push(taskExpensiveInfo.TotProfitsMW);
 
       const taskInput = inputSolver[taskId];
       RevenueListMinusTransport.push(taskExpensiveInfo.TotRevenueMW - taskExpensiveInfo.TotTransportCost[0] / taskInput.power_output);
@@ -539,6 +584,7 @@ function WebApp() {
     const combinedList = powerList_temp.map((power, index) => ({
       power,
       revenue: revenueList_temp[index],
+      profit: profitList_temp[index],
       revenueMinusTransport: RevenueListMinusTransport[index],
       yearlyPeak: yearlyPeak_temp[index],
       shareTC: shareTC_temp[index],
@@ -550,12 +596,13 @@ function WebApp() {
     // Extract the sorted lists
     const sortedPowerList = combinedList.map((item) => item.power);
     const sortedRevenueList = combinedList.map((item) => item.revenue);
+    const sortedProfitList = combinedList.map((item) => item.profit);
     const sortedRevenueListMinusTransport = combinedList.map((item) => item.revenueMinusTransport);
     const sortedYearlyPeakList = combinedList.map((item) => item.yearlyPeak);
     const sortedShareTCList = combinedList.map((item) => item.shareTC);
 
     setBatteryComparisonGraphConfig({
-      revenuePowerRelation: GraphService.RevenuePowerRelation(sortedRevenueList, sortedRevenueListMinusTransport, sortedPowerList),
+      revenuePowerRelation: GraphService.RevenuePowerRelation(sortedRevenueList, sortedProfitList, sortedRevenueListMinusTransport, sortedPowerList),
       yearlyPeakPowerRelation: GraphService.YearlyPeakPowerRelation(sortedYearlyPeakList, sortedPowerList),
       ShareTCRelation: GraphService.ShareTCPowerRelation(sortedShareTCList, sortedPowerList),
     });
@@ -581,6 +628,8 @@ function WebApp() {
         [taskID]: datasetResult,
       }));
 
+      console.log(inputs.windSolarChecked);
+
       setInputSolver((prevResults) => ({
         ...prevResults,
         [taskID]: inputs,
@@ -591,6 +640,8 @@ function WebApp() {
         ...prevResults,
         [taskID]: results_model,
       }));
+
+      setIsSolving(3);
 
       console.log("results filled");
     } else {
@@ -628,35 +679,100 @@ function WebApp() {
 
   const handleSaveClick = () => {
     console.log("handleSaveClick");
-    // Generate a unique file name based on the date
     const date = new Date();
-    const dateString = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}_${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`;
-    const fileName = `Result_Solver_${dateString}.xlsx`;
+    const dateString = `${date.getFullYear()}${date.getMonth() + 1}${date.getDate()}${date.getHours()}${date.getMinutes()}${date.getSeconds()}`;
+    const fileName = `Result_${dateString}.xlsx`;
 
-    // Create a workbook
     const wb = XLSX.utils.book_new();
 
-    // Initialize an empty array for the worksheet data
-    const ws_data = [];
+    for (const taskID in resultsSolver) {
+      let ws_data = [];
+      let colOffset = 0;
+      let colWidths = [];
 
-    // Create headers based on the keys in resultsSolver
-    const headers = Object.keys(resultsSolver[activeTaskID]);
-    ws_data.push(headers);
+      const sections = [
+        { title: "Input Data", data: inputSolver[taskID] },
+        { title: "Dataset", data: dataset[taskID] },
+        { title: "Results", data: resultsSolver[taskID] },
+        { title: "Calculated Transport Costs", data: calculatedTransportCosts[taskID] },
+        { title: "Calculated Expenses", data: calculatedExpensiveInfo[taskID] },
+      ];
 
-    // Get the length of the longest array in resultsSolver
-    const maxRows = Math.max(...headers.map((h) => (Array.isArray(resultsSolver[activeTaskID][h]) ? resultsSolver[activeTaskID][h].length : 0)));
+      sections.forEach((section) => {
+        const setColumnWidth = (str, colIndex) => {
+          const length = str ? str.toString().length : 0;
+          colWidths[colIndex] = Math.max(length, colWidths[colIndex] || 0);
+        };
 
-    // Fill in the worksheet data
-    for (let i = 0; i < maxRows; i++) {
-      const row = headers.map((h) => (resultsSolver[activeTaskID][h][i] !== undefined ? resultsSolver[activeTaskID][h][i] : ""));
-      ws_data.push(row);
+        // Add section title
+        ws_data[0] = ws_data[0] || [];
+        ws_data[0][colOffset] = section.title;
+
+        // Initialize pointers for single values and list values
+        let singleValueRow = 2;
+        let listValueRow = 2;
+        let currentCol = colOffset;
+        const headers = Object.keys(section.data);
+
+        let maxWidthKey = "";
+        let maxWidthValue = "";
+
+        // Handle single value-key pairs (place them side by side)
+        headers.forEach((header) => {
+          if (!Array.isArray(section.data[header])) {
+            ws_data[singleValueRow] = ws_data[singleValueRow] || [];
+            ws_data[singleValueRow][currentCol] = header;
+            ws_data[singleValueRow][currentCol + 1] = section.data[header];
+            singleValueRow++;
+
+            if (header.toString().length > maxWidthKey.length) {
+              maxWidthKey = header.toString();
+              setColumnWidth(header, currentCol); // Update column width
+            }
+
+            if (section.data[header].toString().length > maxWidthValue.length) {
+              maxWidthValue = section.data[header].toString();
+              setColumnWidth(section.data[header], currentCol + 1); // Update column width
+            }
+          }
+        });
+
+        //if there are no singular values, currentCol does not need to be added
+        if (singleValueRow !== 2) {
+          currentCol += 3;
+        }
+
+        // Handle list values (place them horizontally)
+        let extraSpace = 1;
+        headers.forEach((header) => {
+          if (Array.isArray(section.data[header])) {
+            extraSpace = 2;
+            ws_data[listValueRow] = ws_data[listValueRow] || [];
+            ws_data[listValueRow][currentCol] = header;
+            const dataArray = section.data[header];
+
+            //List data
+            for (let i = 0; i < dataArray.length; i++) {
+              ws_data[listValueRow + 1 + i] = ws_data[listValueRow + 1 + i] || [];
+              ws_data[listValueRow + 1 + i][currentCol] = dataArray[i];
+            }
+
+            setColumnWidth(header, currentCol); // Update column width
+
+            currentCol++;
+          }
+        });
+
+        colOffset = currentCol + extraSpace;
+      });
+
+      const wsCols = colWidths.map((width) => ({ wch: width }));
+      const ws = XLSX.utils.aoa_to_sheet(ws_data);
+      // Additional code for styling, if needed
+      ws["!cols"] = wsCols;
+      XLSX.utils.book_append_sheet(wb, ws, inputSolver[taskID].label);
     }
 
-    // Create a worksheet and append to workbook
-    const ws = XLSX.utils.aoa_to_sheet(ws_data);
-    XLSX.utils.book_append_sheet(wb, ws, "Results");
-
-    // Use XLSX.writeFile to trigger a client-side download
     XLSX.writeFile(wb, fileName);
   };
 
@@ -669,8 +785,8 @@ function WebApp() {
 
   //Check when solver is selected to enable the solve button whenver the solve selector is changed
   useEffect(() => {
-    checkIfAllowedToSolve(windSolarChecked, isServerRunning, inputValuesList);
-  }, [solver, checkIfAllowedToSolve, isServerRunning, windSolarChecked, inputValuesList]);
+    checkIfAllowedToSolve(isServerRunning, inputValuesList);
+  }, [solver, checkIfAllowedToSolve, isServerRunning, inputValuesList]);
 
   //Listen when dataset is filled to show market and renewables
   useEffect(() => {
@@ -703,7 +819,12 @@ function WebApp() {
         marketGraphConfigsByTaskId[taskId] = {
           priceIconfig: GraphService.PriceIchargeChart(dataset[taskId].price_i_charge, dataset[taskId].price_i_discharge, daySelect),
           congestionConfig: GraphService.CongestionChart(dataset[taskId].price_c, dataset[taskId].volume_c, daySelect),
-          renGenConfig: GraphService.RenGenChart(dataset[taskId].renewable_generation, dataset[taskId].solar_generation, daySelect),
+          renGenConfig: GraphService.RenGenChart(
+            dataset[taskId].renewable_generation,
+            dataset[taskId].solar_generation,
+            dataset[taskId].wind_generation,
+            daySelect
+          ),
         };
       }
     }
@@ -726,17 +847,18 @@ function WebApp() {
             taskExpensiveInfo.CumulativeRevenuePerWeek,
             taskExpensiveInfo.TotWeeklyRevenue
           ),
-
           revenueprofit: GraphService.revenueProfitChart(taskResultsSolver.Revenue, taskResultsSolver.Profit_notc, daySelect),
           socConfig: GraphService.SoCChart(taskResultsSolver.soc, daySelect),
-          ImbalanceChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_i, taskResultsSolver.discharge_i, daySelect, "Imbalance"),
-          CongestionChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_c, taskResultsSolver.discharge_c, daySelect, "Congestion"),
           chargingGridRenConfig: GraphService.chargingGridRenewableChart(
             taskExpensiveInfo.ChargingGrid,
             taskExpensiveInfo.ChargingRenewable,
+            taskExpensiveInfo.curtailment,
             dataset[taskId].renewable_generation,
+            dataset[taskId].solar_generation,
             daySelect
           ),
+          ImbalanceChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_i, taskResultsSolver.discharge_i, daySelect, "Imbalance"),
+          CongestionChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_c, taskResultsSolver.discharge_c, daySelect, "Congestion"),
           revenuePowerMarkets: GraphService.RevenuePowerMarkets(
             taskExpensiveInfo.RevenueImbalance,
             taskExpensiveInfo.RevenueCongestion,
@@ -803,13 +925,10 @@ function WebApp() {
 
       <div className="content-container">
         <InputBox
-          inputValuesTemplate={inputValuesTemplate}
           inputValuesList={inputValuesList}
           setInputValuesList={setInputValuesList}
           isModelImported={isModelImported}
           setIsModelImported={setIsModelImported}
-          windSolarChecked={windSolarChecked}
-          setWindSolarChecked={setWindSolarChecked}
           isSolving={isSolving}
           setIsSolving={setIsSolving}
           runStatus={runStatus}
@@ -826,6 +945,7 @@ function WebApp() {
           setDataset={setDataset}
           setSolver={setSolver}
           solver={solver}
+          resultSolver={resultsSolver}
         />
 
         <ResultBox

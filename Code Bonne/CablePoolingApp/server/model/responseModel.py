@@ -1,14 +1,14 @@
 class responseModel:
-    def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c,
-                 price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, fixedcharge, weekly_intervals_count, net_connection,
-                 sliderValue, yearDataset, renewable_generation, solar_generation, solver, power_output, tot_cycles, label):
+    def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
+                 price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count, net_connection,
+                 sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label):
 
         self.solver_status = solver_results.status
         self.solver_time = solver_results.time
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                                            price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, fixedcharge, weekly_intervals_count)
+                                                            price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count)
 
         # Extract inputs
         self.inputs = {
@@ -19,12 +19,15 @@ class responseModel:
             "curtailment_cost": curtailment_cost,
             "KWcontract_costs": KWcontract_costs,
             "KWmax_costs": KWmax_costs,
-            "fixedcharge": fixedcharge,
+            "vastrecht": vastrecht,
             "net_connection": net_connection,
             "Bess_value": sliderValue,
-            "yearDataset": yearDataset,
             "tot_cycles": tot_cycles,
-            "label": label
+
+            "yearDataset": yearDataset,
+            "label": label,
+            "windSolarChecked": windSolarChecked,
+            "imbalanceCongestionChecked": imbalanceCongestionChecked
         }
 
         self.dataset = {
@@ -35,12 +38,13 @@ class responseModel:
             "volume_c": volume_c,
             "renewable_generation": renewable_generation,
             "solar_generation": solar_generation,
+            "wind_generation": wind_generation,
         }
 
         # Extract solver
         self.solver = solver
 
-    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, fixedcharge, weekly_intervals_count):
+    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count):
         PTU_DIVISOR = 4
 
         model_vars = {

@@ -12,8 +12,8 @@ function ImportButton({
   setButtonText,
   netConnection,
   calculateRenewables,
-  windSolarChecked,
   scenarioIndex,
+  calculateMarkets,
 }) {
   // Handler to trigger the file input
   const handleImportClick = () => {
@@ -78,8 +78,8 @@ function ImportButton({
       const timestepsList = Object.keys(jsonData);
 
       //TODO: cell coordinates
-      const price_i_charge = cleanAndExtractData(jsonData, "t", "Charge Price I", false);
-      const price_i_discharge = cleanAndExtractData(jsonData, "t", "Discharge Price I", false);
+      const price_i_charge = cleanAndExtractData(jsonData, "t", "Take", false);
+      const price_i_discharge = cleanAndExtractData(jsonData, "t", "Feed", false);
       const price_c = cleanAndExtractData(jsonData, "t", "Price C", false);
       const volume_c = cleanAndExtractData(jsonData, "t", "Volume C", false);
       const solar_generation = cleanAndExtractData(jsonData, "t", "Solar Generation", false);
@@ -104,20 +104,44 @@ function ImportButton({
         return;
       }
 
-      const renewable_generation = calculateRenewables(windSolarChecked[scenarioIndex], netConnection, wind_generation, solar_generation);
+      const renewable_generation = calculateRenewables(
+        inputValuesList[scenarioIndex].windSolarChecked,
+        netConnection,
+        wind_generation,
+        solar_generation
+      );
+
+      let price_i_charge_new;
+      let price_i_discharge_new;
+      let price_c_new;
+      let volume_c_new;
+      const result = calculateMarkets(
+        inputValuesList[scenarioIndex].imbalanceCongestionChecked,
+        price_i_charge,
+        price_i_discharge,
+        price_c,
+        volume_c
+      );
+
+      if (result === null) {
+        console.log("Error null");
+        newbuttonText[scenarioIndex] = "Error!";
+        return;
+      }
+      [price_i_charge_new, price_i_discharge_new, price_c_new, volume_c_new] = result;
 
       const newInputValuesList = [...inputValuesList];
       newInputValuesList[scenarioIndex] = {
         ...newInputValuesList[scenarioIndex],
         dataset: {
           timesteps: timestepsList,
-          price_i_charge,
-          price_i_discharge,
-          price_c,
-          volume_c,
-          solar_generation,
-          wind_generation,
-          renewable_generation,
+          price_i_charge: price_i_charge_new,
+          price_i_discharge: price_i_discharge_new,
+          price_c: price_c_new,
+          volume_c: volume_c_new,
+          solar_generation: solar_generation,
+          wind_generation: wind_generation,
+          renewable_generation: renewable_generation,
           weekly_intervals_int: weeklyIntervalsData,
         },
       };

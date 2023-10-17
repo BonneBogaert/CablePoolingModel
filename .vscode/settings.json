@@ -6,7 +6,7 @@
   "[python]": {
     "editor.defaultFormatter": "ms-python.autopep8"
   },
-  "editor.fontSize": 16,
+  "editor.fontSize": 12,
   "[css]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.suggest.insertMode": "replace"
@@ -14,5 +14,6 @@
   "editor.codeActionsOnSave": {
     "source.fixAll": true,
     "source.sortImports": true
-  }
+  },
+  "python.analysis.autoImportCompletions": true
 }

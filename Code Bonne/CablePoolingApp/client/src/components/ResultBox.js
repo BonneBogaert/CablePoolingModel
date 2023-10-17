@@ -49,6 +49,18 @@ function ResultBox({
 
   const chargePeakConfig = useMemo(() => GraphService.ChargePeakBarChart(calculatedTransportCosts), [calculatedTransportCosts]);
 
+  const allListsAreEqual = (lists) => {
+    //inside the lists there are task ids, compare every dataset from every taskid against eachother and return true if they are all equal
+    const firstTaskID = Object.keys(lists)[0];
+    const firstTaskIDDataset = lists[firstTaskID];
+    for (const taskID in lists) {
+      if (JSON.stringify(lists[taskID]) !== JSON.stringify(firstTaskIDDataset)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
   //-------------------------------RENDER---------------------------------------
   return (
     <div className="content-box large">
@@ -77,6 +89,7 @@ function ResultBox({
 
               <div className="tabs-container">
                 {Object.keys(inputSolver).length > 1 &&
+                  !allListsAreEqual(dataset) &&
                   Object.keys(inputSolver)
                     .sort((a, b) => {
                       let numA = 0,
@@ -230,6 +243,7 @@ function ResultBox({
 
               <div className="tabs-container">
                 {Object.keys(inputSolver).length > 1 &&
+                  !allListsAreEqual(calculatedTransportCosts) &&
                   Object.keys(inputSolver)
                     .sort((a, b) => {
                       let numA = 0,
@@ -273,12 +287,12 @@ function ResultBox({
               </div>
 
               <label className="table-label">
-                Realised charge peak (MW): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak")}</strong>
+                Realised charge peak (kW): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak")}</strong>
               </label>
 
               <label className="table-label">
                 Realised transport costs (€):{" "}
-                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport", null, null, " - of possible TC")}</strong>
+                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport", null, null, " - of possible max TCs")}</strong>
               </label>
 
               <div className="cost_container">
@@ -370,16 +384,19 @@ function ResultBox({
               <hr className="hr" />
 
               <label className="table-label">
-                Possible transport costs [{inputSolver[activeTaskID] ? inputSolver[activeTaskID].power_output : ""} MW] (€):{" "}
-                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleTotTransport")}</strong>
+                Possible max transport costs [
+                {inputSolver[activeTaskID]
+                  ? Math.min(parseFloat(inputSolver[activeTaskID].power_output), parseFloat(inputSolver[activeTaskID].net_connection))
+                  : ""}{" "}
+                MW] (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleTotTransport")}</strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  Possible KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
+                  Possible max KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  Possible KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
+                  Possible max KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
                 </label>
               </div>
 
@@ -400,7 +417,7 @@ function ResultBox({
               </div>
 
               <label className="table-label">
-                KWMax reduced due to weeks of lower grid charge (MW): {"\n"}
+                KWMax reduced due to weeks of lower grid charge (€): {"\n"}
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWMaxcostsreduceddueto")}</strong>
               </label>
             </div>
@@ -430,6 +447,7 @@ function ResultBox({
 
               <div className="tabs-container">
                 {Object.keys(inputSolver).length > 1 &&
+                  !allListsAreEqual(calculatedExpensiveInfo) &&
                   Object.keys(inputSolver)
                     .sort((a, b) => {
                       let numA = 0,

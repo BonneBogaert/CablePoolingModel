@@ -6,13 +6,10 @@ import ImportButton from "./ImportButton";
 import "../styles/style_dropdown.css";
 
 function InputBox({
-  inputValuesTemplate,
   inputValuesList,
   setInputValuesList,
   isModelImported,
   setIsModelImported,
-  windSolarChecked,
-  setWindSolarChecked,
   isSolving,
   setIsSolving,
   runStatus,
@@ -29,6 +26,7 @@ function InputBox({
   setDataset,
   setSolver,
   solver,
+  resultSolver,
 }) {
   //-------------------------------FUNCTIONS---------------------------------------
 
@@ -37,20 +35,23 @@ function InputBox({
   const yearOptions = [2022, 2023, 2024, 2025, 2026];
   const kw_contract = [13.62, 20.51, 37.94, 43.64, 50.18];
   const kw_max = [0.97, 1.46, 2.7, 3.11, 3.57];
-  const fixedcharge = [2760, 2760, 2760, 2760, 2760];
+  const vastrecht = [2760, 2760, 2760, 2760, 2760];
   const solverOptions = ["gurobi", "CBC", "GLPK", "CPLEX"];
 
   const importText = "Import model";
-  const selectedSolverText = "Select Solver";
-  const selectedYearText = "Select Year";
+  const selectedSolverText = "Solver";
+  const selectedYearText = "Year";
+  const defaultYear = 2022;
   const defaultSolver = "gurobi";
   const mainScenario = "Scenario 1";
 
   const [isSolverMenuOpen, setIsSolverMenuOpen] = useState(false);
-  const [isYearMenuOpen, setIsYearMenuOpen] = useState([false]);
+  const [isYearTCMenuOpen, setIsYearTCMenuOpen] = useState([false]);
+  const [isYearDataMenuOpen, setIsYearDataMenuOpen] = useState([false]);
 
   const [selectedSolver, setSelectedSolver] = useState([defaultSolver]);
-  const [selectedYear, setSelectedYear] = useState([selectedYearText]);
+  const [selectedYearTC, setSelectedYearTC] = useState([selectedYearText]);
+  const [selectedYearData, setSelectedYearData] = useState([defaultYear]);
   const [buttonText, setButtonText] = useState([importText]);
 
   const [scenarios, setScenarios] = useState([mainScenario]);
@@ -60,23 +61,24 @@ function InputBox({
 
   // Handle the change of user inputs
   const handleInputChange = (scenarioIndex, index, event) => {
+    const newInputValues = inputValuesList[scenarioIndex].batteryparams;
     let value;
     if (isNaN(parseFloat(event.target.value))) {
-      value = parseFloat(inputValuesList[scenarioIndex].batteryparams[index].placeholder);
+      value = parseFloat(newInputValues[index].placeholder);
+      newInputValues[index].placeholder = value;
+      newInputValues[index].value = "";
     } else {
       // Convert to float first to perform numeric comparison
       value = parseFloat(event.target.value);
-      value = Math.max(0, value);
+      value = Math.max(0, value); //cannot be negative
+      newInputValues[index].value = value;
     }
-
-    const newInputValues = [...inputValuesList[scenarioIndex].batteryparams];
-    newInputValues[index].value = value;
 
     let renewable_generation = inputValuesList[scenarioIndex].dataset.renewable_generation;
 
     if (index === 9) {
       renewable_generation = calculateRenewables(
-        windSolarChecked,
+        inputValuesList[scenarioIndex].windSolarChecked,
         value,
         inputValuesList[scenarioIndex].dataset.wind_generation,
         inputValuesList[scenarioIndex].dataset.solar_generation,
@@ -153,28 +155,66 @@ function InputBox({
   };
 
   // Handle the change of the wind and solar checkboxes
-  const windSolarCheckbox = (scenarioIndex, index) => (event) => {
-    const newWindSolarChecked = [...windSolarChecked];
-    newWindSolarChecked[scenarioIndex][index] = event.target.checked;
-    setWindSolarChecked(newWindSolarChecked);
-
-    const renewable_generation = calculateRenewables(
-      newWindSolarChecked,
-      getParamValue(scenarioIndex, 9),
-      inputValuesList[scenarioIndex].dataset.wind_generation,
-      inputValuesList[scenarioIndex].dataset.solar_generation
-    );
+  const checkBox = (scenarioIndex, index, wind) => (event) => {
     const newInputValuesList = [...inputValuesList];
-    newInputValuesList[scenarioIndex] = {
-      ...inputValuesList[scenarioIndex],
-      dataset: {
-        ...inputValuesList[scenarioIndex].dataset,
-        renewable_generation,
-      },
-    };
+    let newWindSolarChecked = newInputValuesList[scenarioIndex].windSolarChecked;
+    let newImbalanceCongestionChecked = newInputValuesList[scenarioIndex].imbalanceCongestionChecked;
+
+    if (wind) {
+      console.log("wind checked");
+      newWindSolarChecked[index] = event.target.checked;
+
+      const renewable_generation = calculateRenewables(
+        newWindSolarChecked,
+        getParamValue(scenarioIndex, 9),
+        inputValuesList[scenarioIndex].dataset.wind_generation,
+        inputValuesList[scenarioIndex].dataset.solar_generation
+      );
+      newInputValuesList[scenarioIndex] = {
+        ...inputValuesList[scenarioIndex],
+        dataset: {
+          ...inputValuesList[scenarioIndex].dataset,
+          renewable_generation,
+        },
+      };
+    } else {
+      newImbalanceCongestionChecked[index] = event.target.checked;
+
+      let price_i_charge_new;
+      let price_i_discharge_new;
+      let price_c_new;
+      let volume_c_new;
+
+      const result = calculateMarkets(
+        newImbalanceCongestionChecked,
+        inputValuesList[scenarioIndex].dataset.price_i_charge,
+        inputValuesList[scenarioIndex].dataset.price_i_discharge,
+        inputValuesList[scenarioIndex].dataset.price_c,
+        inputValuesList[scenarioIndex].dataset.volume_c
+      );
+
+      if (result === null) {
+        return;
+      }
+      [price_i_charge_new, price_i_discharge_new, price_c_new, volume_c_new] = result;
+
+      newInputValuesList[scenarioIndex] = {
+        ...inputValuesList[scenarioIndex],
+        dataset: {
+          ...inputValuesList[scenarioIndex].dataset,
+          price_i_charge: price_i_charge_new,
+          price_i_discharge: price_i_discharge_new,
+          price_c: price_c_new,
+          volume_c: volume_c_new,
+        },
+        windSolarChecked: newWindSolarChecked,
+        imbalanceCongestionChecked: newImbalanceCongestionChecked,
+      };
+    }
+
     setInputValuesList(newInputValuesList);
 
-    checkIfAllowedToSolve(newWindSolarChecked, isServerRunning, inputValuesList);
+    checkIfAllowedToSolve(isServerRunning, newInputValuesList);
   };
 
   const calculateRenewables = (windSolarCheckedTemp, net_connection_temp, wind, solar) => {
@@ -208,6 +248,34 @@ function InputBox({
     }
   };
 
+  const calculateMarkets = (imbalanceCongestionCheckedTemp, take, feed, price_c, volume_c) => {
+    if (imbalanceCongestionCheckedTemp && take && feed && price_c && volume_c) {
+      let price_i_charge_temp = take;
+      let price_i_discharge_temp = feed;
+      let price_c_temp = price_c;
+      let volume_c_temp = volume_c;
+
+      if (!imbalanceCongestionCheckedTemp[0]) {
+        //price i charge and price i discharge all become 0
+        price_i_charge_temp = take.map((value) => 0);
+        price_i_discharge_temp = feed.map((value) => 0);
+        console.log("removing imbalance");
+      }
+
+      if (!imbalanceCongestionCheckedTemp[1]) {
+        //price c and volume c all become 0
+        price_c_temp = price_c.map((value) => 0);
+        volume_c_temp = volume_c.map((value) => 0);
+        console.log("removing congestion");
+      }
+
+      return [price_i_charge_temp, price_i_discharge_temp, price_c_temp, volume_c_temp];
+    } else {
+      console.error("Error: not all data has been imported.");
+      return null;
+    }
+  };
+
   // Change style of button depending on solving state
   const getButtonClassName = (isSolving) => {
     switch (isSolving) {
@@ -223,9 +291,10 @@ function InputBox({
 
   //Change text of button depending on solving state
   const getButtonText = (isSolving) => {
+    if (typeof isSolving === "string") {
+      return isSolving;
+    }
     switch (isSolving) {
-      case 0:
-        return "Input incomplete";
       case 1:
         return "Solve";
       case 2:
@@ -243,7 +312,7 @@ function InputBox({
 
   // Handle the click of the "Solve" button
   const handleSolveClick = () => {
-    if (isSolving === 0) {
+    if (typeof isSolving === "string") {
       //If solve is clicked when it is not allowed, normally impossible
       console.error("Error: not allowed to solve, not all data is ready.");
     } else if (isSolving === 1 || isSolving === 4 || isSolving === 3) {
@@ -280,7 +349,8 @@ function InputBox({
               solver: solver,
               scenarios: scenarios[index],
               YearDataset: inputValues.YearDataset,
-              windSolarChecked: JSON.stringify(windSolarChecked[index]),
+              windSolarChecked: JSON.stringify(inputValues.windSolarChecked),
+              imbalanceCongestionChecked: JSON.stringify(inputValues.imbalanceCongestionChecked),
             };
           };
 
@@ -358,9 +428,18 @@ function InputBox({
 
                     clearInterval(interval);
                   } else if (Data.status === "PENDING") {
-                    console.log(`Task Status: pending, ${Data.run_status}`);
+                    if (Data.run_status) {
+                      console.log(Data.run_status);
 
-                    setRunStatus(Data.run_status);
+                      //Data.run_status is an array of strings of every task, log them
+                      for (let i = 0; i < Data.run_status.length; i++) {
+                        console.log(`Task ${i}: ${Data.run_status[i]}`);
+                      }
+
+                      setRunStatus(Data.run_status);
+                    } else {
+                      console.log("Waiting for run_statii...");
+                    }
                   } else {
                     console.error("Error: undefined status");
                     setIsSolving(4);
@@ -399,7 +478,7 @@ function InputBox({
           });
       } else {
         console.error("Error: not all data has been imported.");
-        setIsSolving(0);
+        setIsSolving("Not all data has been imported.");
       }
     } else if (isSolving === 2) {
       // If cancelling the solve
@@ -428,14 +507,14 @@ function InputBox({
     setFetchData(null);
   };
 
-  const handleYearClick = (scenarioIndex, index, option) => () => {
-    const newSelectedYear = [...selectedYear];
+  const handleYearTCClick = (scenarioIndex, index, option) => () => {
+    const newSelectedYear = [...selectedYearTC];
     newSelectedYear[scenarioIndex] = option;
-    setSelectedYear(newSelectedYear);
+    setSelectedYearTC(newSelectedYear);
 
-    const newIsYearMenuOpen = [...isYearMenuOpen];
+    const newIsYearMenuOpen = [...isYearTCMenuOpen];
     newIsYearMenuOpen[scenarioIndex] = false;
-    setIsYearMenuOpen(newIsYearMenuOpen);
+    setIsYearTCMenuOpen(newIsYearMenuOpen);
 
     const batteryParameters = inputValuesList[scenarioIndex].batteryparams.map((param, i) => {
       if (i === 5) {
@@ -443,7 +522,7 @@ function InputBox({
       } else if (i === 6) {
         return { ...param, placeholder: kw_max[index] };
       } else if (i === 7) {
-        return { ...param, placeholder: fixedcharge[index] };
+        return { ...param, placeholder: vastrecht[index] };
       }
       return param; // Return unchanged for other params
     });
@@ -456,7 +535,25 @@ function InputBox({
     };
     setInputValuesList(newInputValues);
 
-    checkIfAllowedToSolve(windSolarChecked, isServerRunning, newInputValues);
+    checkIfAllowedToSolve(isServerRunning, newInputValues);
+  };
+
+  const handleYearDataClick = (scenarioIndex, option) => () => {
+    const newSelectedYearData = [...selectedYearData];
+    newSelectedYearData[scenarioIndex] = option;
+    setSelectedYearData(newSelectedYearData);
+
+    const newIsYearDataMenuOpen = [...isYearDataMenuOpen];
+    newIsYearDataMenuOpen[scenarioIndex] = false;
+    setIsYearDataMenuOpen(newIsYearDataMenuOpen);
+
+    //set YearDataset of inputValues
+    const newInputValues = [...inputValuesList];
+    newInputValues[scenarioIndex] = {
+      ...inputValuesList[scenarioIndex],
+      YearDataset: option,
+    };
+    setInputValuesList(newInputValues);
   };
 
   //Get value from inputValues, else placeholder (check if text entered)
@@ -497,11 +594,12 @@ function InputBox({
       setActiveTabInput(updatedScenarios.length > 0 ? updatedScenarios[0] : "");
     }
 
-    selectedYear.splice(index, 1);
-    isYearMenuOpen.splice(index, 1);
+    selectedYearTC.splice(index, 1);
+    selectedYearData.splice(index, 1);
+    isYearTCMenuOpen.splice(index, 1);
+    isYearDataMenuOpen.splice(index, 1);
     inputValuesList.splice(index, 1);
     isModelImported.splice(index, 1);
-    windSolarChecked.splice(index, 1);
     buttonText.splice(index, 1);
   };
 
@@ -510,12 +608,24 @@ function InputBox({
     const newScenarioId = `Scenario ${scenarios.length + 1}`;
     setScenarios([...scenarios, newScenarioId]);
 
-    setSelectedYear([...selectedYear, selectedYearText]);
-    setIsYearMenuOpen([...isYearMenuOpen, false]);
-    setInputValuesList([...inputValuesList, inputValuesTemplate]);
-    setIsModelImported([...isModelImported, false]);
-    setWindSolarChecked([...windSolarChecked, [true, true]]);
-    setButtonText([...buttonText, importText]);
+    // Use deep copy for complex structures like objects and arrays
+    const newSelectedYearTC = JSON.parse(JSON.stringify(selectedYearTC[selectedYearTC.length - 1]));
+    const newSelectedYearData = JSON.parse(JSON.stringify(selectedYearData[selectedYearData.length - 1]));
+    const newInputValues = JSON.parse(JSON.stringify(inputValuesList[inputValuesList.length - 1]));
+    const newIsModelImported = JSON.parse(JSON.stringify(isModelImported[isModelImported.length - 1]));
+    const newButtonText = JSON.parse(JSON.stringify(buttonText[buttonText.length - 1]));
+
+    // Primitive values can be directly added
+    const newIsYearTCMenuOpen = false;
+    const newIsYearDataMenuOpen = false;
+
+    setSelectedYearTC([...selectedYearTC, newSelectedYearTC]);
+    setSelectedYearData([...selectedYearData, newSelectedYearData]);
+    setIsYearTCMenuOpen([...isYearTCMenuOpen, newIsYearTCMenuOpen]);
+    setIsYearDataMenuOpen([...isYearDataMenuOpen, newIsYearDataMenuOpen]);
+    setInputValuesList([...inputValuesList, newInputValues]);
+    setIsModelImported([...isModelImported, newIsModelImported]);
+    setButtonText([...buttonText, newButtonText]);
   };
 
   //-------------------------------RENDER---------------------------------------
@@ -550,25 +660,129 @@ function InputBox({
                 )}
               </div>
 
-              <div className="button-container extra-spacing">
-                <label className="button-label">Year to solve</label>
+              {inputValuesList[scenarioIndex].batteryparams.map((field, index) => (
+                <div key={`field-${index}`}>
+                  {index === 2 ? (
+                    <>
+                      <div className="slider-container">
+                        <label className="slider-label" htmlFor="bess-slider">
+                          Bess ratio {inputValuesList[scenarioIndex].sliderValue} C
+                        </label>
+                        <input
+                          type="range"
+                          id="bess-slider"
+                          name="bess-slider"
+                          min="0.25"
+                          max="2"
+                          step="0.25"
+                          value={inputValuesList[scenarioIndex].sliderValue}
+                          onChange={(e) => {
+                            const newInputValues = [...inputValuesList];
+                            newInputValues[scenarioIndex] = {
+                              ...inputValuesList[scenarioIndex],
+                              sliderValue: e.target.value,
+                            };
+                            setInputValuesList(newInputValues);
+                          }}
+                        />
+                      </div>
+
+                      <label className="table-label extra-spacing">
+                        Maximal State of Charge (MWh):{" "}
+                        <strong>
+                          {inputValuesList[scenarioIndex].sliderValue && getParamValue(scenarioIndex, 1)
+                            ? formatNumbers(parseFloat(getParamValue(scenarioIndex, 1)) / parseFloat(inputValuesList[scenarioIndex].sliderValue))
+                            : null}
+                        </strong>
+                      </label>
+                    </>
+                  ) : null}
+
+                  {index !== 9 ? (
+                    <div
+                      key={index + "  batteryparams"}
+                      className={`field-container ${index === 0 || index === 4 || index === 7 ? "extra-spacing" : ""}`}
+                    >
+                      <label className="label_input" htmlFor={`input${index}`}>
+                        {field.label}
+                      </label>
+                      <input
+                        className="entry_input_field"
+                        type="number"
+                        id={`input${index}`}
+                        placeholder={field.placeholder}
+                        value={field.value}
+                        onChange={(event) => handleInputChange(scenarioIndex, index, event)}
+                        onInput={(event) => {
+                          const value = event.target.value;
+                          if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
+                            event.target.setCustomValidity("Only decimal numbers are allowed.");
+                          } else {
+                            event.target.setCustomValidity("");
+                          }
+                        }}
+                        pattern="^[0-9]*[.,]?[0-9]*$"
+                        title="Only decimal numbers are allowed"
+                      />
+                    </div>
+                  ) : null}
+
+                  {index === 4 ? (
+                    <div className="button-container">
+                      <label className="button-label">Transport costs</label>
+
+                      <div className="dropdown-menu">
+                        <button
+                          onClick={() => {
+                            const newIsYearMenuOpen = [...isYearTCMenuOpen];
+                            newIsYearMenuOpen[scenarioIndex] = !newIsYearMenuOpen[scenarioIndex];
+                            setIsYearTCMenuOpen(newIsYearMenuOpen);
+                          }}
+                          className={`dropdown-button ${selectedYearTC[scenarioIndex] !== selectedYearText ? "" : "action-needed-button"}`}
+                        >
+                          {selectedYearTC[scenarioIndex]}
+                        </button>
+
+                        {isYearTCMenuOpen[scenarioIndex] && (
+                          <div className="dropdown-options">
+                            {yearOptions.map((option, index) => (
+                              <div
+                                key={index + "  yeardropdown"}
+                                onClick={handleYearTCClick(scenarioIndex, index, option)}
+                                className="dropdown-option"
+                              >
+                                {option}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+
+              <hr />
+
+              <div className="button-container">
+                <label className="button-label">Year</label>
 
                 <div className="dropdown-menu">
                   <button
                     onClick={() => {
-                      const newIsYearMenuOpen = [...isYearMenuOpen];
+                      const newIsYearMenuOpen = [...isYearDataMenuOpen];
                       newIsYearMenuOpen[scenarioIndex] = !newIsYearMenuOpen[scenarioIndex];
-                      setIsYearMenuOpen(newIsYearMenuOpen);
+                      setIsYearDataMenuOpen(newIsYearMenuOpen);
                     }}
-                    className={`dropdown-button ${selectedYear[scenarioIndex] !== selectedYearText ? "" : "action-needed-button"}`}
+                    className={`dropdown-button ${selectedYearData[scenarioIndex] !== selectedYearText ? "" : "action-needed-button"}`}
                   >
-                    {selectedYear[scenarioIndex]}
+                    {selectedYearData[scenarioIndex]}
                   </button>
 
-                  {isYearMenuOpen[scenarioIndex] && (
+                  {isYearDataMenuOpen[scenarioIndex] && (
                     <div className="dropdown-options">
                       {yearOptions.map((option, index) => (
-                        <div key={index + "  yeardropdown"} onClick={handleYearClick(scenarioIndex, index, option)} className="dropdown-option">
+                        <div key={index + "  yeardropdown"} onClick={handleYearDataClick(scenarioIndex, option)} className="dropdown-option">
                           {option}
                         </div>
                       ))}
@@ -576,72 +790,6 @@ function InputBox({
                   )}
                 </div>
               </div>
-
-              {inputValuesList[scenarioIndex].batteryparams.map((field, index) => (
-                <>
-                  {index === 1 ? (
-                    <div className="slider-container">
-                      <label className="slider-label" htmlFor="bess-slider">
-                        Bess ratio {inputValuesList[scenarioIndex].sliderValue} C
-                      </label>
-                      <input
-                        type="range"
-                        id="bess-slider"
-                        name="bess-slider"
-                        min="0.25"
-                        max="2"
-                        step="0.25"
-                        value={inputValuesList[scenarioIndex].sliderValue}
-                        onChange={(e) => {
-                          const newInputValues = [...inputValuesList];
-                          newInputValues[scenarioIndex] = {
-                            ...inputValuesList[scenarioIndex],
-                            sliderValue: e.target.value,
-                          };
-                          setInputValuesList(newInputValues);
-                        }}
-                      />
-                    </div>
-                  ) : null}
-                  <div
-                    key={index + "  batteryparams"}
-                    className={`field-container ${index === 0 || index === 4 || index === 7 ? "extra-spacing" : ""}`}
-                  >
-                    <label className="label_input" htmlFor={`input${index}`}>
-                      {field.label}
-                    </label>
-                    <input
-                      className="entry_input_field"
-                      type="number"
-                      id={`input${index}`}
-                      placeholder={field.placeholder}
-                      value={field.value}
-                      onChange={(event) => handleInputChange(scenarioIndex, index, event)}
-                      onInput={(event) => {
-                        const value = event.target.value;
-                        if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
-                          event.target.setCustomValidity("Only decimal numbers are allowed.");
-                        } else {
-                          event.target.setCustomValidity("");
-                        }
-                      }}
-                      pattern="^[0-9]*[.,]?[0-9]*$"
-                      title="Only decimal numbers are allowed"
-                    />
-                  </div>
-                  {index === 1 ? (
-                    <label className="table-label extra-spacing">
-                      Maximal State of Charge (MWh):{" "}
-                      <strong>
-                        {inputValuesList[scenarioIndex].sliderValue && getParamValue(scenarioIndex, 1)
-                          ? formatNumbers(parseFloat(getParamValue(scenarioIndex, 1)) / parseFloat(inputValuesList[scenarioIndex].sliderValue))
-                          : null}
-                      </strong>
-                    </label>
-                  ) : null}
-                  {index === 8 ? <hr /> : null}
-                </>
-              ))}
 
               <ImportButton
                 setInputValuesList={setInputValuesList}
@@ -653,8 +801,8 @@ function InputBox({
                 setButtonText={setButtonText}
                 netConnection={getParamValue(scenarioIndex, 9)}
                 calculateRenewables={calculateRenewables}
-                windSolarChecked={windSolarChecked}
                 scenarioIndex={scenarioIndex}
+                calculateMarkets={calculateMarkets}
               />
 
               <div className="checkbox-group-container">
@@ -667,8 +815,8 @@ function InputBox({
                     id="customCheckboxWind"
                     className="styled-checkbox"
                     disabled={false}
-                    defaultChecked={windSolarChecked[scenarioIndex][0]}
-                    onChange={windSolarCheckbox(scenarioIndex, 0)}
+                    defaultChecked={inputValuesList[scenarioIndex].windSolarChecked[0]}
+                    onChange={checkBox(scenarioIndex, 0, true)}
                   />
                 </div>
 
@@ -681,10 +829,62 @@ function InputBox({
                     id="customCheckboxSolar"
                     className="styled-checkbox"
                     disabled={false}
-                    defaultChecked={windSolarChecked[scenarioIndex][1]}
-                    onChange={windSolarCheckbox(scenarioIndex, 1)}
+                    defaultChecked={inputValuesList[scenarioIndex].windSolarChecked[1]}
+                    onChange={checkBox(scenarioIndex, 1, true)}
                   />
                 </div>
+              </div>
+
+              <div className="checkbox-group-container">
+                <label className="label_input" htmlFor="customCheckboxWind">
+                  Imbalance
+                </label>
+                <div className="checkbox-container">
+                  <input
+                    type="checkbox"
+                    id="customCheckboxWind"
+                    className="styled-checkbox"
+                    disabled={false}
+                    defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]}
+                    onChange={checkBox(scenarioIndex, 0, false)}
+                  />
+                </div>
+
+                <label className="label_input" htmlFor="customCheckboxSolar">
+                  Congestion
+                </label>
+                <div className="checkbox-container">
+                  <input
+                    type="checkbox"
+                    id="customCheckboxSolar"
+                    className="styled-checkbox"
+                    disabled={false}
+                    defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]}
+                    onChange={checkBox(scenarioIndex, 1, false)}
+                  />
+                </div>
+              </div>
+
+              <div className={`field-container`}>
+                <label className="label_input">{inputValuesList[scenarioIndex].batteryparams[9].label}</label>
+                <input
+                  className="entry_input_field"
+                  type="number"
+                  id={`input9`}
+                  placeholder={inputValuesList[scenarioIndex].batteryparams[9].placeholder}
+                  value={inputValuesList[scenarioIndex].batteryparams[9].value}
+                  onChange={(event) => handleInputChange(scenarioIndex, 9, event)}
+                  onInput={(event) => {
+                    const value = event.target.value;
+                    if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
+                      event.target.setCustomValidity("Only decimal numbers are allowed.");
+                    } else {
+                      event.target.setCustomValidity("");
+                    }
+                  }}
+                  pattern="^[0-9]*[.,]?[0-9]*$"
+                  title="Only decimal numbers are allowed"
+                />
               </div>
 
               <div className="button-container">
@@ -710,7 +910,7 @@ function InputBox({
           <div className="dropdown-menu">
             <button
               onClick={() => setIsSolverMenuOpen(!isSolverMenuOpen)}
-              className={`dropdown-button ${selectedSolver !== selectedSolverText ? "" : "action-needed-button"}`}
+              className={`dropdown-button solver-padding ${selectedSolver !== selectedSolverText ? "" : "action-needed-button"}`}
             >
               {selectedSolver}
             </button>
@@ -742,22 +942,31 @@ function InputBox({
             </button>
           )}
 
-          <button className={`button ${getButtonClassName(isSolving)}`} style={{ flex: 8 }} onClick={handleSolveClick} disabled={isSolving === 0}>
+          <button
+            className={`button ${getButtonClassName(isSolving)}`}
+            style={{ flex: 8 }}
+            onClick={handleSolveClick}
+            disabled={typeof isSolving === "string"}
+          >
             {getButtonText(isSolving)}
           </button>
 
-          {isSolving === 3 && (
+          {resultSolver && Object.keys(resultSolver).length > 0 && (
             <button className="save-button" onClick={handleSaveClick}>
               <img src="cablepooling/img/saveicon.png" alt="" />
             </button>
           )}
         </div>
 
-        {runStatus != null && (
-          <label className="info-label">
-            Status: <strong>{runStatus}</strong>
-          </label>
-        )}
+        {Array.isArray(runStatus) && runStatus.length > 0
+          ? runStatus.map((status, index) => (
+              <div key={index}>
+                <label className="info-label">
+                  Task {index}: <strong>{status}</strong>
+                </label>
+              </div>
+            ))
+          : null}
       </div>
     </div>
   );

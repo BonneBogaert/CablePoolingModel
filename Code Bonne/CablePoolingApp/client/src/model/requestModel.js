@@ -11,6 +11,7 @@ class requestModel {
     this.volume_c = data.volume_c;
     this.renewable_generation = data.renewable_generation;
     this.solar_generation = data.solar_generation;
+    this.wind_generation = data.wind_generation;
     this.weekly_intervals_int = data.weekly_intervals_int;
 
     this.efficiency = data.finalEntries[0];
@@ -20,7 +21,7 @@ class requestModel {
     this.curtailment_cost = data.finalEntries[4];
     this.kwcontract_costs = data.finalEntries[5];
     this.kwmax_costs = data.finalEntries[6];
-    this.fixedcharge = data.finalEntries[7];
+    this.vastrecht = data.finalEntries[7];
     this.tot_cycles = data.finalEntries[8];
     this.net_connection = data.finalEntries[9];
 
@@ -28,6 +29,7 @@ class requestModel {
     this.solver = data.solver;
     this.scenarios = data.scenarios;
     this.windSolarChecked = data.windSolarChecked;
+    this.imbalanceCongestionChecked = data.imbalanceCongestionChecked;
   }
 }
 
