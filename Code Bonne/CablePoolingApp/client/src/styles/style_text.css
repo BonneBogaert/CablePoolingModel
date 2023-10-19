@@ -7,17 +7,17 @@
   width: 15%;
   padding: var(--padding_tiny_h) var(--padding_tiny_w);
   border: 1px solid var(--darker_white);
-  border-radius: var(--padding_medium_h);  /* This will round the corners of the input field */
+  border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
   font-size: var(--font_entry);
-  outline: none;  /* This will remove the browser default outline on focus */
+  outline: none; /* This will remove the browser default outline on focus */
 }
 
 .entry_input_field_day {
   width: 8%;
   border: 1px solid var(--darker_white);
-  border-radius: var(--padding_medium_h);  /* This will round the corners of the input field */
+  border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
   font-size: var(--font_entry);
-  outline: none;  /* This will remove the browser default outline on focus */
+  outline: none; /* This will remove the browser default outline on focus */
   text-align: center;
 }
 
@@ -26,7 +26,7 @@
 }
 
 .box-title {
-  font-size: var(--font_title_box); 
+  font-size: var(--font_title_box);
   margin-bottom: var(--padding_big_h);
 }
 
@@ -38,7 +38,7 @@
 
 .title-container {
   display: flex;
-  justify-content: center; 
+  justify-content: center;
   align-self: center;
   position: absolute;
   left: 50%;
@@ -79,7 +79,7 @@ input[type="number"] {
 }
 
 .extra-spacing {
-  padding-bottom: var(--padding_medium_h); 
+  padding-bottom: var(--padding_medium_h);
 }
 
 .status-container {
@@ -87,25 +87,16 @@ input[type="number"] {
   flex: 1;
 }
 
-.server_input, .version {
+.server_input,
+.version {
   font-size: var(--font_text);
   margin-bottom: 5px;
 }
 
-.online .status {
+.online {
   color: green;
 }
 
-.offline .status {
-  color: red;
-}
-
-/* For Online Status */
-.online .status {
-  color: green;
-}
-
-/* For Offline Status */
-.offline .status {
+.offline {
   color: red;
 }

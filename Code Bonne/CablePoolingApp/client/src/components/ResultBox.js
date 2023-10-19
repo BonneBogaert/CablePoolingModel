@@ -4,7 +4,6 @@ import { formatNumbers } from "../utils";
 import GraphService from "./GraphService";
 
 function ResultBox({
-  inputValues,
   inputSolver,
   calculatedMarketRenewables,
   marketGraphConfigs,
@@ -74,11 +73,12 @@ function ResultBox({
         <button className={`tab ${activeTab === "tab3" ? "active" : ""}`} id="tab3" onClick={() => setActiveTab("tab3")}>
           Expenses
         </button>
-        {Object.values(inputSolver).some((input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output) && (
-          <button className={`tab ${activeTab === "tab4" ? "active" : ""}`} id="tab4" onClick={() => setActiveTab("tab4")}>
-            Battery size comparison
-          </button>
-        )}
+        {Object.keys(inputSolver).length > 0 &&
+          Object.values(inputSolver).some((input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output) && (
+            <button className={`tab ${activeTab === "tab4" ? "active" : ""}`} id="tab4" onClick={() => setActiveTab("tab4")}>
+              Battery size comparison
+            </button>
+          )}
       </div>
 
       {activeTab === "tab1" && (
@@ -113,9 +113,10 @@ function ResultBox({
                       return numA - numB;
                     })
                     .map((field, index) => {
-                      const tabID = `tab${index + 1}`;
-                      return (
-                        <>
+                      if (inputSolver[field].testPower === null) {
+                        const tabID = `tab${index + 1}`;
+
+                        return (
                           <button
                             key={tabID}
                             className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
@@ -127,8 +128,9 @@ function ResultBox({
                           >
                             {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
                           </button>
-                        </>
-                      );
+                        );
+                      }
+                      return null;
                     })}
               </div>
 
@@ -193,7 +195,7 @@ function ResultBox({
           </div>
           <div className="graph-content">
             <div className="graph-content-box">
-              {marketGraphConfigs[activeTaskID] && (
+              {Object.keys(inputSolver).length > 0 && inputSolver[activeTaskID].imbalanceCongestionChecked[0] && marketGraphConfigs[activeTaskID] && (
                 <div className="graph-item large">
                   <Bar data={marketGraphConfigs[activeTaskID].priceIconfig.data} options={marketGraphConfigs[activeTaskID].priceIconfig.options} />
                   <img
@@ -204,8 +206,7 @@ function ResultBox({
                   />
                 </div>
               )}
-
-              {marketGraphConfigs[activeTaskID] && (
+              {Object.keys(inputSolver).length > 0 && inputSolver[activeTaskID].imbalanceCongestionChecked[1] && marketGraphConfigs[activeTaskID] && (
                 <div className="graph-item large">
                   <Bar
                     data={marketGraphConfigs[activeTaskID].congestionConfig.data}
@@ -267,9 +268,10 @@ function ResultBox({
                       return numA - numB;
                     })
                     .map((field, index) => {
-                      const tabID = `tab${index + 1}`;
-                      return (
-                        <>
+                      if (inputSolver[field].testPower === null) {
+                        const tabID = `tab${index + 1}`;
+
+                        return (
                           <button
                             key={tabID}
                             className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
@@ -281,8 +283,9 @@ function ResultBox({
                           >
                             {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
                           </button>
-                        </>
-                      );
+                        );
+                      }
+                      return null;
                     })}
               </div>
 
@@ -323,7 +326,7 @@ function ResultBox({
                         safeRetrieveNested(calculatedTransportCosts, activeTaskID, "KWMax") !== null &&
                         safeRetrieveNested(calculatedTransportCosts, activeTaskID, "Charge_peak_week") !== null &&
                         Array.from({ length: calculatedTransportCosts[activeTaskID].KWMax.length }).map((_, index) => (
-                          <tr key={index}>
+                          <tr key={"transport" + index}>
                             <td className="cell-style">
                               <span className="table-text">Week {index + 1}</span>
                             </td>
@@ -385,8 +388,8 @@ function ResultBox({
 
               <label className="table-label">
                 Possible max transport costs [
-                {inputSolver[activeTaskID]
-                  ? Math.min(parseFloat(inputSolver[activeTaskID].power_output), parseFloat(inputSolver[activeTaskID].net_connection))
+                {Object.keys(inputSolver).length > 0
+                  ? Math.min(parseFloat(inputSolver[activeTaskID].power_output), parseFloat(inputSolver[activeTaskID].grid_connection))
                   : ""}{" "}
                 MW] (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleTotTransport")}</strong>
               </label>
@@ -471,9 +474,10 @@ function ResultBox({
                       return numA - numB;
                     })
                     .map((field, index) => {
-                      const tabID = `tab${index + 1}`;
-                      return (
-                        <>
+                      if (inputSolver[field].testPower === null) {
+                        const tabID = `tab${index + 1}`;
+
+                        return (
                           <button
                             key={tabID}
                             className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
@@ -483,27 +487,26 @@ function ResultBox({
                               setActiveTaskID(field);
                             }}
                           >
-                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"}
+                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
                           </button>
-                        </>
-                      );
+                        );
+                      }
+                      return null;
                     })}
               </div>
 
-              {
-                /*random to check*/ calculatedExpensiveInfo[activeTaskID] && (
-                  <div className="field-container">
-                    <label className="label_input">Day of year selector: </label>
-                    <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
-                      -
-                    </button>
-                    <input className="entry_input_field_day" type="number" min="1" max="365" onChange={handleDaySelectChange} value={daySelect} />
-                    <button className="day-button" onClick={() => handleDayButtonClick(1)}>
-                      +
-                    </button>
-                  </div>
-                )
-              }
+              {calculatedExpensiveInfo[activeTaskID] && (
+                <div className="field-container">
+                  <label className="label_input">Day of year selector: </label>
+                  <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
+                    -
+                  </button>
+                  <input className="entry_input_field_day" type="number" min="1" max="365" onChange={handleDaySelectChange} value={daySelect} />
+                  <button className="day-button" onClick={() => handleDayButtonClick(1)}>
+                    +
+                  </button>
+                </div>
+              )}
 
               <hr />
 
@@ -638,48 +641,58 @@ function ResultBox({
                   />
                 </div>
               )}
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
-                <div className="graph-item large">
-                  <Bar
-                    data={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.data}
-                    options={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")}
-                  />
-                </div>
-              )}
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].CongestionChargingConfig && (
-                <div className="graph-item large">
-                  <Bar
-                    data={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.data}
-                    options={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
-                  />
-                </div>
-              )}
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].revenuePowerMarkets && (
-                <div className="graph-item large">
-                  <Bar
-                    data={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.data}
-                    options={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")}
-                  />
-                </div>
-              )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
+                expenseGraphConfigs[activeTaskID] &&
+                expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.data}
+                      options={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")}
+                    />
+                  </div>
+                )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
+                expenseGraphConfigs[activeTaskID] &&
+                expenseGraphConfigs[activeTaskID].CongestionChargingConfig && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.data}
+                      options={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
+                    />
+                  </div>
+                )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
+                expenseGraphConfigs[activeTaskID] &&
+                expenseGraphConfigs[activeTaskID].revenuePowerMarkets && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.data}
+                      options={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")}
+                    />
+                  </div>
+                )}
             </div>
           </div>
         </div>
@@ -693,6 +706,20 @@ function ResultBox({
           </div>
           <div className="graph-content">
             <div className="graph-content-box">
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.absolutePricePower && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig.absolutePricePower.data}
+                    options={batteryComparisonGraphConfig.absolutePricePower.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.absolutePricePower, "Line")}
+                  />
+                </div>
+              )}
               {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePowerRelation && (
                 <div className="graph-item large">
                   <Line
@@ -729,6 +756,20 @@ function ResultBox({
                     alt="Expand"
                     className="expand-icon"
                     onClick={() => expandGraph(batteryComparisonGraphConfig.ShareTCRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.cyclesPowerRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig.cyclesPowerRelation.data}
+                    options={batteryComparisonGraphConfig.cyclesPowerRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.cyclesPowerRelation, "Line")}
                   />
                 </div>
               )}

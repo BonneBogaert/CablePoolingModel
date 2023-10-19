@@ -23,7 +23,7 @@ class requestModel {
     this.kwmax_costs = data.finalEntries[6];
     this.vastrecht = data.finalEntries[7];
     this.tot_cycles = data.finalEntries[8];
-    this.net_connection = data.finalEntries[9];
+    this.grid_connection = data.finalEntries[9];
 
     this.bess_cvalue = data.bess_cvalue;
     this.solver = data.solver;

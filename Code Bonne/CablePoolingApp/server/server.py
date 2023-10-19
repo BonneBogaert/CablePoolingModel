@@ -179,50 +179,97 @@ def fetch_pricec(target_year):
     return pricePerMonth
 
 
-@app.route('/cablepooling/scrape/<year>', methods=['GET'])
-def scrape_data(year):
-    print(">>>Scraping GOPACS data for year", year)
+def clean_and_extract_data(df, field, key):
+    flat_list = []
 
     try:
-        volumec = fetch_volumec(year)
-        pricec = fetch_pricec(year)
+        # Replace unwanted characters and convert to float
+        df[key] = df[key].astype(str).str.replace("€", "").str.replace(",", ".").str.replace(" ", "").str.strip()
+        df[key] = pd.to_numeric(df[key], errors='coerce')
 
-        if volumec and pricec:
-            print(">>>Successfully retrieved congestion data for year", year)
-            # Saving data to JSON file
-            # with open(f"Code Bonne/CablePoolingApp/flask-server/output/volumec_{year}.json", 'w', encoding='utf-8') as file:
-            #    json.dump(volumec, file, ensure_ascii=False, indent=4)
+        # Group by 'field' and convert each group to a list
+        grouped = df.groupby(field)[key].apply(list)
 
-            print(">>>Price c", pricec)
+        # Flatten the list of lists into a single list
+        for sublist in grouped:
+            flat_list.extend(sublist)
 
-            # Call the function
-            gopacs = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
+        return flat_list
+
+    except KeyError as e:
+        print(f"KeyError: {e} not found in DataFrame")
+        return []
+
+
+@app.route('/cablepooling/fetch/<year>', methods=['GET'])
+def scrape_data(year):
+    print(">>>Getting GOPACS data for year", year)
+
+    # Check if year is current year
+    if int(year) == datetime.now().year:
+        try:
+            print(">>>Fetching data from GOPACS API")
+            volumec = fetch_volumec(year)
+            pricec = fetch_pricec(year)
+
+            if volumec and pricec:
+                print(">>>Successfully retrieved congestion data for year", year)
+                # Saving data to JSON file
+                # with open(f"Code Bonne/CablePoolingApp/flask-server/output/volumec_{year}.json", 'w', encoding='utf-8') as file:
+                #    json.dump(volumec, file, ensure_ascii=False, indent=4)
+
+                print(">>>Price c", pricec)
+
+                # Call the function
+                gopacs = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
+
+                return jsonify({
+                    "state": "SUCCESS",
+                    "gopacs": gopacs,
+                    "message": f"Data for year {year} saved successfully!"
+                }), 200
+        except requests.RequestException as e:
+            print(">>>Error during request: %s", str(e))
+            return jsonify({
+                "state": "ERROR",
+                "message": "Failed due to network error."
+            }), 500
+
+    else:
+        try:
+            print(">>>Data saved, sending data from file")
+            # Fetch data from sheet file
+            market_data_folder = "Code Bonne\\CablePoolingApp\\server\\market_data"
+            congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
+            df = pd.read_excel(congestion_filepath, engine='openpyxl')
+
+            df = df.fillna(0)
+
+            gopacs = df.to_dict(orient='list')
 
             return jsonify({
                 "state": "SUCCESS",
                 "gopacs": gopacs,
                 "message": f"Data for year {year} saved successfully!"
-            })
-        else:
+            }), 200
+        except Exception as e:
+            print(e)
             return jsonify({
                 "state": "ERROR",
-                "message": "Failed to retrieve data."
+                "message": "Cannot find data for the selected year."
             }), 500
-
-    except requests.RequestException as e:
-        print(">>>Error during request: %s", str(e))
-        return jsonify({
-            "state": "ERROR",
-            "message": "Failed due to network error."
-        }), 500
+    return jsonify({
+        "state": "ERROR",
+        "message": "Failed to fetch data."
+    }), 500
 
 
-def safe_float_convert(val, return_int=False):
+def safe_float_convert(val):
     if val is None:
         return None
 
     if isinstance(val, (float, int)):
-        return int(val) if return_int and val == int(val) else float(val)
+        return int(val) if val == int(val) else float(val)
 
     if isinstance(val, str):
         cleaned_value = val.replace(',', '.').replace('€', '').replace(' ', '')
@@ -232,16 +279,16 @@ def safe_float_convert(val, return_int=False):
                 f_val = float(cleaned_value)
             else:
                 f_val = int(cleaned_value)
-            return int(f_val) if return_int and f_val == int(f_val) else f_val
+            return int(f_val) if f_val == int(f_val) else f_val
         except ValueError:
             pass  # Handle below
 
     return None
 
 
-def single_scenario_computation(task_id, task_ids, session_id, label, efficiency, power_output, Bess_value,
+def single_scenario_computation(task_id, session_id, label, efficiency, power_output, Bess_value,
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
-                                vastrecht, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                                vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                                 imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
                                 renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count):
     print(">>>Starting computation for Task ID: ", task_id)
@@ -256,11 +303,13 @@ def single_scenario_computation(task_id, task_ids, session_id, label, efficiency
 
     computations[session_id][task_id] = comp  # Store the computation object for each task ID in the Session ID
 
+    efficiency /= 100  # Convert to fit between 0 and 1
+
     try:
         computation_results = comp.start_computation(
             solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation,
             solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, Bess_value, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, net_connection, task_id)
+            curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, task_id)
 
         if computation_results is None:
             print(">>> start_computation returned None")
@@ -273,9 +322,13 @@ def single_scenario_computation(task_id, task_ids, session_id, label, efficiency
 
     if solver_results is not None and modelConstrained is not None:
         try:
+            testPower = None
+            if power_output is not None and power_output == 1:
+                testPower = True
+
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
                                           windSolarChecked, imbalanceCongestionChecked, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
-                                          weekly_intervals_count, net_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label)
+                                          weekly_intervals_count, grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, testPower)
 
             if result_object is not None:
                 result = result_object.to_dict()
@@ -300,10 +353,11 @@ def threaded_compute_session(task_ids, session_id, data_array):
     task_data_map = list(zip(task_ids, data_array))
     tasks = []
     success = 1
+    oneMWAdded = False
 
     for task_id, data in task_data_map:
         # Use list comprehension with the utility function.
-        timesteps = [safe_float_convert(step, return_int=True) for step in data.get('timesteps', [])]
+        timesteps = [safe_float_convert(step) for step in data.get('timesteps', [])]
         price_i_charge = [safe_float_convert(val) for val in data.get('price_i_charge', [])]
         price_i_discharge = [safe_float_convert(val) for val in data.get('price_i_discharge', [])]
         price_c = [safe_float_convert(val) for val in data.get('price_c', [])]
@@ -312,20 +366,20 @@ def threaded_compute_session(task_ids, session_id, data_array):
         solar_generation = [safe_float_convert(val) for val in data.get('solar_generation', [])]
         wind_generation = [safe_float_convert(val) for val in data.get('wind_generation', [])]
 
-        weekly_intervals_int = [[safe_float_convert(item, return_int=True) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
+        weekly_intervals_int = [[safe_float_convert(item) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
         weekly_intervals_count = len(weekly_intervals_int)
 
         # For singular float values, use the utility function directly.
         efficiency = safe_float_convert(data.get('efficiency'))
         Bess_value = safe_float_convert(data.get('bess_cvalue'))
-        power_output = safe_float_convert(data.get('power_output'), True)
+        power_output = safe_float_convert(data.get('power_output'))
         charge_cost = safe_float_convert(data.get('charge_cost'))
         discharge_cost = safe_float_convert(data.get('discharge_cost'))
         curtailment_cost = safe_float_convert(data.get('curtailment_cost'))
         KWcontract_costs = safe_float_convert(data.get('kwcontract_costs'))
         KWmax_costs = safe_float_convert(data.get('kwmax_costs'))
         vastrecht = safe_float_convert(data.get('vastrecht'))
-        net_connection = safe_float_convert(data.get('net_connection'))
+        grid_connection = safe_float_convert(data.get('grid_connection'))
         tot_cycles = safe_float_convert(data.get('tot_cycles'))
 
         yearDataset = data.get('yearDataset')
@@ -360,7 +414,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
             'KWcontract_costs': KWcontract_costs,
             'KWmax_costs': KWmax_costs,
             'vastrecht': vastrecht,
-            'net_connection': net_connection,
+            'grid_connection': grid_connection,
             'tot_cycles': tot_cycles,
             'solver': solver,
             'yearDataset': yearDataset,
@@ -384,14 +438,28 @@ def threaded_compute_session(task_ids, session_id, data_array):
                 break
 
         if success == 1:
-            tasks.append((task_id, task_ids, session_id, label, efficiency, power_output, Bess_value,
+            tasks.append((task_id, session_id, label, efficiency, power_output, Bess_value,
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
-                          vastrecht, net_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                          vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                           imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
                           renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count))
 
+        # If tasks length is greater or equal to 2, and there is a difference in power_output between the two tasks, add a third task with a power_output of 1 and make this the first one to solve/in the list
+        if oneMWAdded == False and len(tasks) >= 2 and tasks[0][4] != tasks[1][4]:
+            oneMWAdded = True
+            # make a new taskID
+            newTaskID = str(uuid.uuid4())
+            # add the new task to the tasks list
+
+            print(">>>Adding 1MW task")
+            tasks.insert(0, (newTaskID, tasks[0][1], tasks[0][2], tasks[0][3], 1, tasks[0][5],
+                             tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
+                             tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
+                             tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
+                             tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27]))
+
     if success == 1:
-        if len(task_ids) >= 3:
+        if len(tasks) >= 3:
             print(">>>Starting computation with ProcessPoolExecutor")
 
             num_cores = os.cpu_count() or 8
@@ -510,9 +578,7 @@ def compute_status(session_id):
                     else:
                         run_status[session_id][idx] = "No computation found"
 
-                print(">>>Run status:", run_status[session_id])
                 return jsonify({"status": "PENDING", "run_status": run_status[session_id]})
-
             return jsonify({"status": "PENDING"})
         elif status == "FAILURE":
             return jsonify({"status": "FAILURE"})

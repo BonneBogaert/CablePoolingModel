@@ -31,19 +31,16 @@ import "./styles/styles.css";
 
 //TODO: v1.1
 //add more solvers
-//When clicking solve, check wether all fields are valid types
 //license file solver local
 
 //TODO: v2.0
 //Translate to dutch button
 //documentation button (link to github?)
-//dropdown button icon
 //empty template excel to download to get format
 //double click start_services.cmd to start server
 
 //TODO: v3.0
 //load defaults for battery park dropdown?
-//load previous simulations
 
 //Vragen Gijs
 //GOPACS 1 maand mist voor price data may
@@ -60,7 +57,7 @@ function WebApp() {
   const inputValuesTemplate = {
     // Input fields for the battery parameters
     batteryparams: [
-      { label: "Efficiency (%) (Single trip)", placeholder: "0.922", value: "" },
+      { label: "Efficiency (%) (Single trip)", placeholder: "92.2", value: "" },
       { label: "Power output (MW)", placeholder: "56", value: "" },
       { label: "Charge cost (€/MWh)", placeholder: "41.79", value: "" },
       { label: "Discharge cost (€/MWh)", placeholder: "41.79", value: "" },
@@ -69,7 +66,7 @@ function WebApp() {
       { label: "KWmax cost (€/kW)", placeholder: "", value: "" },
       { label: "Vastrecht (€/Year)", placeholder: "", value: "" },
       { label: "Total cycles", placeholder: "7000", value: "" },
-      { label: "Net connection (MW)", placeholder: "200", value: "" },
+      { label: "Grid connection (MW)", placeholder: "200", value: "" },
     ],
     // Slider value for the battery ratio
     sliderValue: 0.5,
@@ -108,7 +105,7 @@ function WebApp() {
   //Strings
   const [activeTab, setActiveTab] = useState("tab1"); // Track active results tab, default is first one
   const [activeResultsTab, setActiveResultsTab] = useState("tab1"); // Track active results tab, default is first one
-  const [runStatus, setRunStatus] = useState(null); //Solver status text
+  const [runStatus, setRunStatus] = useState([]); //Solver status text
 
   //Integers
   const [daySelect, setDaySelect] = useState(1); // Check which date is selected
@@ -216,7 +213,7 @@ function WebApp() {
   // Function to check the server status
   const checkServerStatus = useCallback(
     (needsToFetch) => {
-      console.log("rendering webapp");
+      setIsLoading(false);
 
       fetch("/cablepooling/get_state")
         .then((response) => {
@@ -228,8 +225,7 @@ function WebApp() {
         })
         .then((data) => {
           if (data.state && data.state === "running") {
-            console.log("Server is running.");
-            setIsLoading(false);
+            console.log("Server is ONLINE!");
             setIsServerRunning(true);
 
             checkIfAllowedToSolve(true, inputValuesList);
@@ -238,7 +234,7 @@ function WebApp() {
               fetchResults();
             }
           } else {
-            console.log("Server is not running.");
+            console.log("Server is OFFLINE.");
 
             setIsLoading(false);
           }
@@ -353,9 +349,9 @@ function WebApp() {
 
       //max possible transport costs
       const max_KWMax_possible =
-        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.net_connection)) * taskInput.KWmax_costs * 1000 * 52;
+        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWmax_costs * 1000 * 52;
       const max_KWContract_possible =
-        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.net_connection)) * taskInput.KWcontract_costs * 1000;
+        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWcontract_costs * 1000;
       const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
 
       //KWMax costs reduced due to weeks of lower grid charge
@@ -553,11 +549,14 @@ function WebApp() {
     console.log("setBatteryComparison");
 
     const powerList_temp = [];
-    const revenueList_temp = [];
-    const profitList_temp = [];
-    const RevenueListMinusTransport = [];
+    const revenueMWList_temp = [];
+    const profitMWList_temp = [];
+    const RevenueMWListMinusTransport = [];
     const yearlyPeak_temp = [];
     const shareTC_temp = [];
+    const revenueList_temp = [];
+    const profitList_temp = [];
+    const cycles_temp = [];
 
     for (let taskId in inputSolver) {
       powerList_temp.push(parseFloat(inputSolver[taskId].power_output));
@@ -567,12 +566,16 @@ function WebApp() {
         console.log("taskExpensiveInfo is undefined or null");
         return;
       }
-      revenueList_temp.push(taskExpensiveInfo.TotRevenueMW);
+      revenueMWList_temp.push(taskExpensiveInfo.TotRevenueMW);
+      revenueList_temp.push(taskExpensiveInfo.TotRevenue);
 
-      profitList_temp.push(taskExpensiveInfo.TotProfitsMW);
+      profitMWList_temp.push(taskExpensiveInfo.TotProfitsMW);
+      profitList_temp.push(taskExpensiveInfo.TotProfits[0]);
+
+      cycles_temp.push(taskExpensiveInfo.TotCycles);
 
       const taskInput = inputSolver[taskId];
-      RevenueListMinusTransport.push(taskExpensiveInfo.TotRevenueMW - taskExpensiveInfo.TotTransportCost[0] / taskInput.power_output);
+      RevenueMWListMinusTransport.push(taskExpensiveInfo.TotRevenueMW - taskExpensiveInfo.TotTransportCost[0] / taskInput.power_output);
 
       const taskTransportInfo = calculatedTransportCosts[taskId];
       yearlyPeak_temp.push(taskTransportInfo.PotentialPeakSize);
@@ -583,11 +586,14 @@ function WebApp() {
     // Combine the two lists into an array of objects, each having a power and a revenue property
     const combinedList = powerList_temp.map((power, index) => ({
       power,
+      revenueMW: revenueMWList_temp[index],
+      profitMW: profitMWList_temp[index],
       revenue: revenueList_temp[index],
       profit: profitList_temp[index],
-      revenueMinusTransport: RevenueListMinusTransport[index],
+      revenueMWMinusTransport: RevenueMWListMinusTransport[index],
       yearlyPeak: yearlyPeak_temp[index],
       shareTC: shareTC_temp[index],
+      cycles: cycles_temp[index],
     }));
 
     // Sort the combined list by the power property
@@ -595,16 +601,26 @@ function WebApp() {
 
     // Extract the sorted lists
     const sortedPowerList = combinedList.map((item) => item.power);
+    const sortedRevenueMWList = combinedList.map((item) => item.revenueMW);
+    const sortedProfitMWList = combinedList.map((item) => item.profitMW);
     const sortedRevenueList = combinedList.map((item) => item.revenue);
     const sortedProfitList = combinedList.map((item) => item.profit);
-    const sortedRevenueListMinusTransport = combinedList.map((item) => item.revenueMinusTransport);
+    const sortedRevenueMWListMinusTransport = combinedList.map((item) => item.revenueMWMinusTransport);
     const sortedYearlyPeakList = combinedList.map((item) => item.yearlyPeak);
     const sortedShareTCList = combinedList.map((item) => item.shareTC);
+    const sortedCycles = combinedList.map((item) => item.cycles);
 
     setBatteryComparisonGraphConfig({
-      revenuePowerRelation: GraphService.RevenuePowerRelation(sortedRevenueList, sortedProfitList, sortedRevenueListMinusTransport, sortedPowerList),
+      absolutePricePower: GraphService.AbsolutePricePower(sortedRevenueList, sortedProfitList, sortedPowerList),
+      revenuePowerRelation: GraphService.RevenuePowerRelation(
+        sortedRevenueMWList,
+        sortedProfitMWList,
+        sortedRevenueMWListMinusTransport,
+        sortedPowerList
+      ),
       yearlyPeakPowerRelation: GraphService.YearlyPeakPowerRelation(sortedYearlyPeakList, sortedPowerList),
       ShareTCRelation: GraphService.ShareTCPowerRelation(sortedShareTCList, sortedPowerList),
+      cyclesPowerRelation: GraphService.CyclesPowerGraph(sortedCycles, sortedPowerList),
     });
   }, [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts]);
 
@@ -627,8 +643,6 @@ function WebApp() {
         ...prevResults,
         [taskID]: datasetResult,
       }));
-
-      console.log(inputs.windSolarChecked);
 
       setInputSolver((prevResults) => ({
         ...prevResults,
@@ -780,7 +794,10 @@ function WebApp() {
 
   // Check server status upon component mounting
   useEffect(() => {
-    if (isLoading) checkServerStatus(true);
+    if (isLoading) {
+      console.log("Rendering webapp");
+      checkServerStatus(true);
+    }
   }, [isLoading, checkServerStatus]);
 
   //Check when solver is selected to enable the solve button whenver the solve selector is changed
@@ -823,13 +840,14 @@ function WebApp() {
             dataset[taskId].renewable_generation,
             dataset[taskId].solar_generation,
             dataset[taskId].wind_generation,
+            inputSolver[taskId].windSolarChecked,
             daySelect
           ),
         };
       }
     }
     setMarketGraphConfigs(marketGraphConfigsByTaskId);
-  }, [dataset, daySelect, calculatedMarketRenewables]); //when day or dataset changes, change
+  }, [dataset, daySelect, calculatedMarketRenewables, inputSolver]); //when day or dataset changes, change
 
   useEffect(() => {
     let expenseGraphConfigsByTaskId = {};
@@ -855,6 +873,7 @@ function WebApp() {
             taskExpensiveInfo.curtailment,
             dataset[taskId].renewable_generation,
             dataset[taskId].solar_generation,
+            inputSolver[taskId].windSolarChecked,
             daySelect
           ),
           ImbalanceChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_i, taskResultsSolver.discharge_i, daySelect, "Imbalance"),
@@ -870,7 +889,7 @@ function WebApp() {
     }
 
     setExpenseGraphConfigs(expenseGraphConfigsByTaskId);
-  }, [calculatedExpensiveInfo, daySelect, resultsSolver, dataset]);
+  }, [calculatedExpensiveInfo, daySelect, resultsSolver, dataset, inputSolver]);
 
   useEffect(() => {
     //check inputSolver to check if power_output across all taskIds is different, if so perform battery comparison
@@ -912,9 +931,11 @@ function WebApp() {
         </div>
         <div className="title-container">Cable Pooling Model</div>
         <div className="status-container">
-          <div className={`server_input ${isServerRunning ? "online" : "offline"}`}>
+          <div className="server_input">
+            {isServerRunning ? null : <img src="cablepooling/img/reload.png" alt="Reload" onClick={checkServerStatus} className="reload-icon" />}
+            Server status:{" "}
             <strong>
-              Server status: <span className="status">{isServerRunning ? "ONLINE" : "OFFLINE"}</span>
+              <span className={`status ${isServerRunning ? "online" : "offline"}`}>{isServerRunning ? "ONLINE" : "OFFLINE"}</span>
             </strong>
           </div>
           <div className="version">

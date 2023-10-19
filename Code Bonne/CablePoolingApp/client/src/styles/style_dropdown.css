@@ -15,10 +15,24 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  position: relative;
+
+  padding-right: var(--padding_big_w);
 }
 
+.dropdown-button::after {
+  content: "\25BC"; /* Unicode downward arrow */
+  font-size: calc(var(--expand_icon_width) / 2); /* Sizing the arrow */
+  margin-left: var(--padding_small_w); /* Spacing between text and arrow */
+  position: absolute;
+  right: calc(var(--padding_tiny_w));
+  top: 50%;
+  transform: translateY(-50%); /* Vertically center the arrow */
+  opacity: 0.8;
+}
 .solver-padding {
   padding: var(--padding_small_h) var(--padding_small_w);
+  padding-right: var(--padding_big_w);
 }
 
 .dropdown-button:hover {

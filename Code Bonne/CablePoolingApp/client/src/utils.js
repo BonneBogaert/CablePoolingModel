@@ -95,3 +95,7 @@ export function getColor(index) {
   ];
   return colors[index];
 }
+
+export function interpolate(x1, y1, x2, y2, y) {
+  return x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
+}

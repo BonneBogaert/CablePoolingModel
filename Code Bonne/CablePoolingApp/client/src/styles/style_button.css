@@ -153,3 +153,11 @@
 .scenario_button:hover {
   background-color: var(--hover_green); /* Slightly darker shade for hover effect */
 }
+
+.reload-icon {
+  width: var(--expand_icon_width); /* Set the width of the icon */
+  height: var(--expand_icon_width); /* Set the height of the icon */
+  margin-right: var(--padding_tiny_w); /* Add some space between the icon and text */
+  vertical-align: bottom; /* Align the icon with the text */
+  opacity: 0.8; /* Set the opacity */
+}

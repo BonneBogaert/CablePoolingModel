@@ -9,6 +9,7 @@
   "homepage": "http://127.0.0.1:5000/cablepooling",
   "dependencies": {
     "chart.js": "^4.4.0",
+    "chartjs-plugin-annotation": "^3.0.1",
     "chartjs-plugin-autocolors": "^0.2.2",
     "chartjs-plugin-datalabels": "^2.2.0",
     "react": "^18.2.0",

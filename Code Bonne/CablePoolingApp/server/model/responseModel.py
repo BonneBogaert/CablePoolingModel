@@ -1,7 +1,7 @@
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
-                 price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count, net_connection,
-                 sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label):
+                 price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count, grid_connection,
+                 sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, testPower):
 
         self.solver_status = solver_results.status
         self.solver_time = solver_results.time
@@ -20,14 +20,15 @@ class responseModel:
             "KWcontract_costs": KWcontract_costs,
             "KWmax_costs": KWmax_costs,
             "vastrecht": vastrecht,
-            "net_connection": net_connection,
+            "grid_connection": grid_connection,
             "Bess_value": sliderValue,
             "tot_cycles": tot_cycles,
 
             "yearDataset": yearDataset,
             "label": label,
             "windSolarChecked": windSolarChecked,
-            "imbalanceCongestionChecked": imbalanceCongestionChecked
+            "imbalanceCongestionChecked": imbalanceCongestionChecked,
+            "testPower": testPower
         }
 
         self.dataset = {

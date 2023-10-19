@@ -38,10 +38,9 @@ function InputBox({
   const vastrecht = [2760, 2760, 2760, 2760, 2760];
   const solverOptions = ["gurobi", "CBC", "GLPK", "CPLEX"];
 
-  const importText = "Import model";
+  const importText = "Import data";
   const selectedSolverText = "Solver";
   const selectedYearText = "Year";
-  const defaultYear = 2022;
   const defaultSolver = "gurobi";
   const mainScenario = "Scenario 1";
 
@@ -51,7 +50,7 @@ function InputBox({
 
   const [selectedSolver, setSelectedSolver] = useState([defaultSolver]);
   const [selectedYearTC, setSelectedYearTC] = useState([selectedYearText]);
-  const [selectedYearData, setSelectedYearData] = useState([defaultYear]);
+  const [selectedYearData, setSelectedYearData] = useState([selectedYearText]);
   const [buttonText, setButtonText] = useState([importText]);
 
   const [scenarios, setScenarios] = useState([mainScenario]);
@@ -63,7 +62,7 @@ function InputBox({
   const handleInputChange = (scenarioIndex, index, event) => {
     const newInputValues = inputValuesList[scenarioIndex].batteryparams;
     let value;
-    if (isNaN(parseFloat(event.target.value))) {
+    if (isNaN(parseFloat(event.target.value)) || parseFloat(event.target.value) === 0) {
       value = parseFloat(newInputValues[index].placeholder);
       newInputValues[index].placeholder = value;
       newInputValues[index].value = "";
@@ -100,9 +99,7 @@ function InputBox({
 
   // Handle the click of the "Scrape data" button
   // Fetch data from GOPACS from backend
-  const handleGOPACSclick = (scenarioIndex) => {
-    const year = inputValuesList[scenarioIndex].YearDataset;
-
+  const handleGOPACSclick = (scenarioIndex, year) => {
     if (year === null) {
       console.error("Error: no year selected");
       return;
@@ -110,30 +107,36 @@ function InputBox({
 
     console.log("GOPACS fetching");
 
-    fetch(`/cablepooling/scrape/${year}`)
+    fetch(`/cablepooling/fetch/${year}`)
       .then((response) => {
         if (response.status === 200) {
-          return response.json();
+          const contentType = response.headers.get("content-type");
+          if (contentType && contentType.includes("application/json")) {
+            return response.json();
+          } else {
+            throw new Error("Server returned a non-JSON response.");
+          }
         } else {
           throw new Error("Server is not reachable.");
         }
       })
       .then((data) => {
         if (data.state === "SUCCESS") {
-          console.log("GOPACS success");
-          console.log("GOPACS data", data.gopacs);
+          console.log("GOPACS data fetched");
 
           const newInputValues = [...inputValuesList];
           newInputValues[scenarioIndex] = {
             ...inputValuesList[scenarioIndex],
             dataset: {
               ...inputValuesList[scenarioIndex].dataset,
-              priceC: data.gopacs.Price,
-              volumeC: data.gopacs.Volume,
+              price_c: data.gopacs.Price,
+              volume_c: data.gopacs.Volume,
             },
           };
 
           setInputValuesList(newInputValues);
+
+          console.log("newInputValues", newInputValues);
         } else {
           console.error("GOPACS failed");
         }
@@ -143,9 +146,7 @@ function InputBox({
       });
   };
 
-  const handleENTSOEclick = (scenarioIndex) => {
-    const year = inputValuesList[scenarioIndex].YearDataset;
-
+  const handleENTSOEclick = (scenarioIndex, year) => {
     if (year === null) {
       console.error("Error: no year selected");
       return;
@@ -217,9 +218,9 @@ function InputBox({
     checkIfAllowedToSolve(isServerRunning, newInputValuesList);
   };
 
-  const calculateRenewables = (windSolarCheckedTemp, net_connection_temp, wind, solar) => {
-    if (wind && solar && net_connection_temp && windSolarCheckedTemp) {
-      // Sum of wind and solar generation with a cap at netConnection
+  const calculateRenewables = (windSolarCheckedTemp, grid_connection_temp, wind, solar) => {
+    if (wind && solar && grid_connection_temp && windSolarCheckedTemp) {
+      // Sum of wind and solar generation with a cap at gridConnection
       const renewable_generation = wind.map((value, index) => {
         // Make sure both values are floats
         let windValue = parseFloat(value);
@@ -235,10 +236,10 @@ function InputBox({
         // Perform the sum
         const sum = windValue + solarValue;
 
-        const net_connection = parseFloat(net_connection_temp);
+        const grid_connection = parseFloat(grid_connection_temp);
 
         // Apply the cap
-        return sum > net_connection ? net_connection : sum;
+        return sum > grid_connection ? grid_connection : sum;
       });
 
       return renewable_generation;
@@ -249,20 +250,20 @@ function InputBox({
   };
 
   const calculateMarkets = (imbalanceCongestionCheckedTemp, take, feed, price_c, volume_c) => {
-    if (imbalanceCongestionCheckedTemp && take && feed && price_c && volume_c) {
+    if (imbalanceCongestionCheckedTemp) {
       let price_i_charge_temp = take;
       let price_i_discharge_temp = feed;
       let price_c_temp = price_c;
       let volume_c_temp = volume_c;
 
-      if (!imbalanceCongestionCheckedTemp[0]) {
+      if (!imbalanceCongestionCheckedTemp[0] && price_i_charge_temp && price_i_discharge_temp) {
         //price i charge and price i discharge all become 0
         price_i_charge_temp = take.map((value) => 0);
         price_i_discharge_temp = feed.map((value) => 0);
         console.log("removing imbalance");
       }
 
-      if (!imbalanceCongestionCheckedTemp[1]) {
+      if (!imbalanceCongestionCheckedTemp[1] && price_c_temp && volume_c_temp) {
         //price c and volume c all become 0
         price_c_temp = price_c.map((value) => 0);
         volume_c_temp = volume_c.map((value) => 0);
@@ -271,7 +272,7 @@ function InputBox({
 
       return [price_i_charge_temp, price_i_discharge_temp, price_c_temp, volume_c_temp];
     } else {
-      console.error("Error: not all data has been imported.");
+      console.error("Error: imbalanceCongestionCheckedTemp");
       return null;
     }
   };
@@ -403,15 +404,29 @@ function InputBox({
 
                     setIsSolving(3);
                     const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
-                    console.log(`Solving took ${timeTakenInMinutes} minutes.`);
-
-                    setRunStatus(`Model solved in ${timeTakenInMinutes} min.`);
+                    console.log(`Total solving took ${timeTakenInMinutes} minutes.`);
 
                     clearInterval(interval);
                   } else if (Data.status === "SENT") {
                     console.log(`Task Status: Done`);
                     // Handle the result from the server here
                     console.log("Computation results: ", Data);
+
+                    //get Index from position of Data.task_id in inputSolver
+                    const index = solver.indexOf(Data.task_id);
+
+                    const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
+
+                    //check if run_status is not null and iterable, else create array
+                    let testRunStatus = runStatus;
+                    if (!testRunStatus) {
+                      testRunStatus = [];
+                      setRunStatus(testRunStatus);
+                    }
+
+                    //FIXME:
+                    testRunStatus[index] = `Model ${index} solved in ${timeTakenInMinutes} min.`;
+                    setRunStatus(testRunStatus);
 
                     handleResults(Data);
                   } else if (Data.status === "FAILURE") {
@@ -430,12 +445,6 @@ function InputBox({
                   } else if (Data.status === "PENDING") {
                     if (Data.run_status) {
                       console.log(Data.run_status);
-
-                      //Data.run_status is an array of strings of every task, log them
-                      for (let i = 0; i < Data.run_status.length; i++) {
-                        console.log(`Task ${i}: ${Data.run_status[i]}`);
-                      }
-
                       setRunStatus(Data.run_status);
                     } else {
                       console.log("Waiting for run_statii...");
@@ -500,7 +509,7 @@ function InputBox({
       const taskData = fetchData[taskID];
 
       // Check if this task has status 'SENT'
-      if (taskData && taskData.status && taskData.status === "SENT") {
+      if (taskData /* && taskData.status && taskData.status === "SENT"*/) {
         handleResults(taskData);
       }
     });
@@ -531,7 +540,6 @@ function InputBox({
     newInputValues[scenarioIndex] = {
       ...inputValuesList[scenarioIndex],
       batteryparams: batteryParameters,
-      YearDataset: option,
     };
     setInputValuesList(newInputValues);
 
@@ -554,6 +562,9 @@ function InputBox({
       YearDataset: option,
     };
     setInputValuesList(newInputValues);
+
+    handleENTSOEclick(scenarioIndex, option);
+    handleGOPACSclick(scenarioIndex, option);
   };
 
   //Get value from inputValues, else placeholder (check if text entered)
@@ -577,16 +588,16 @@ function InputBox({
   };
 
   const removeScenario = (scenarioId, index) => {
-    if (scenarioId === mainScenario) {
+    if (scenarios.length <= 1) {
       return;
     }
 
     const updatedScenarios = scenarios.filter((scenario) => scenario !== scenarioId);
 
     // Renaming scenarios
-    updatedScenarios.forEach((scenario, index) => {
-      scenario = `Scenario ${index + 1}`;
-    });
+    for (let i = 0; i < updatedScenarios.length; i++) {
+      updatedScenarios[i] = `Scenario ${i + 1}`;
+    }
 
     setScenarios(updatedScenarios);
 
@@ -601,12 +612,16 @@ function InputBox({
     inputValuesList.splice(index, 1);
     isModelImported.splice(index, 1);
     buttonText.splice(index, 1);
+    scenarios.splice(index, 1);
   };
 
   // Function to add a new scenario.
   const addScenario = () => {
     const newScenarioId = `Scenario ${scenarios.length + 1}`;
     setScenarios([...scenarios, newScenarioId]);
+
+    //set focus on newly added tab scenario
+    setActiveTabInput(newScenarioId);
 
     // Use deep copy for complex structures like objects and arrays
     const newSelectedYearTC = JSON.parse(JSON.stringify(selectedYearTC[selectedYearTC.length - 1]));
@@ -650,10 +665,10 @@ function InputBox({
 
         {scenarios.map((scenario, scenarioIndex) =>
           activeTabInput === scenario ? (
-            <div key={scenario} className="scenario-box">
+            <div key={scenario} className="scenario-box-color">
               <div className="subtitle-label-wrapper">
                 <label className="subtitle-label">{scenario}</label>
-                {scenario !== mainScenario && (
+                {scenarios.length >= 2 && (
                   <span className="remove-icon" onClick={() => removeScenario(scenario, scenarioIndex)}>
                     ✖
                   </span>
@@ -799,7 +814,7 @@ function InputBox({
                 importText={importText}
                 buttonText={buttonText}
                 setButtonText={setButtonText}
-                netConnection={getParamValue(scenarioIndex, 9)}
+                gridConnection={getParamValue(scenarioIndex, 9)}
                 calculateRenewables={calculateRenewables}
                 scenarioIndex={scenarioIndex}
                 calculateMarkets={calculateMarkets}
@@ -835,36 +850,6 @@ function InputBox({
                 </div>
               </div>
 
-              <div className="checkbox-group-container">
-                <label className="label_input" htmlFor="customCheckboxWind">
-                  Imbalance
-                </label>
-                <div className="checkbox-container">
-                  <input
-                    type="checkbox"
-                    id="customCheckboxWind"
-                    className="styled-checkbox"
-                    disabled={false}
-                    defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]}
-                    onChange={checkBox(scenarioIndex, 0, false)}
-                  />
-                </div>
-
-                <label className="label_input" htmlFor="customCheckboxSolar">
-                  Congestion
-                </label>
-                <div className="checkbox-container">
-                  <input
-                    type="checkbox"
-                    id="customCheckboxSolar"
-                    className="styled-checkbox"
-                    disabled={false}
-                    defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]}
-                    onChange={checkBox(scenarioIndex, 1, false)}
-                  />
-                </div>
-              </div>
-
               <div className={`field-container`}>
                 <label className="label_input">{inputValuesList[scenarioIndex].batteryparams[9].label}</label>
                 <input
@@ -888,16 +873,54 @@ function InputBox({
               </div>
 
               <div className="button-container">
-                <label className="button-label">ENTSO-E</label>
-                <button className="button" onClick={() => handleENTSOEclick(scenarioIndex)}>
-                  Imbalance data
+                <div className={`label-checkbox-wrapper ${!inputValuesList[scenarioIndex].imbalanceCongestionChecked[0] ? "disabled" : ""}`}>
+                  <label className="button-label">Imbalance</label>
+                  <div className="checkbox-container">
+                    <input
+                      type="checkbox"
+                      id="customCheckboxWind"
+                      className="styled-checkbox"
+                      disabled={false}
+                      defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]}
+                      onChange={checkBox(scenarioIndex, 0, false)}
+                    />
+                  </div>
+                </div>
+                <button
+                  className={`button ${
+                    inputValuesList[scenarioIndex].dataset.price_i_charge && inputValuesList[scenarioIndex].dataset.price_i_discharge
+                      ? ""
+                      : "action-needed-button"
+                  }`}
+                  disabled={inputValuesList[scenarioIndex].YearDataset === null || !isServerRunning}
+                  onClick={() => handleENTSOEclick(scenarioIndex, inputValuesList[scenarioIndex].YearDataset)}
+                >
+                  Import ENTSO-E
                 </button>
               </div>
 
               <div className="button-container">
-                <label className="button-label">GOPACS</label>
-                <button className="button" onClick={() => handleGOPACSclick(scenarioIndex)}>
-                  Congestion data
+                <div className="label-checkbox-wrapper">
+                  <label className="button-label">Congestion</label>
+                  <div className="checkbox-container">
+                    <input
+                      type="checkbox"
+                      id="customCheckboxSolar"
+                      className="styled-checkbox"
+                      disabled={false}
+                      defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]}
+                      onChange={checkBox(scenarioIndex, 1, false)}
+                    />
+                  </div>
+                </div>
+                <button
+                  className={`button ${
+                    inputValuesList[scenarioIndex].dataset.price_c && inputValuesList[scenarioIndex].dataset.volume_c ? "" : "action-needed-button"
+                  }`}
+                  disabled={inputValuesList[scenarioIndex].YearDataset === null || !isServerRunning}
+                  onClick={() => handleGOPACSclick(scenarioIndex, inputValuesList[scenarioIndex].YearDataset)}
+                >
+                  Fetch GOPACS
                 </button>
               </div>
             </div>

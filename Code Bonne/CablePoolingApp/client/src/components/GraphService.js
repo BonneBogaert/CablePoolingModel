@@ -1,5 +1,6 @@
+import Annotation from "chartjs-plugin-annotation";
 import ChartDataLabels from "chartjs-plugin-datalabels";
-import { dayOfYearToDate, formatNumbers, getColor } from "../utils";
+import { dayOfYearToDate, formatNumbers, getColor, interpolate } from "../utils";
 
 import {
   BarElement,
@@ -15,7 +16,20 @@ import {
   Tooltip,
 } from "chart.js";
 
-ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend, LineController, LineElement, PointElement, Filler, ChartDataLabels);
+ChartJS.register(
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  Title,
+  Tooltip,
+  Legend,
+  LineController,
+  LineElement,
+  PointElement,
+  Filler,
+  ChartDataLabels,
+  Annotation
+);
 
 class GraphService {
   // Method to get the configuration for the KWMax Bar Chart
@@ -66,7 +80,7 @@ class GraphService {
             },
             ticks: {
               callback: function (value) {
-                return value; // No need for '€' prefix here, since it's set as y-axis label
+                return formatNumbers(value); // No need for '€' prefix here, since it's set as y-axis label
               },
             },
             beginAtZero: true,
@@ -138,7 +152,7 @@ class GraphService {
           y: {
             title: {
               display: true,
-              text: "€/MWh", // Set the y-axis label here
+              text: "EUR/MWh", // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -222,7 +236,7 @@ class GraphService {
             position: "left",
             title: {
               display: true,
-              text: "€/MWh",
+              text: "EUR/MWh",
               align: "end",
             },
           },
@@ -277,10 +291,45 @@ class GraphService {
     };
   }
 
-  static RenGenChart(RenGen, solarGen, windgen, day) {
+  static RenGenChart(RenGen, solarGen, windgen, windSolarChecked, day) {
     const firstDayRenGen = RenGen.slice(96 * (day - 1), 96 * day);
     const firstDaySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
     const firstDayWindGen = windgen.slice(96 * (day - 1), 96 * day);
+
+    const datasetsGraph = [
+      {
+        // First dataset (Charge)
+        label: "Total",
+        data: firstDayRenGen,
+        borderColor: getColor(3), // Color of the line
+        backgroundColor: getColor(3), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 0, // Hide the points
+      },
+    ];
+
+    if (windSolarChecked[0]) {
+      datasetsGraph.push({
+        // First dataset (Charge)
+        label: "Wind",
+        data: firstDayWindGen,
+        borderColor: getColor(5), // Color of the line
+        backgroundColor: getColor(5), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 0, // Hide the points
+      });
+    }
+    if (windSolarChecked[1]) {
+      datasetsGraph.push({
+        // First dataset (Charge)
+        label: "Solar",
+        data: firstDaySolarGen,
+        borderColor: getColor(4), // Color of the line
+        backgroundColor: getColor(4), // Fill color beneath the line
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 0, // Hide the points
+      });
+    }
 
     return {
       type: "line",
@@ -292,35 +341,7 @@ class GraphService {
           }
           return ""; // for other items, return an empty string so no label is shown
         }),
-        datasets: [
-          {
-            // First dataset (Charge)
-            label: "Total",
-            data: firstDayRenGen,
-            borderColor: getColor(3), // Color of the line
-            backgroundColor: getColor(3), // Fill color beneath the line
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 0, // Hide the points
-          },
-          {
-            // First dataset (Charge)
-            label: "Solar",
-            data: firstDaySolarGen,
-            borderColor: getColor(4), // Color of the line
-            backgroundColor: getColor(4), // Fill color beneath the line
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 0, // Hide the points
-          },
-          {
-            // First dataset (Charge)
-            label: "Wind",
-            data: firstDayWindGen,
-            borderColor: getColor(5), // Color of the line
-            backgroundColor: getColor(5), // Fill color beneath the line
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 0, // Hide the points
-          },
-        ],
+        datasets: datasetsGraph,
       },
       options: {
         scales: {
@@ -525,7 +546,7 @@ class GraphService {
             },
             title: {
               display: true,
-              text: dayOfYearToDate(day) + ": Charging and Discharging " + label + " market per PTU",
+              text: dayOfYearToDate(day) + ": Grid Charging and Discharging " + label + " market per PTU",
               font: {
                 size: 16,
                 weight: "bold",
@@ -543,7 +564,7 @@ class GraphService {
     }
   }
 
-  static chargingGridRenewableChart(gridcharge, rencharge, curtailment, rengen, solarGen, day) {
+  static chargingGridRenewableChart(gridcharge, rencharge, curtailment, rengen, solarGen, windSolarChecked, day) {
     const dayGrid = gridcharge.slice(96 * (day - 1), 96 * day);
     const dayRen = rencharge.slice(96 * (day - 1), 96 * day);
     const dayCurtail = curtailment.slice(96 * (day - 1), 96 * day);
@@ -575,14 +596,6 @@ class GraphService {
         fill: false, // Ensure the area below the line is filled
         pointRadius: 2, // Hide the points
       },
-      {
-        label: "Solar gen",
-        data: daySolarGen,
-        borderColor: getColor(8), // Color of the line
-        backgroundColor: getColor(8), // Fill color beneath the line
-        fill: false, // Ensure the area below the line is filled
-        pointRadius: 2, // Hide the points
-      },
     ];
 
     if (dayCurtail.some((value) => value !== null && value !== undefined && value !== 0)) {
@@ -596,6 +609,17 @@ class GraphService {
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4, // Hide the points
       });
+
+      if (windSolarChecked[0] && windSolarChecked[1]) {
+        datasetsGraph.push({
+          label: "Solar gen",
+          data: daySolarGen,
+          borderColor: getColor(8), // Color of the line
+          backgroundColor: getColor(8), // Fill color beneath the line
+          fill: false, // Ensure the area below the line is filled
+          pointRadius: 2, // Hide the points
+        });
+      }
     }
 
     return {
@@ -702,12 +726,12 @@ class GraphService {
           y: {
             title: {
               display: true,
-              text: "€", // Set the y-axis label here
+              text: "EUR", // Set the y-axis label here
               align: "end",
             },
             ticks: {
               callback: function (value) {
-                return value; // No need for '€' prefix here, since it's set as y-axis label
+                return formatNumbers(value); // No need for '€' prefix here, since it's set as y-axis label
               },
             },
           },
@@ -773,12 +797,12 @@ class GraphService {
           y: {
             title: {
               display: true,
-              text: "€ (Thousands)/MW", // Set the y-axis label here
+              text: "Revenue kEUR/MW", // Set the y-axis label here
               align: "end",
             },
             ticks: {
               callback: function (value) {
-                return value / 1000; // No need for '€' prefix here, since it's set as y-axis label
+                return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
               },
             },
           },
@@ -834,7 +858,10 @@ class GraphService {
                 let unit = index < 2 ? "€" : "MW";
                 let actualValue = [revI[0], revC[0], powI[0], powC[0]][index];
                 actualValue = formatNumbers(parseFloat(actualValue)); // Rounding to 1 decimal place
-                return `${actualValue} ${unit}`;
+                return `${unit} ${actualValue}`;
+              },
+              font: {
+                weight: "bold", // Add this line to make text bold
               },
             },
           },
@@ -843,11 +870,15 @@ class GraphService {
       options: {
         scales: {
           y: {
-            title: {
-              display: true,
-              text: "Percentage (%)",
+            min: 0,
+            max: 110,
+            ticks: {
+              callback: function (value) {
+                if (value <= 100) {
+                  return `${value} %`; // Only label up to 100%
+                }
+              },
             },
-            beginAtZero: true,
           },
           x: {
             title: {
@@ -876,37 +907,96 @@ class GraphService {
   }
 
   static RevenuePowerRelation(revenueList, profitList, revenueList_notc, powerList) {
+    const baseValueRevenue = revenueList[0];
+    const baseValueProfit = profitList[0];
+    const baseValueRevenueNotc = revenueList_notc[0];
+
+    const REVENUELIMIT = 90;
+
+    const revenuePercent = revenueList.map((value) => (value / baseValueRevenue) * 100);
+    const profitPercent = profitList.map((value) => (value / baseValueProfit) * 100);
+    const revenueNotcPercent = revenueList_notc.map((value) => (value / baseValueRevenueNotc) * 100);
+
+    let intersectionX = null;
+    for (let i = 0; i < revenuePercent.length - 1; i++) {
+      if ((revenuePercent[i] < 90 && revenuePercent[i + 1] > 90) || (revenuePercent[i] > 90 && revenuePercent[i + 1] < 90)) {
+        intersectionX = parseInt(interpolate(powerList[i], revenuePercent[i], powerList[i + 1], revenuePercent[i + 1], 90));
+        break;
+      }
+    }
+
+    const combinedRevenue = powerList.map((x, index) => ({ x, y: revenuePercent[index] }));
+    const combinedProfit = powerList.map((x, index) => ({ x, y: profitPercent[index] }));
+    const combinedRevenueNotc = powerList.map((x, index) => ({ x, y: revenueNotcPercent[index] }));
+
+    // Add the new point to each dataset
+    combinedRevenue.push({ x: intersectionX, y: null });
+    combinedProfit.push({ x: intersectionX, y: null });
+    combinedRevenueNotc.push({ x: intersectionX, y: null });
+
+    // Sort each combined array by x value
+    const sortFunc = (a, b) => a.x - b.x;
+    combinedRevenue.sort(sortFunc);
+    combinedProfit.sort(sortFunc);
+    combinedRevenueNotc.sort(sortFunc);
+
+    // Extract the sorted x and y values
+    const newPowerList = combinedRevenue.map((point) => point.x);
+    const newRevenuePercent = combinedRevenue.map((point) => point.y);
+    const newProfitPercent = combinedProfit.map((point) => point.y);
+    const newRevenueNotcPercent = combinedRevenueNotc.map((point) => point.y);
+
+    console.log(intersectionX);
+
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: newPowerList,
         datasets: [
           {
             // First dataset (Charge)
             label: "Revenue/MW ",
-            data: revenueList,
+            data: newRevenuePercent,
             borderColor: getColor(2), // Color of the line
             backgroundColor: getColor(2),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
+            pointHoverRadius: 7,
+            skipNull: true,
           },
           {
             // First dataset (Charge)
             label: "Profit/MW ",
-            data: profitList,
+            data: newProfitPercent,
             borderColor: getColor(0), // Color of the line
             backgroundColor: getColor(0),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
+            pointHoverRadius: 7,
+            skipNull: true,
           },
           {
             // First dataset (Charge)
             label: "(Revenue - TC)/MW",
-            data: revenueList_notc,
+            data: newRevenueNotcPercent,
             borderColor: getColor(7), // Color of the line
             backgroundColor: getColor(7),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
+            pointHoverRadius: 7,
+            skipNull: true,
+          },
+          {
+            // New dataset for the intersection point
+            type: "scatter",
+            label: "Intersection",
+            data: [{ x: intersectionX, y: REVENUELIMIT }], // Add the intersection point here
+            borderColor: "black", // Style as needed
+            backgroundColor: "black",
+            pointRadius: 3, // Set the radius for this point
+            pointHoverRadius: 6, // Set the hover radius for this point
+            showLine: false, // Do not connect this point to any line
+            display: true,
           },
         ],
       },
@@ -914,18 +1004,17 @@ class GraphService {
         scales: {
           y: {
             min: 0,
-            title: {
-              display: true,
-              text: "Revenue kEUR/MW", // Set the y-axis label here
-              align: "end",
-            },
+            max: 110,
             ticks: {
               callback: function (value) {
-                return value / 1000; // No need for '€' prefix here, since it's set as y-axis label
+                if (value <= 100) {
+                  return `${value} %`; // Only label up to 100%
+                }
               },
             },
           },
           x: {
+            type: "linear",
             title: {
               display: true,
               text: "Installed Battery Power (MW)", // Set the x-axis label here
@@ -938,6 +1027,127 @@ class GraphService {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
               autoSkip: false,
+              callback: function (value) {
+                if (value === intersectionX) {
+                  return value; // Only label up to 100%
+                }
+              },
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+            labels: {
+              filter: function (item, chart) {
+                // Logic to remove the legend label
+                // In this case, removing the label if it's 'Not in Legend'
+                return item.text !== "Intersection";
+              },
+            },
+          },
+          title: {
+            display: true,
+            text: "Relative revenue/MW per Power level",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+          annotation: {
+            drawTime: "beforeDatasetsDraw",
+            annotations: [
+              {
+                type: "line",
+                mode: "horizontal",
+                scaleID: "y",
+                value: REVENUELIMIT, // Place the line at 90%
+                borderColor: "black",
+                borderWidth: 2, // Make the line thicker
+              },
+              {
+                type: "box",
+                xScaleID: "x",
+                yScaleID: "y",
+                xMin: intersectionX,
+                xMax: intersectionX + 0.1, // Or as thin as you want to make it look like a line
+                yMin: 0,
+                yMax: REVENUELIMIT,
+                borderColor: "black",
+                borderWidth: 1,
+                borderDash: [2, 2],
+              },
+            ],
+          },
+        },
+      },
+    };
+  }
+
+  static AbsolutePricePower(revenueList, profitList, powerList) {
+    return {
+      type: "line",
+      data: {
+        labels: powerList,
+        datasets: [
+          {
+            // First dataset (Charge)
+            label: "Revenue",
+            data: revenueList,
+            borderColor: getColor(2), // Color of the line
+            backgroundColor: getColor(2),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+          {
+            // First dataset (Charge)
+            label: "Profit",
+            data: profitList,
+            borderColor: getColor(0), // Color of the line
+            backgroundColor: getColor(0),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+        ],
+      },
+      options: {
+        scales: {
+          y: {
+            title: {
+              display: true,
+              text: "Revenue kEUR/MW", // Set the y-axis label here
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return formatNumbers(value / 1000); // Only label up to 100%
+              },
+            },
+          },
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false,
+              callback: function (value) {
+                if (powerList.includes(value)) {
+                  return value; // No need for '€' prefix here, since it's set as y-axis label
+                }
+              },
             },
           },
         },
@@ -948,7 +1158,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Revenue/MW per Power level",
+            text: "Absolute revenue per Power level",
             font: {
               size: 16,
               weight: "bold",
@@ -983,10 +1193,11 @@ class GraphService {
               anchor: "end",
               formatter: function (value, context) {
                 const index = context.dataIndex;
-
-                const percentage = (100 * peak[index]) / powerList[index];
-
+                const percentage = formatNumbers((100 * peak[index]) / powerList[index]);
                 return `${percentage} %`;
+              },
+              font: {
+                weight: "bold", // Add this line to make text bold
               },
             },
           },
@@ -1008,6 +1219,7 @@ class GraphService {
             },
           },
           x: {
+            type: "linear",
             title: {
               display: true,
               text: "Installed Battery Power (MW)", // Set the x-axis label here
@@ -1020,6 +1232,11 @@ class GraphService {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
               autoSkip: false,
+              callback: function (value) {
+                if (powerList.includes(value)) {
+                  return value; // No need for '€' prefix here, since it's set as y-axis label
+                }
+              },
             },
           },
         },
@@ -1038,7 +1255,7 @@ class GraphService {
             position: "top",
           },
           datalabels: {
-            display: false,
+            display: true,
           },
         },
       },
@@ -1066,18 +1283,17 @@ class GraphService {
         scales: {
           y: {
             min: 0,
-            title: {
-              display: true,
-              text: "Share (%)", // Set the y-axis label here
-              align: "end",
-            },
+            max: 110,
             ticks: {
               callback: function (value) {
-                return value; // No need for '€' prefix here, since it's set as y-axis label
+                if (value <= 100) {
+                  return `${value} %`; // Only label up to 100%
+                }
               },
             },
           },
           x: {
+            type: "linear",
             title: {
               display: true,
               text: "Installed Battery Power (MW)", // Set the x-axis label here
@@ -1090,6 +1306,11 @@ class GraphService {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
               autoSkip: false,
+              callback: function (value) {
+                if (powerList.includes(value)) {
+                  return value; // No need for '€' prefix here, since it's set as y-axis label
+                }
+              },
             },
           },
         },
@@ -1101,6 +1322,76 @@ class GraphService {
           title: {
             display: true,
             text: "Share Max possible Transport costs",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+        },
+      },
+    };
+  }
+
+  static CyclesPowerGraph(cycles, powerList) {
+    return {
+      type: "line",
+      data: {
+        labels: powerList,
+        datasets: [
+          {
+            // First dataset (Charge)
+            label: "Cycles",
+            data: cycles,
+            borderColor: getColor(1), // Color of the line
+            backgroundColor: getColor(1),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+        ],
+      },
+      options: {
+        scales: {
+          y: {
+            ticks: {
+              callback: function (value) {
+                return value; // Only label up to 100%
+              },
+            },
+          },
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false,
+              callback: function (value) {
+                if (powerList.includes(value)) {
+                  return value; // No need for '€' prefix here, since it's set as y-axis label
+                }
+              },
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+          },
+          title: {
+            display: true,
+            text: "Chargine/discharging cycles per Power level",
             font: {
               size: 16,
               weight: "bold",

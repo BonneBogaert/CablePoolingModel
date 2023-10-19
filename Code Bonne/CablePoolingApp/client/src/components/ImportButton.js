@@ -10,7 +10,7 @@ function ImportButton({
   importText,
   buttonText,
   setButtonText,
-  netConnection,
+  gridConnection,
   calculateRenewables,
   scenarioIndex,
   calculateMarkets,
@@ -22,33 +22,42 @@ function ImportButton({
   };
 
   const cleanAndExtractData = (jsonData, field, key, isCell = false) => {
-    return Object.values(
-      jsonData.reduce((acc, row) => {
-        let value;
+    if (!jsonData || jsonData.length === 0) {
+      return null;
+    }
 
-        if (isCell) {
-          // For cell references, directly use the cell as the key.
-          //FIXME: doesnt work yet
-          value = row[`__EMPTY_${key.charCodeAt(0) - 65}`]; // 'B1' -> 'B' -> 'B'.charCodeAt(0) - 65 = 1
-        } else {
+    const result = jsonData.reduce((acc, row) => {
+      let value = null;
+
+      if (isCell) {
+        // For cell references, directly use the cell as the key.
+        // FIXME: doesn't work yet
+        value = row[`__EMPTY_${key.charCodeAt(0) - 65}`]; // 'B1' -> 'B' -> 'B'.charCodeAt(0) - 65 = 1
+      } else {
+        if (row.hasOwnProperty(key)) {
           value = row[key];
         }
+      }
 
-        if (value) {
-          value = parseFloat(value.toString().replace("€", "").replace(",", ".").replace(" ", "").trim());
-        } else {
-          value = null;
-        }
+      if (value !== null && value !== undefined) {
+        value = parseFloat(value.toString().replace("€", "").replace(",", ".").replace(" ", "").trim());
 
         if (!acc[row[field]]) {
           acc[row[field]] = [];
         }
-
         acc[row[field]].push(value);
+      }
 
-        return acc;
-      }, {})
-    ).flat();
+      return acc;
+    }, {});
+
+    // Check if there's data in the result
+    const values = Object.values(result).flat();
+    if (values.length > 0) {
+      return values;
+    }
+
+    return null;
   };
 
   const handleFileChange = async (event) => {
@@ -80,8 +89,10 @@ function ImportButton({
       //TODO: cell coordinates
       const price_i_charge = cleanAndExtractData(jsonData, "t", "Take", false);
       const price_i_discharge = cleanAndExtractData(jsonData, "t", "Feed", false);
+
       const price_c = cleanAndExtractData(jsonData, "t", "Price C", false);
       const volume_c = cleanAndExtractData(jsonData, "t", "Volume C", false);
+
       const solar_generation = cleanAndExtractData(jsonData, "t", "Solar Generation", false);
       const wind_generation = cleanAndExtractData(jsonData, "t", "Wind Generation", false);
 
@@ -91,22 +102,9 @@ function ImportButton({
         weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
       }
 
-      //check if any is null
-      if (
-        price_i_charge === null ||
-        price_i_discharge === null ||
-        price_c === null ||
-        volume_c === null ||
-        solar_generation === null ||
-        wind_generation === null
-      ) {
-        newbuttonText[scenarioIndex] = "Error!";
-        return;
-      }
-
       const renewable_generation = calculateRenewables(
         inputValuesList[scenarioIndex].windSolarChecked,
-        netConnection,
+        gridConnection,
         wind_generation,
         solar_generation
       );
@@ -131,28 +129,35 @@ function ImportButton({
       [price_i_charge_new, price_i_discharge_new, price_c_new, volume_c_new] = result;
 
       const newInputValuesList = [...inputValuesList];
+      const updatedDataset = {
+        ...newInputValuesList[scenarioIndex].dataset,
+        timesteps: timestepsList,
+        price_i_charge: price_i_charge_new !== null ? price_i_charge_new : newInputValuesList[scenarioIndex].dataset.price_i_charge,
+        price_i_discharge: price_i_discharge_new !== null ? price_i_discharge_new : newInputValuesList[scenarioIndex].dataset.price_i_discharge,
+        price_c: price_c_new !== null ? price_c_new : newInputValuesList[scenarioIndex].dataset.price_c,
+        volume_c: volume_c_new !== null ? volume_c_new : newInputValuesList[scenarioIndex].dataset.volume_c,
+        solar_generation: solar_generation !== null ? solar_generation : newInputValuesList[scenarioIndex].dataset.solar_generation,
+        wind_generation: wind_generation !== null ? wind_generation : newInputValuesList[scenarioIndex].dataset.wind_generation,
+        renewable_generation: renewable_generation !== null ? renewable_generation : newInputValuesList[scenarioIndex].dataset.renewable_generation,
+        weekly_intervals_int: weeklyIntervalsData,
+      };
+
       newInputValuesList[scenarioIndex] = {
         ...newInputValuesList[scenarioIndex],
-        dataset: {
-          timesteps: timestepsList,
-          price_i_charge: price_i_charge_new,
-          price_i_discharge: price_i_discharge_new,
-          price_c: price_c_new,
-          volume_c: volume_c_new,
-          solar_generation: solar_generation,
-          wind_generation: wind_generation,
-          renewable_generation: renewable_generation,
-          weekly_intervals_int: weeklyIntervalsData,
-        },
+        dataset: updatedDataset,
       };
+
       setInputValuesList(newInputValuesList);
+
+      console.log("newInputValuesList", newInputValuesList);
 
       const newIsModelImported = [...isModelImported];
       newIsModelImported[scenarioIndex] = true;
       setIsModelImported(newIsModelImported);
 
       console.log("successfully imported model");
-      newbuttonText[scenarioIndex] = file.name;
+      //set button text to file name without the extension so untill the dot
+      newbuttonText[scenarioIndex] = file.name.substring(0, file.name.lastIndexOf("."));
     } catch (e) {
       console.error("Error reading file:", e);
       newbuttonText[scenarioIndex] = "Error!";
@@ -163,9 +168,12 @@ function ImportButton({
 
   return (
     <div className="button-container">
-      <label className="button-label">Dataset</label>
+      <label className="button-label">Renewable data</label>
       <input type="file" id="fileInput" style={{ display: "none" }} accept=".xlsx,.csv" onChange={handleFileChange} />
-      <button className={`button ${buttonText[scenarioIndex] !== importText ? "" : "action-needed-button"}`} onClick={handleImportClick}>
+      <button
+        className={`button ${inputValuesList[scenarioIndex].dataset.renewable_generation ? "" : "action-needed-button"}`}
+        onClick={handleImportClick}
+      >
         {buttonText[scenarioIndex]}
       </button>
     </div>
