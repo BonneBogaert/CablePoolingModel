@@ -1,4 +1,5 @@
 import sys
+from pandas import isna
 
 
 def get_data_size(json_data):
@@ -23,3 +24,22 @@ def equalize_list_lengths(model, max_length):
                 model[key] = value + [None] * diff_length
 
     return model
+
+
+def validValue(value, t):
+    if value is None:
+        return False
+    # Check if the value is None or a string (including empty string)
+    if value[t] is None or isinstance(value[t], str):
+        return False
+
+    try:
+        # Try to convert the value to a float
+        float_value = float(value[t])
+        # Check if the float value is not zero
+        if float_value != 0.0:
+            return True
+    except ValueError:
+        pass  # If the conversion to float fails, it's not a valid float
+
+    return False

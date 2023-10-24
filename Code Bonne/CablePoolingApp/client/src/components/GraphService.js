@@ -1,6 +1,6 @@
 import Annotation from "chartjs-plugin-annotation";
 import ChartDataLabels from "chartjs-plugin-datalabels";
-import { dayOfYearToDate, formatNumbers, getColor, interpolate } from "../utils";
+import { calculateRateOfChange, dayOfYearToDate, formatNumbers, getColor, interpolate } from "../utils";
 
 import {
   BarElement,
@@ -34,7 +34,7 @@ ChartJS.register(
 class GraphService {
   // Method to get the configuration for the KWMax Bar Chart
   static ChargePeakBarChart(calculatedTransportCosts) {
-    if (Object.keys(calculatedTransportCosts).length === 0) {
+    if (calculatedTransportCosts === null || calculatedTransportCosts === undefined || Object.keys(calculatedTransportCosts).length === 0) {
       return null;
     }
 
@@ -45,9 +45,9 @@ class GraphService {
       .map((taskID, index) => {
         const charge_peak_week_temp = calculatedTransportCosts[taskID].Charge_peak_week;
         const cappedArray = charge_peak_week_temp.slice(0, 52);
-        const year = calculatedTransportCosts[taskID].graphLabel;
+        const label = calculatedTransportCosts[taskID].graphLabel;
         return {
-          label: year,
+          label: label,
           data: cappedArray,
           backgroundColor: getColor(index),
         };
@@ -56,7 +56,7 @@ class GraphService {
     allDatasets.sort((a, b) => {
       const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
       const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
-      return sumB - sumA; // Descending order, for ascending use sumA - sumB
+      return sumA - sumB;
     });
 
     // Check if allDatasets is empty
@@ -119,6 +119,9 @@ class GraphService {
   }
 
   static PriceIchargeChart(priceICharge, priceIDischarge, day) {
+    if (priceICharge === null || priceIDischarge === null || priceICharge === undefined || priceIDischarge === undefined) {
+      return null;
+    }
     const firstDayDataCharge = priceICharge.slice(96 * (day - 1), 96 * day);
     const firstDayDataDischarge = priceIDischarge.slice(96 * (day - 1), 96 * day);
 
@@ -200,6 +203,9 @@ class GraphService {
   }
 
   static CongestionChart(priceC, volumeC, day) {
+    if (priceC === null || volumeC === null || priceC === undefined || volumeC === undefined) {
+      return null;
+    }
     const dayPriceC = priceC.slice(96 * (day - 1), 96 * day);
     const dayVolumeC = volumeC.slice(96 * (day - 1), 96 * day);
 
@@ -292,9 +298,10 @@ class GraphService {
   }
 
   static RenGenChart(RenGen, solarGen, windgen, windSolarChecked, day) {
+    if (RenGen === null || RenGen === undefined || windSolarChecked === null || windSolarChecked === undefined) {
+      return null;
+    }
     const firstDayRenGen = RenGen.slice(96 * (day - 1), 96 * day);
-    const firstDaySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
-    const firstDayWindGen = windgen.slice(96 * (day - 1), 96 * day);
 
     const datasetsGraph = [
       {
@@ -308,7 +315,8 @@ class GraphService {
       },
     ];
 
-    if (windSolarChecked[0]) {
+    if (windSolarChecked[0] && windgen !== null) {
+      const firstDayWindGen = windgen.slice(96 * (day - 1), 96 * day);
       datasetsGraph.push({
         // First dataset (Charge)
         label: "Wind",
@@ -319,7 +327,9 @@ class GraphService {
         pointRadius: 0, // Hide the points
       });
     }
-    if (windSolarChecked[1]) {
+    if (windSolarChecked[1] && solarGen !== null) {
+      const firstDaySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
+
       datasetsGraph.push({
         // First dataset (Charge)
         label: "Solar",
@@ -396,6 +406,9 @@ class GraphService {
   }
 
   static SoCChart(soc, day) {
+    if (soc === null || soc === undefined) {
+      return null;
+    }
     const daySoc = soc.slice(96 * (day - 1), 96 * day);
 
     return {
@@ -474,102 +487,104 @@ class GraphService {
   }
 
   static ChargingChart(charging, disCharging, day, label) {
-    if (charging && disCharging) {
-      const daycharging = charging.slice(96 * (day - 1), 96 * day);
-      const daydisCharging = disCharging.slice(96 * (day - 1), 96 * day);
-
-      return {
-        type: "bar",
-        data: {
-          labels: daycharging.map((_, index) => {
-            if (index % 4 === 0) {
-              // for every 4th item
-              return `${index / 4}`; // return the hour, e.g., "1:00", "2:00", ...
-            }
-            return ""; // for other items, return an empty string so no label is shown
-          }),
-          datasets: [
-            {
-              // First dataset (Charge)
-              label: "Charging",
-              data: daycharging,
-              borderColor: getColor(5), // Color of the line
-              backgroundColor: getColor(5), // Fill color beneath the line
-              fill: false, // Ensure the area below the line is filled
-              pointRadius: 0, // Hide the points
-            },
-            {
-              // First dataset (Charge)
-              label: "Discharging",
-              data: daydisCharging,
-              borderColor: getColor(6), // Color of the line
-              backgroundColor: getColor(6), // Fill color beneath the line
-              fill: false, // Ensure the area below the line is filled
-              pointRadius: 0, // Hide the points
-            },
-          ],
-        },
-        options: {
-          scales: {
-            y: {
-              title: {
-                display: true,
-                text: "MW", // Set the y-axis label here
-                align: "end",
-              },
-              ticks: {
-                callback: function (value) {
-                  return value; // No need for '€' prefix here, since it's set as y-axis label
-                },
-              },
-            },
-            x: {
-              title: {
-                display: true,
-                text: "Hours", // Set the x-axis label here
-                align: "end",
-              },
-              grid: {
-                drawOnChartArea: false, // this will ensure the vertical lines are not drawn
-              },
-              ticks: {
-                maxRotation: 0, // Prevents ticks from rotating
-                minRotation: 0, // Prevents ticks from rotating
-                autoSkip: false,
-              },
-            },
-          },
-          plugins: {
-            legend: {
-              display: true,
-              position: "top",
-            },
-            title: {
-              display: true,
-              text: dayOfYearToDate(day) + ": Grid Charging and Discharging " + label + " market per PTU",
-              font: {
-                size: 16,
-                weight: "bold",
-              },
-              position: "top",
-            },
-            datalabels: {
-              display: false,
-            },
-          },
-        },
-      };
-    } else {
+    if (charging === null || disCharging === null || charging === undefined || disCharging === undefined) {
       return null;
     }
+
+    const daycharging = charging.slice(96 * (day - 1), 96 * day);
+    const daydisCharging = disCharging.slice(96 * (day - 1), 96 * day);
+
+    return {
+      type: "bar",
+      data: {
+        labels: daycharging.map((_, index) => {
+          if (index % 4 === 0) {
+            // for every 4th item
+            return `${index / 4}`; // return the hour, e.g., "1:00", "2:00", ...
+          }
+          return ""; // for other items, return an empty string so no label is shown
+        }),
+        datasets: [
+          {
+            // First dataset (Charge)
+            label: "Charging",
+            data: daycharging,
+            borderColor: getColor(5), // Color of the line
+            backgroundColor: getColor(5), // Fill color beneath the line
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 0, // Hide the points
+          },
+          {
+            // First dataset (Charge)
+            label: "Discharging",
+            data: daydisCharging,
+            borderColor: getColor(6), // Color of the line
+            backgroundColor: getColor(6), // Fill color beneath the line
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 0, // Hide the points
+          },
+        ],
+      },
+      options: {
+        scales: {
+          y: {
+            title: {
+              display: true,
+              text: "MW", // Set the y-axis label here
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return value; // No need for '€' prefix here, since it's set as y-axis label
+              },
+            },
+          },
+          x: {
+            title: {
+              display: true,
+              text: "Hours", // Set the x-axis label here
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false,
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+          },
+          title: {
+            display: true,
+            text: dayOfYearToDate(day) + ": Grid Charging and Discharging " + label + " market per PTU",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+        },
+      },
+    };
   }
 
   static chargingGridRenewableChart(gridcharge, rencharge, curtailment, rengen, solarGen, windSolarChecked, day) {
+    if (gridcharge === null || rencharge === null || rengen === null || gridcharge === undefined || rencharge === undefined || rengen === undefined) {
+      return null;
+    }
+
     const dayGrid = gridcharge.slice(96 * (day - 1), 96 * day);
     const dayRen = rencharge.slice(96 * (day - 1), 96 * day);
-    const dayCurtail = curtailment.slice(96 * (day - 1), 96 * day);
     const dayRenGen = rengen.slice(96 * (day - 1), 96 * day);
-    const daySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
 
     const datasetsGraph = [
       {
@@ -598,27 +613,33 @@ class GraphService {
       },
     ];
 
-    if (dayCurtail.some((value) => value !== null && value !== undefined && value !== 0)) {
-      datasetsGraph.push({
-        label: "Curtailment",
-        data: dayCurtail.map((value) => {
-          return value !== 0 ? value : null;
-        }), // Filter out null or undefined or 0 values
-        borderColor: getColor(0), // Color of the line
-        backgroundColor: getColor(0), // Fill color beneath the line
-        fill: false, // Ensure the area below the line is filled
-        pointRadius: 4, // Hide the points
-      });
+    if (curtailment !== null) {
+      const dayCurtail = curtailment.slice(96 * (day - 1), 96 * day);
 
-      if (windSolarChecked[0] && windSolarChecked[1]) {
+      if (dayCurtail.some((value) => value !== null && value !== undefined && value !== 0)) {
         datasetsGraph.push({
-          label: "Solar gen",
-          data: daySolarGen,
-          borderColor: getColor(8), // Color of the line
-          backgroundColor: getColor(8), // Fill color beneath the line
+          label: "Curtailment",
+          data: dayCurtail.map((value) => {
+            return value !== 0 ? value : null;
+          }), // Filter out null or undefined or 0 values
+          borderColor: getColor(0), // Color of the line
+          backgroundColor: getColor(0), // Fill color beneath the line
           fill: false, // Ensure the area below the line is filled
-          pointRadius: 2, // Hide the points
+          pointRadius: 4, // Hide the points
         });
+
+        if (windSolarChecked[0] && windSolarChecked[1]) {
+          const daySolarGen = solarGen.slice(96 * (day - 1), 96 * day);
+
+          datasetsGraph.push({
+            label: "Solar gen",
+            data: daySolarGen,
+            borderColor: getColor(9), // Color of the line
+            backgroundColor: getColor(9), // Fill color beneath the line
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 2, // Hide the points
+          });
+        }
       }
     }
 
@@ -671,7 +692,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Day " + day + ": Comparison charging source per PTU",
+            text: dayOfYearToDate(day) + ": Comparison charging source per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -687,6 +708,9 @@ class GraphService {
   }
 
   static revenueProfitChart(revenue, profit, day) {
+    if (revenue === null || profit === null || revenue === undefined || profit === undefined) {
+      return null;
+    }
     const dayRev = revenue.slice(96 * (day - 1), 96 * day);
     const dayProf = profit.slice(96 * (day - 1), 96 * day);
 
@@ -758,7 +782,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Day " + day + ": Revenue and Profit per PTU",
+            text: dayOfYearToDate(day) + ": Revenue and Profit per PTU",
             font: {
               size: 16,
               weight: "bold",
@@ -775,6 +799,9 @@ class GraphService {
 
   // Method to get the configuration for the KWMax Bar Chart
   static CumulAndRegularRevenueChart(revenueWeekCumul, revenueWeekRegular) {
+    if (revenueWeekCumul === null || revenueWeekRegular === null || revenueWeekCumul === undefined || revenueWeekRegular === undefined) {
+      return null;
+    }
     return {
       type: "horizontalBar",
       data: {
@@ -843,6 +870,18 @@ class GraphService {
   }
 
   static RevenuePowerMarkets(revI, revC, powI, powC) {
+    if (
+      revI === null ||
+      revC === null ||
+      powI === null ||
+      powC === null ||
+      revI === undefined ||
+      revC === undefined ||
+      powI === undefined ||
+      powC === undefined
+    ) {
+      return null;
+    }
     return {
       data: {
         labels: ["Revenue Imbalance", "Revenue Congestion", "Power Imbalance", "Power Congestion"],
@@ -907,6 +946,19 @@ class GraphService {
   }
 
   static RevenuePowerRelation(revenueList, profitList, revenueList_notc, powerList) {
+    if (
+      revenueList === null ||
+      profitList === null ||
+      revenueList_notc === null ||
+      powerList === null ||
+      revenueList === undefined ||
+      profitList === undefined ||
+      revenueList_notc === undefined ||
+      powerList === undefined
+    ) {
+      return null;
+    }
+
     const baseValueRevenue = revenueList[0];
     const baseValueProfit = profitList[0];
     const baseValueRevenueNotc = revenueList_notc[0];
@@ -914,10 +966,10 @@ class GraphService {
     const REVENUELIMIT = 90;
 
     const revenuePercent = revenueList.map((value) => (value / baseValueRevenue) * 100);
-    const profitPercent = profitList.map((value) => (value / baseValueProfit) * 100);
-    const revenueNotcPercent = revenueList_notc.map((value) => (value / baseValueRevenueNotc) * 100);
+    const profitPercent = profitList.map((value) => (value / baseValueRevenue) * 100);
+    const revenueNotcPercent = revenueList_notc.map((value) => (value / baseValueRevenue) * 100);
 
-    let intersectionX = null;
+    let intersectionX = 0;
     for (let i = 0; i < revenuePercent.length - 1; i++) {
       if ((revenuePercent[i] < 90 && revenuePercent[i + 1] > 90) || (revenuePercent[i] > 90 && revenuePercent[i + 1] < 90)) {
         intersectionX = parseInt(interpolate(powerList[i], revenuePercent[i], powerList[i + 1], revenuePercent[i + 1], 90));
@@ -1006,6 +1058,7 @@ class GraphService {
             min: 0,
             max: 110,
             ticks: {
+              stepSize: 10,
               callback: function (value) {
                 if (value <= 100) {
                   return `${value} %`; // Only label up to 100%
@@ -1026,11 +1079,9 @@ class GraphService {
             ticks: {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false,
+              autoSkip: false, // Disable auto-skipping
               callback: function (value) {
-                if (value === intersectionX) {
-                  return value; // Only label up to 100%
-                }
+                return value; // Always label the x-axis values in newPowerList
               },
             },
           },
@@ -1090,6 +1141,16 @@ class GraphService {
   }
 
   static AbsolutePricePower(revenueList, profitList, powerList) {
+    if (
+      revenueList === null ||
+      profitList === null ||
+      powerList === null ||
+      revenueList === undefined ||
+      profitList === undefined ||
+      powerList === undefined
+    ) {
+      return null;
+    }
     return {
       type: "line",
       data: {
@@ -1118,6 +1179,7 @@ class GraphService {
       options: {
         scales: {
           y: {
+            min: 0,
             title: {
               display: true,
               text: "Revenue kEUR/MW", // Set the y-axis label here
@@ -1142,11 +1204,10 @@ class GraphService {
             ticks: {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false,
+              autoSkip: false, // Disable auto-skipping
               callback: function (value) {
-                if (powerList.includes(value)) {
-                  return value; // No need for '€' prefix here, since it's set as y-axis label
-                }
+                //check if value is in powerList
+                return value; // Always label the x-axis values in newPowerList
               },
             },
           },
@@ -1173,7 +1234,109 @@ class GraphService {
     };
   }
 
+  static RateOfChangePricePower(revenueList, profitList, powerList) {
+    if (
+      revenueList === null ||
+      profitList === null ||
+      powerList === null ||
+      revenueList === undefined ||
+      profitList === undefined ||
+      powerList === undefined
+    ) {
+      return null;
+    }
+
+    // Calculate rate of change for revenue and profit
+    const revenueRateList = calculateRateOfChange(revenueList, powerList);
+    const profitRateList = calculateRateOfChange(profitList, powerList);
+
+    // Removing the first element from powerList to align with revenueRateList and profitRateList
+    const newPowerList = powerList.slice(1);
+
+    return {
+      type: "bar",
+      data: {
+        labels: newPowerList,
+        datasets: [
+          {
+            label: "Rate of Change of Revenue",
+            data: revenueRateList,
+            borderColor: getColor(2),
+            backgroundColor: getColor(2),
+            fill: false,
+            pointRadius: 4,
+          },
+          {
+            label: "Rate of Change of Profit",
+            data: profitRateList,
+            borderColor: getColor(0),
+            backgroundColor: getColor(0),
+            fill: false,
+            pointRadius: 4,
+          },
+        ],
+      },
+      options: {
+        scales: {
+          y: {
+            min: 0,
+            title: {
+              display: true,
+              text: "Rate of Change (kEUR/MW^2)",
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return formatNumbers(value / 1000); // Only label up to 100%
+              },
+            },
+          },
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: "Installed Battery Power (MW)",
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false, // Disable auto-skipping
+              callback: function (value) {
+                return value; // Always label the x-axis values in newPowerList
+              },
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+          },
+          title: {
+            display: true,
+            text: "Rate of Change of Revenue and Profit per Power level",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+        },
+      },
+    };
+  }
+
   static YearlyPeakPowerRelation(peak, powerList) {
+    if (peak === null || powerList === null || peak === undefined || powerList === undefined) {
+      return null;
+    }
     return {
       type: "line",
       data: {
@@ -1181,7 +1344,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "KWContract peak (MW)",
+            label: "Charge peak (MW)",
             data: peak,
             borderColor: getColor(5), // Color of the line
             backgroundColor: getColor(5),
@@ -1209,7 +1372,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "KWContract peak (MW)", // Set the y-axis label here
+              text: "Charge peak (MW)", // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -1231,11 +1394,9 @@ class GraphService {
             ticks: {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false,
+              autoSkip: false, // Disable auto-skipping
               callback: function (value) {
-                if (powerList.includes(value)) {
-                  return value; // No need for '€' prefix here, since it's set as y-axis label
-                }
+                return value; // Always label the x-axis values in newPowerList
               },
             },
           },
@@ -1247,7 +1408,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Optimized KWContract Peak (MW)",
+            text: "Optimized Yearly charge Peak (MW)",
             font: {
               size: 16,
               weight: "bold",
@@ -1263,6 +1424,9 @@ class GraphService {
   }
 
   static ShareTCPowerRelation(shareTC, powerList) {
+    if (shareTC === null || powerList === null || shareTC === undefined || powerList === undefined) {
+      return null;
+    }
     return {
       type: "line",
       data: {
@@ -1285,6 +1449,7 @@ class GraphService {
             min: 0,
             max: 110,
             ticks: {
+              stepSize: 10,
               callback: function (value) {
                 if (value <= 100) {
                   return `${value} %`; // Only label up to 100%
@@ -1305,11 +1470,9 @@ class GraphService {
             ticks: {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false,
+              autoSkip: false, // Disable auto-skipping
               callback: function (value) {
-                if (powerList.includes(value)) {
-                  return value; // No need for '€' prefix here, since it's set as y-axis label
-                }
+                return value; // Always label the x-axis values in newPowerList
               },
             },
           },
@@ -1337,6 +1500,9 @@ class GraphService {
   }
 
   static CyclesPowerGraph(cycles, powerList) {
+    if (cycles === null || powerList === null || cycles === undefined || powerList === undefined) {
+      return null;
+    }
     return {
       type: "line",
       data: {
@@ -1375,11 +1541,9 @@ class GraphService {
             ticks: {
               maxRotation: 0, // Prevents ticks from rotating
               minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false,
+              autoSkip: false, // Disable auto-skipping
               callback: function (value) {
-                if (powerList.includes(value)) {
-                  return value; // No need for '€' prefix here, since it's set as y-axis label
-                }
+                return value; // Always label the x-axis values in newPowerList
               },
             },
           },

@@ -57,16 +57,16 @@ function WebApp() {
   const inputValuesTemplate = {
     // Input fields for the battery parameters
     batteryparams: [
-      { label: "Efficiency (%) (Single trip)", placeholder: "92.2", value: "" },
-      { label: "Power output (MW)", placeholder: "56", value: "" },
-      { label: "Charge cost (€/MWh)", placeholder: "41.79", value: "" },
-      { label: "Discharge cost (€/MWh)", placeholder: "41.79", value: "" },
-      { label: "Curtailment cost (€/MWh)", placeholder: "74.48", value: "" },
+      { label: "Efficiency (%) (Single trip)", placeholder: 92.2, value: "" },
+      { label: "Power output (MW)", placeholder: 56, value: "" },
+      { label: "Charge cost (€/MWh)", placeholder: 41.79, value: "" },
+      { label: "Discharge cost (€/MWh)", placeholder: 41.79, value: "" },
+      { label: "Curtailment cost (€/MWh)", placeholder: 74.48, value: "" },
       { label: "KWcontract costs (€/kW)", placeholder: "", value: "" },
       { label: "KWmax cost (€/kW)", placeholder: "", value: "" },
       { label: "Vastrecht (€/Year)", placeholder: "", value: "" },
-      { label: "Total cycles", placeholder: "7000", value: "" },
-      { label: "Grid connection (MW)", placeholder: "200", value: "" },
+      { label: "Total cycles", placeholder: 7000, value: "" },
+      { label: "Grid connection (MW)", placeholder: 200, value: "" },
     ],
     // Slider value for the battery ratio
     sliderValue: 0.5,
@@ -82,7 +82,7 @@ function WebApp() {
       solar_generation: null,
       weekly_intervals_int: null,
     },
-    windSolarChecked: [true, true], // [Wind, Solar]
+    windSolarChecked: [false, false], // [Wind, Solar]
     imbalanceCongestionChecked: [true, true], // [Imbalance, Congestion]
     // State for the solver
     YearDataset: null,
@@ -140,7 +140,6 @@ function WebApp() {
     (newIsServerRunning, newList) => {
       let allParamsValid = false;
       let incompleteParams = false;
-      let atLeastOneWindSolarChecked = false;
       let atLeastOneImbalanceCongestionChecked = false;
       let notAllowedReason = "";
 
@@ -154,7 +153,6 @@ function WebApp() {
           return param.value === "" && param.placeholder === "";
         });
 
-        atLeastOneWindSolarChecked = (inputValues.windSolarChecked ?? []).some((isChecked) => isChecked);
         atLeastOneImbalanceCongestionChecked = (inputValues.imbalanceCongestionChecked ?? []).some((isChecked) => isChecked);
 
         // Update the reason for why it can't solve
@@ -178,10 +176,6 @@ function WebApp() {
         }
       });
 
-      if (!atLeastOneWindSolarChecked) {
-        notAllowedReason = "At least one Wind/Solar must be checked";
-      }
-
       if (!atLeastOneImbalanceCongestionChecked) {
         notAllowedReason = "At least one Imbalance/Congestion must be checked";
       }
@@ -190,15 +184,7 @@ function WebApp() {
         notAllowedReason = "Server not online";
       }
 
-      if (
-        areAllModelImported &&
-        solver &&
-        newIsServerRunning &&
-        atLeastOneWindSolarChecked &&
-        allParamsValid &&
-        !incompleteParams &&
-        atLeastOneImbalanceCongestionChecked
-      ) {
+      if (areAllModelImported && solver && newIsServerRunning && allParamsValid && !incompleteParams && atLeastOneImbalanceCongestionChecked) {
         //check if type of isSolving is a string
         if (typeof isSolving === "string") {
           setIsSolving(1);
@@ -219,6 +205,9 @@ function WebApp() {
         .then((response) => {
           if (response.status === 200) {
             return response.json();
+          } else if (response.status === 500) {
+            setIsServerRunning(false);
+            throw new Error("Server error.");
           } else {
             throw new Error("Server is not reachable.");
           }
@@ -270,6 +259,10 @@ function WebApp() {
         if (!response.ok) {
           return null;
         }
+        if (response.status === 500) {
+          setIsServerRunning(false);
+          throw new Error("Server error.");
+        }
         return response.json();
       })
       .then((data) => {
@@ -279,6 +272,9 @@ function WebApp() {
         } else {
           console.log("No last results found.");
         }
+      })
+      .catch((error) => {
+        console.log("Error:", error);
       });
   };
 
@@ -291,24 +287,96 @@ function WebApp() {
     for (let taskId in dataset) {
       const taskDataset = dataset[taskId];
 
-      // Perform calculations and set the calculatedMarketRenewables state
-      const maxPrice = Math.max(Math.max(...taskDataset.price_i_charge), Math.max(...taskDataset.price_i_discharge));
-      const minPrice = Math.min(Math.min(...taskDataset.price_i_charge), Math.min(...taskDataset.price_i_discharge));
+      let maxPrice = 0;
+      let minPrice = 0;
 
-      const validPriceC = taskDataset.price_c.filter((value) => value !== null && value !== undefined);
-      const maxPriceC = validPriceC.length > 0 ? Math.max(...validPriceC) : 0;
-      const minPriceC = validPriceC.length > 0 ? Math.min(...validPriceC) : 0;
-      const occurancePriceC = (100 * validPriceC.length) / taskDataset.price_c.length;
+      if (taskDataset.price_i_charge && taskDataset.price_i_discharge) {
+        // Perform calculations and set the calculatedMarketRenewables state
+        maxPrice = Math.max(Math.max(...taskDataset.price_i_charge), Math.max(...taskDataset.price_i_discharge));
+        minPrice = Math.min(Math.min(...taskDataset.price_i_charge), Math.min(...taskDataset.price_i_discharge));
+      }
 
-      const maxRenGen = Math.max(...taskDataset.renewable_generation);
-      const minRenGen = Math.min(...taskDataset.renewable_generation);
-      const averageRenGen = taskDataset.renewable_generation.reduce((a, b) => a + b, 0) / taskDataset.renewable_generation.length;
+      let validPriceC = [];
+      let maxPriceC = 0;
+      let minPriceC = 0;
+      let occurancePriceC = 0;
+
+      if (taskDataset.price_c && taskDataset.volume_c) {
+        validPriceC = taskDataset.price_c.filter((value) => value !== null && value !== undefined);
+        maxPriceC = validPriceC.length > 0 ? Math.max(...validPriceC) : 0;
+        minPriceC = validPriceC.length > 0 ? Math.min(...validPriceC) : 0;
+        occurancePriceC = (100 * validPriceC.length) / taskDataset.price_c.length;
+      }
+
+      let maxRenGen = 0;
+      let minRenGen = 0;
+      let averageRenGen = 0;
+      let occuranceRenGen = 0;
+      let vollastUrenRenGen = 0;
+
+      if (taskDataset.renewable_generation) {
+        maxRenGen = Math.max(...taskDataset.renewable_generation);
+        minRenGen = Math.min(...taskDataset.renewable_generation);
+        averageRenGen = taskDataset.renewable_generation.reduce((a, b) => a + b, 0) / taskDataset.renewable_generation.length;
+        const positiveCount = taskDataset.renewable_generation.filter((value) => value > 0).length;
+        const totalValues = taskDataset.renewable_generation.length;
+
+        if (totalValues > 0) {
+          occuranceRenGen = (positiveCount / totalValues) * 100;
+        }
+
+        vollastUrenRenGen = taskDataset.renewable_generation.reduce((a, b) => a + b, 0) / (4 * maxRenGen);
+      }
+
+      let maxWindGen = 0;
+      let minWindGen = 0;
+      let averageWindGen = 0;
+      let occuranceWindGen = 0;
+      let vollastUrenWind = 0;
+
+      if (taskDataset.wind_generation) {
+        maxWindGen = Math.max(...taskDataset.wind_generation);
+        minWindGen = Math.min(...taskDataset.wind_generation);
+        averageWindGen = taskDataset.wind_generation.reduce((a, b) => a + b, 0) / taskDataset.wind_generation.length;
+        const positiveCount = taskDataset.wind_generation.filter((value) => value > 0).length;
+        const totalValues = taskDataset.wind_generation.length;
+
+        if (totalValues > 0) {
+          occuranceWindGen = (positiveCount / totalValues) * 100;
+        }
+
+        //vollasturenWind is sum produced energy / max energy
+        //Eén vollast-uur staat voor één uur waarin de molen op vol vermogen heeft gedraaid. Als bijvoorbeeld een 2 MW windmolen in een jaar 4.000 MWh heeft opgewekt dan kan je zeggen dat deze molen 2.000 vollast-uren heeft gedraaid
+        vollastUrenWind = taskDataset.wind_generation.reduce((a, b) => a + b, 0) / (4 * maxWindGen);
+      }
+
+      let maxSolarGen = 0;
+      let minSolarGen = 0;
+      let averageSolarGen = 0;
+      let occuranceSolarGen = 0;
+      let vollastUrenSolar = 0;
+
+      if (taskDataset.solar_generation) {
+        maxSolarGen = Math.max(...taskDataset.solar_generation);
+        minSolarGen = Math.min(...taskDataset.solar_generation);
+        averageSolarGen = taskDataset.solar_generation.reduce((a, b) => a + b, 0) / taskDataset.solar_generation.length;
+        const positiveCount = taskDataset.solar_generation.filter((value) => value > 0).length;
+        const totalValues = taskDataset.solar_generation.length;
+
+        if (totalValues > 0) {
+          occuranceSolarGen = (positiveCount / totalValues) * 100;
+        }
+
+        vollastUrenSolar = taskDataset.solar_generation.reduce((a, b) => a + b, 0) / (4 * maxSolarGen);
+      }
 
       // Create a graph config for this taskId.
       calculatedMarketRenewablesByTaskId[taskId] = {
         imbalanceDetails: [maxPrice, minPrice],
         congestionDetails: [maxPriceC, minPriceC, occurancePriceC],
-        renGenDetails: [maxRenGen, minRenGen, averageRenGen],
+        renGenDetails: [maxRenGen, minRenGen, averageRenGen, occuranceRenGen, vollastUrenRenGen],
+        windGenDetails: [maxWindGen, minWindGen, averageWindGen, occuranceWindGen, vollastUrenWind],
+        solarGenDetail: [maxSolarGen, minSolarGen, averageSolarGen, occuranceSolarGen, vollastUrenSolar],
       };
     }
 
@@ -327,6 +395,9 @@ function WebApp() {
       // Retrieve the results for this taskId.
       const taskResults = resultsSolver[taskId];
       const taskInput = inputSolver[taskId];
+      if (taskInput === null || taskInput === undefined) {
+        return;
+      }
 
       const charge_peak = taskResults.grid_charge_peak;
       const KWContract = charge_peak * taskInput.KWcontract_costs * 1000;
@@ -334,6 +405,7 @@ function WebApp() {
       const charge_peak_week_temp = taskResults.grid_max_charge_peak.map((value) => value * 1000);
       const totalChargePeakWeek_temp = charge_peak_week_temp.reduce((a, b) => a + b, 0);
       const KWMax_week = charge_peak_week_temp.map((value) => value * taskInput.KWmax_costs);
+      const maxPeak_temp = Math.max(...charge_peak_week_temp);
 
       const totalKWMax_temp = KWMax_week.reduce((a, b) => a + b, 0);
 
@@ -366,7 +438,7 @@ function WebApp() {
         totalChargePeakWeek: totalChargePeakWeek_temp,
         TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
         PotKWMax: max_KWMax_potential_temp,
-        MaxPeak: Math.max(...charge_peak_week_temp),
+        MaxPeak: [maxPeak_temp, computeShare(maxPeak_temp, parseFloat(taskInput.power_output) * 1000)],
         MaxKWMax: Math.max(...KWMax_week),
 
         PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
@@ -405,6 +477,9 @@ function WebApp() {
         const total_revenue_temp = sumIgnoreNull(taskResults.Revenue);
         const total_revenue_MW_temp = total_revenue_temp / taskInput.power_output;
         const total_profits_temp = sumIgnoreNull(taskResults.Profit_notc) - allTransportInfo[taskId].TotTransport[0];
+        console.log(total_profits_temp);
+        console.log(allTransportInfo[taskId].TotTransport[0]);
+        console.log(sumIgnoreNull(taskResults.Profit_notc));
         const total_profit_MW_temp = total_profits_temp / taskInput.power_output;
         const total_costs_temp = total_revenue_temp - total_profits_temp;
 
@@ -566,21 +641,21 @@ function WebApp() {
         console.log("taskExpensiveInfo is undefined or null");
         return;
       }
-      revenueMWList_temp.push(taskExpensiveInfo.TotRevenueMW);
-      revenueList_temp.push(taskExpensiveInfo.TotRevenue);
 
-      profitMWList_temp.push(taskExpensiveInfo.TotProfitsMW);
+      revenueList_temp.push(taskExpensiveInfo.TotRevenue);
       profitList_temp.push(taskExpensiveInfo.TotProfits[0]);
+
+      revenueMWList_temp.push(taskExpensiveInfo.TotRevenueMW);
+      profitMWList_temp.push(taskExpensiveInfo.TotProfitsMW);
+      const taskInput = inputSolver[taskId];
+      RevenueMWListMinusTransport.push((taskExpensiveInfo.TotRevenue - taskExpensiveInfo.TotTransportCost[0]) / taskInput.power_output);
 
       cycles_temp.push(taskExpensiveInfo.TotCycles);
 
-      const taskInput = inputSolver[taskId];
-      RevenueMWListMinusTransport.push(taskExpensiveInfo.TotRevenueMW - taskExpensiveInfo.TotTransportCost[0] / taskInput.power_output);
-
       const taskTransportInfo = calculatedTransportCosts[taskId];
-      yearlyPeak_temp.push(taskTransportInfo.PotentialPeakSize);
-
       shareTC_temp.push(taskTransportInfo.TotTransport[1]);
+
+      yearlyPeak_temp.push(taskTransportInfo.PotentialPeakSize);
     }
 
     // Combine the two lists into an array of objects, each having a power and a revenue property
@@ -612,6 +687,7 @@ function WebApp() {
 
     setBatteryComparisonGraphConfig({
       absolutePricePower: GraphService.AbsolutePricePower(sortedRevenueList, sortedProfitList, sortedPowerList),
+      ROCabsolutePricePower: GraphService.RateOfChangePricePower(sortedRevenueList, sortedProfitList, sortedPowerList),
       revenuePowerRelation: GraphService.RevenuePowerRelation(
         sortedRevenueMWList,
         sortedProfitMWList,
@@ -744,9 +820,11 @@ function WebApp() {
               setColumnWidth(header, currentCol); // Update column width
             }
 
-            if (section.data[header].toString().length > maxWidthValue.length) {
-              maxWidthValue = section.data[header].toString();
-              setColumnWidth(section.data[header], currentCol + 1); // Update column width
+            if (section.data[header]) {
+              if (section.data[header].toString().length > maxWidthValue.length) {
+                maxWidthValue = section.data[header].toString();
+                setColumnWidth(section.data[header], currentCol + 1); // Update column width
+              }
             }
           }
         });
@@ -833,6 +911,8 @@ function WebApp() {
     for (let taskId in calculatedMarketRenewables) {
       const allDatasetFilled = Object.values(dataset).every((value) => value !== null);
       if (allDatasetFilled) {
+        const newWindSolarChecked =
+          inputSolver[taskId] && inputSolver[taskId].windSolarChecked !== undefined ? inputSolver[taskId].windSolarChecked : null;
         marketGraphConfigsByTaskId[taskId] = {
           priceIconfig: GraphService.PriceIchargeChart(dataset[taskId].price_i_charge, dataset[taskId].price_i_discharge, daySelect),
           congestionConfig: GraphService.CongestionChart(dataset[taskId].price_c, dataset[taskId].volume_c, daySelect),
@@ -840,7 +920,7 @@ function WebApp() {
             dataset[taskId].renewable_generation,
             dataset[taskId].solar_generation,
             dataset[taskId].wind_generation,
-            inputSolver[taskId].windSolarChecked,
+            newWindSolarChecked,
             daySelect
           ),
         };
@@ -967,6 +1047,9 @@ function WebApp() {
           setSolver={setSolver}
           solver={solver}
           resultSolver={resultsSolver}
+          setActiveTaskID={setActiveTaskID}
+          setInputSolver={setInputSolver}
+          setIsServerRunning={setIsServerRunning}
         />
 
         <ResultBox

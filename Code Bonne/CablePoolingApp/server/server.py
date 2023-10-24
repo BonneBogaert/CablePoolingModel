@@ -1,21 +1,21 @@
-from re import M
+import traceback
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime, timedelta
+from model.responseModel import responseModel
+from Utils import get_data_size, equalize_list_lengths
+from Computation import Computation
+from flask_cors import CORS
+from flask import Flask, jsonify, request
 import requests
 import json
 import os
 import uuid
 import pandas as pd
 from threading import Thread
+import numpy as np
 
-from flask import Flask, jsonify, request
-from flask_cors import CORS
-from Computation import Computation
-from Utils import get_data_size, equalize_list_lengths
-from model.responseModel import responseModel
-from datetime import datetime, timedelta
+os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi.lic'
 
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from multiprocessing import Manager
-import traceback
 
 app = Flask(__name__)
 CORS()
@@ -65,8 +65,8 @@ def create_sheet_for_year(target_year, volumeC, priceC):
             corresponding_price = priceC[month - 1]
 
             # Find the indices in the DataFrame for the start and end time
-            start_index = int(((start_time - start_time_for_year).total_seconds() // (15 * 60)) + 4)
-            end_index = int(((end_time - start_time_for_year).total_seconds() // (15 * 60)) + 4)
+            start_index = int(((start_time - start_time_for_year).total_seconds() / (15 * 60)) + 4)
+            end_index = int(((end_time - start_time_for_year).total_seconds() / (15 * 60)) + 4)
 
             # Ensure indices don't exceed DataFrame boundaries
             start_index = min(max(0, start_index), len(df) - 1)
@@ -162,8 +162,8 @@ def fetch_pricec(target_year):
                 yearData = item.get('year', 0)
 
                 if int(yearData) == int(target_year):
-                    totalExpenses = sum(expensesPerOrganisation.values())  # Simplified
-                    totalVolumes = sum(volumesPerOrganisation.values())  # Simplified
+                    totalExpenses = sum(expensesPerOrganisation.values(), 0)  # Simplified
+                    totalVolumes = sum(volumesPerOrganisation.values(), 0)  # Simplified
 
                     pricePerMonth.append(totalExpenses / totalVolumes)
         except requests.exceptions.Timeout:
@@ -201,9 +201,45 @@ def clean_and_extract_data(df, field, key):
         return []
 
 
-@app.route('/cablepooling/fetch/<year>', methods=['GET'])
-def scrape_data(year):
-    print(">>>Getting GOPACS data for year", year)
+@app.route('/cablepooling/fetch/imbalance/<year>', methods=['GET'])
+def scrape_imbalance_data(year):
+    print(">>>Getting Imbalance data for year", year)
+
+    if int(year) == datetime.now().year:
+        print(">>>Cannot yet fetch automatically for current year")
+
+        return jsonify({
+            "state": "ERROR",
+            "message": "Failed"
+        }), 500
+    else:
+        try:
+            print(">>>Data saved, sending data from file")
+            # Fetch data from sheet file
+            market_data_folder = "Code Bonne\\CablePoolingApp\\server\\market_data"
+            congestion_filepath = os.path.join(market_data_folder, f"Imbalance_{year}.xlsx")
+            df = pd.read_excel(congestion_filepath, engine='openpyxl')
+
+            df = df.replace({np.nan: None})
+
+            imbalance = df.to_dict(orient='list')
+
+            return jsonify({
+                "state": "SUCCESS",
+                "imbalance": imbalance,
+                "message": f"Data for year {year} saved successfully!"
+            }), 200
+        except Exception as e:
+            print(e)
+            return jsonify({
+                "state": "ERROR",
+                "message": "Cannot find data for the selected year."
+            }), 500
+
+
+@app.route('/cablepooling/fetch/congestion/<year>', methods=['GET'])
+def scrape_congestion_data(year):
+    print(">>>Getting Congestion data for year", year)
 
     # Check if year is current year
     if int(year) == datetime.now().year:
@@ -221,11 +257,11 @@ def scrape_data(year):
                 print(">>>Price c", pricec)
 
                 # Call the function
-                gopacs = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
+                congestion = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
 
                 return jsonify({
                     "state": "SUCCESS",
-                    "gopacs": gopacs,
+                    "congestion": congestion,
                     "message": f"Data for year {year} saved successfully!"
                 }), 200
         except requests.RequestException as e:
@@ -243,16 +279,19 @@ def scrape_data(year):
             congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
             df = pd.read_excel(congestion_filepath, engine='openpyxl')
 
-            df = df.fillna(0)
+            df = df.replace({np.nan: None})
 
-            gopacs = df.to_dict(orient='list')
+            print(">>>Dataframe", df)
+
+            congestion = df.to_dict(orient='list')
 
             return jsonify({
                 "state": "SUCCESS",
-                "gopacs": gopacs,
+                "congestion": congestion,
                 "message": f"Data for year {year} saved successfully!"
             }), 200
         except Exception as e:
+            print(" >>>Error during request: %s", str(e))
             print(e)
             return jsonify({
                 "state": "ERROR",
@@ -322,18 +361,13 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
 
     if solver_results is not None and modelConstrained is not None:
         try:
-            testPower = None
-            if power_output is not None and power_output == 1:
-                testPower = True
 
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
                                           windSolarChecked, imbalanceCongestionChecked, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
-                                          weekly_intervals_count, grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, testPower)
-
+                                          weekly_intervals_count, grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label)
             if result_object is not None:
                 result = result_object.to_dict()
                 result["status"] = "COMPLETED"
-                result["id"] = label
             else:
                 result["status"] = "FAILURE"
         except Exception as e:
@@ -358,13 +392,32 @@ def threaded_compute_session(task_ids, session_id, data_array):
     for task_id, data in task_data_map:
         # Use list comprehension with the utility function.
         timesteps = [safe_float_convert(step) for step in data.get('timesteps', [])]
-        price_i_charge = [safe_float_convert(val) for val in data.get('price_i_charge', [])]
-        price_i_discharge = [safe_float_convert(val) for val in data.get('price_i_discharge', [])]
-        price_c = [safe_float_convert(val) for val in data.get('price_c', [])]
-        volume_c = [safe_float_convert(val) for val in data.get('volume_c', [])]
+
+        price_i_charge = data.get('price_i_charge')
+        if price_i_charge is not None:
+            price_i_charge = [safe_float_convert(val) for val in price_i_charge]
+
+        price_i_discharge = data.get('price_i_discharge')
+        if price_i_discharge is not None:
+            price_i_discharge = [safe_float_convert(val) for val in price_i_discharge]
+
+        price_c = data.get('price_c')
+        if price_c is not None:
+            price_c = [safe_float_convert(val) for val in price_c]
+
+        volume_c = data.get('volume_c')
+        if volume_c is not None:
+            volume_c = [safe_float_convert(val) for val in volume_c]
+
+        solar_generation = data.get('solar_generation')
+        if solar_generation is not None:
+            solar_generation = [safe_float_convert(val) for val in solar_generation]
+
+        wind_generation = data.get('wind_generation')
+        if wind_generation is not None:
+            wind_generation = [safe_float_convert(val) for val in wind_generation]
+
         renewable_generation = [safe_float_convert(val) for val in data.get('renewable_generation', [])]
-        solar_generation = [safe_float_convert(val) for val in data.get('solar_generation', [])]
-        wind_generation = [safe_float_convert(val) for val in data.get('wind_generation', [])]
 
         weekly_intervals_int = [[safe_float_convert(item) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
         weekly_intervals_count = len(weekly_intervals_int)
@@ -417,17 +470,11 @@ def threaded_compute_session(task_ids, session_id, data_array):
             'grid_connection': grid_connection,
             'tot_cycles': tot_cycles,
             'solver': solver,
-            'yearDataset': yearDataset,
             'windSolarChecked': windSolarChecked,
             'imbalanceCongestionChecked': imbalanceCongestionChecked,
 
             'timesteps': timesteps,
-            'price_i_charge': price_i_charge,
-            'price_i_discharge': price_i_discharge,
-            'price_c': price_c,
-            'volume_c': volume_c,
             'renewable_generation': renewable_generation,
-            'solar_generation': solar_generation,
             'weekly_intervals_int': weekly_intervals_int,
         }
 
@@ -452,13 +499,14 @@ def threaded_compute_session(task_ids, session_id, data_array):
             # add the new task to the tasks list
 
             print(">>>Adding 1MW task")
-            tasks.insert(0, (newTaskID, tasks[0][1], tasks[0][2], tasks[0][3], 1, tasks[0][5],
+            tasks.insert(0, (newTaskID, tasks[0][1], "testPower", tasks[0][3], 1, tasks[0][5],
                              tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
                              tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
                              tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
                              tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27]))
 
     if success == 1:
+        print(f"Successfully created {len(tasks)} tasks.")
         if len(tasks) >= 3:
             print(">>>Starting computation with ProcessPoolExecutor")
 
@@ -503,7 +551,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                     traceback.print_exc()
 
         # Check if all the results are filled - there are as many resuls filled/completed as there are taskIds
-        if len(results.get(session_id, {})) == len(task_ids):
+        if len(results.get(session_id, {})) == len(tasks):
             session_statuses[session_id] = "COMPLETED"
             print(">>>Session ID", session_id, "COMPLETED.")
         elif session_statuses[session_id] != "STOPPED":
@@ -565,7 +613,7 @@ def compute_status(session_id):
             if session_id in computations:
                 # Initialize empty list if session_id not in run_status
                 if session_id not in run_status:
-                    run_status[session_id] = ["Waiting for server", "Waiting for server"]
+                    run_status[session_id] = ["Waiting for server"]
 
                 for idx, (task_id, comp) in enumerate(reversed(list(computations[session_id].items()))):
                     if comp is not None:
@@ -666,13 +714,8 @@ def export_results(results):
 
 if __name__ == '__main__':
     print(">>>Starting server...")
-    # FIXME: local file
-    os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi.lic'
 
     user = os.getlogin()
     print(">>>Found User:", user)
 
-    manager = Manager()
-    computations = manager.dict()
-
-    app.run(debug=True)
+    app.run(debug=False)

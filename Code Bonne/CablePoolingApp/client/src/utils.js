@@ -99,3 +99,18 @@ export function getColor(index) {
 export function interpolate(x1, y1, x2, y2, y) {
   return x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
 }
+
+export const convertToNull = (value) => {
+  if (value === 0 || isNaN(value) || value === undefined || value === "NaN" || typeof value === "string") {
+    return null;
+  }
+  return value;
+};
+
+export function calculateRateOfChange(list, powerList) {
+  const rateList = [];
+  for (let i = 1; i < list.length; i++) {
+    rateList.push((list[i] - list[i - 1]) / (powerList[i] - powerList[i - 1]));
+  }
+  return rateList;
+}

@@ -87,13 +87,13 @@ body {
 }
 
 .content-box.small {
-  flex: 0 0 20%;
+  flex: 0 0 23%;
   overflow-y: auto;
 }
 
 .content-box.large {
   background-color: var(--light_green);
-  flex: 0 0 80%;
+  flex: 0 0 77%;
 }
 
 .field-container {
@@ -129,7 +129,7 @@ body {
 }
 
 .graph-content {
-  flex: 0 0 48vw;
+  flex: 0 0 45vw;
   background-color: white;
   margin-bottom: var(--padding_medium_w); /* Bottom margin */
   box-sizing: border-box;

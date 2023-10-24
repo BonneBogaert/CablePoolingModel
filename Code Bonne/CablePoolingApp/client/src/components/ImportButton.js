@@ -14,6 +14,8 @@ function ImportButton({
   calculateRenewables,
   scenarioIndex,
   calculateMarkets,
+  changeInputValues,
+  updateResults,
 }) {
   // Handler to trigger the file input
   const handleImportClick = () => {
@@ -21,40 +23,32 @@ function ImportButton({
     document.getElementById("fileInput").click();
   };
 
-  const cleanAndExtractData = (jsonData, field, key, isCell = false) => {
+  //Key: Take
+  //Row:{Time: '12:00:00 AM', Solar Generation: '-0.0218', Wind Generation: '141.12', __rowNum__: 1}}
+  //field: "t"
+  const cleanAndExtractData = (jsonData, key) => {
     if (!jsonData || jsonData.length === 0) {
       return null;
     }
 
-    const result = jsonData.reduce((acc, row) => {
-      let value = null;
+    const result = jsonData.map((row) => {
+      if (row.hasOwnProperty(key)) {
+        let value = row[key];
+        value = parseFloat(value.replace("€", "").replace(",", ".").replace(" ", "").trim());
 
-      if (isCell) {
-        // For cell references, directly use the cell as the key.
-        // FIXME: doesn't work yet
-        value = row[`__EMPTY_${key.charCodeAt(0) - 65}`]; // 'B1' -> 'B' -> 'B'.charCodeAt(0) - 65 = 1
-      } else {
-        if (row.hasOwnProperty(key)) {
-          value = row[key];
+        if (isNaN(value) || value === undefined || value === "") {
+          value = null; // Replace NaN with null
         }
+
+        return value; // Return the value
       }
 
-      if (value !== null && value !== undefined) {
-        value = parseFloat(value.toString().replace("€", "").replace(",", ".").replace(" ", "").trim());
-
-        if (!acc[row[field]]) {
-          acc[row[field]] = [];
-        }
-        acc[row[field]].push(value);
-      }
-
-      return acc;
-    }, {});
+      return null; // Return null for rows that don't have the specified key
+    });
 
     // Check if there's data in the result
-    const values = Object.values(result).flat();
-    if (values.length > 0) {
-      return values;
+    if (result.some((value) => value !== null)) {
+      return result;
     }
 
     return null;
@@ -87,20 +81,28 @@ function ImportButton({
       const timestepsList = Object.keys(jsonData);
 
       //TODO: cell coordinates
-      const price_i_charge = cleanAndExtractData(jsonData, "t", "Take", false);
-      const price_i_discharge = cleanAndExtractData(jsonData, "t", "Feed", false);
+      const price_i_charge = cleanAndExtractData(jsonData, "Take");
+      const price_i_discharge = cleanAndExtractData(jsonData, "Feed");
+      const price_c = cleanAndExtractData(jsonData, "Price_C");
+      const volume_c = cleanAndExtractData(jsonData, "Volume_C");
+      const solar_generation = cleanAndExtractData(jsonData, "Solar_Generation");
+      const wind_generation = cleanAndExtractData(jsonData, "Wind_Generation");
 
-      const price_c = cleanAndExtractData(jsonData, "t", "Price C", false);
-      const volume_c = cleanAndExtractData(jsonData, "t", "Volume C", false);
-
-      const solar_generation = cleanAndExtractData(jsonData, "t", "Solar Generation", false);
-      const wind_generation = cleanAndExtractData(jsonData, "t", "Wind Generation", false);
+      console.log("price_i_charge", price_i_charge);
+      console.log("price_i_discharge", price_i_discharge);
+      console.log("price_c", price_c);
+      console.log("volume_c", volume_c);
+      console.log("solar_generation", solar_generation);
+      console.log("wind_generation", wind_generation);
 
       const weeklyIntervalsData = [];
       const quartersInWeek = 672;
       for (let i = 0; i < timestepsList.length; i += quartersInWeek) {
         weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
       }
+
+      if (wind_generation) inputValuesList[scenarioIndex].windSolarChecked[0] = true;
+      if (solar_generation) inputValuesList[scenarioIndex].windSolarChecked[1] = true;
 
       const renewable_generation = calculateRenewables(
         inputValuesList[scenarioIndex].windSolarChecked,
@@ -142,14 +144,9 @@ function ImportButton({
         weekly_intervals_int: weeklyIntervalsData,
       };
 
-      newInputValuesList[scenarioIndex] = {
-        ...newInputValuesList[scenarioIndex],
-        dataset: updatedDataset,
-      };
+      changeInputValues(scenarioIndex, { dataset: updatedDataset });
 
-      setInputValuesList(newInputValuesList);
-
-      console.log("newInputValuesList", newInputValuesList);
+      //updateResults(null, null, null, null, solar_generation, wind_generation, renewable_generation, null, null, scenarioIndex);
 
       const newIsModelImported = [...isModelImported];
       newIsModelImported[scenarioIndex] = true;

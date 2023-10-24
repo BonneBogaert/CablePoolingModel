@@ -68,10 +68,10 @@ function ResultBox({
           Input dataset
         </button>
         <button className={`tab ${activeTab === "tab2" ? "active" : ""}`} id="tab2" onClick={() => setActiveTab("tab2")}>
-          Transport costs
+          Expenses
         </button>
         <button className={`tab ${activeTab === "tab3" ? "active" : ""}`} id="tab3" onClick={() => setActiveTab("tab3")}>
-          Expenses
+          Transport costs
         </button>
         {Object.keys(inputSolver).length > 0 &&
           Object.values(inputSolver).some((input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output) && (
@@ -113,24 +113,22 @@ function ResultBox({
                       return numA - numB;
                     })
                     .map((field, index) => {
-                      if (inputSolver[field].testPower === null) {
-                        const tabID = `tab${index + 1}`;
+                      //if (inputSolver[field].label !== "testPower") {
+                      const tabID = `tab${index + 1}`;
 
-                        return (
-                          <button
-                            key={tabID}
-                            className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
-                            id={tabID}
-                            onClick={() => {
-                              setActiveResultsTab(tabID);
-                              setActiveTaskID(field);
-                            }}
-                          >
-                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
-                          </button>
-                        );
-                      }
-                      return null;
+                      return (
+                        <button
+                          key={tabID}
+                          className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
+                          id={tabID}
+                          onClick={() => {
+                            setActiveResultsTab(tabID);
+                            setActiveTaskID(field);
+                          }}
+                        >
+                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                        </button>
+                      );
                     })}
               </div>
 
@@ -178,50 +176,118 @@ function ResultBox({
 
               <hr />
 
-              <label className="table-label">
-                <strong>Renewable generation</strong>
-              </label>
+              {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && dataset[activeTaskID].wind_generation && (
+                <>
+                  <label className="table-label">
+                    <strong>Renewable generation</strong>
+                  </label>
+                  <div className="cost_container">
+                    <label className="table-label">
+                      Maximum ~Odn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Minimum ~Ldn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Average (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Vollast uren (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
+                    </label>
+                  </div>
+                </>
+              )}
 
-              <label className="table-label">
-                Maximum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
-              </label>
-              <label className="table-label">
-                Minimum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
-              </label>
-              <label className="table-label">
-                Occurrence (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
-              </label>
+              {dataset[activeTaskID] && dataset[activeTaskID].wind_generation && (
+                <>
+                  <label className="table-label">
+                    <strong>Wind</strong>
+                  </label>
+                  <div className="cost_container">
+                    <label className="table-label">
+                      Maximum ~Odn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 0)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Minimum ~Ldn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 1)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Average (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 2)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 3)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Vollast uren (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 4)}</strong>
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && (
+                <>
+                  <label className="table-label">
+                    <strong>Solar</strong>
+                  </label>
+
+                  <div className="cost_container">
+                    <label className="table-label">
+                      Maximum ~Odn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 0)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Minimum ~Ldn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 1)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Average (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 2)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 3)}</strong>
+                    </label>
+                    <label className="table-label">
+                      Vollast uren (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 4)}</strong>
+                    </label>
+                  </div>
+                </>
+              )}
             </div>
           </div>
           <div className="graph-content">
             <div className="graph-content-box">
-              {Object.keys(inputSolver).length > 0 && inputSolver[activeTaskID].imbalanceCongestionChecked[0] && marketGraphConfigs[activeTaskID] && (
-                <div className="graph-item large">
-                  <Bar data={marketGraphConfigs[activeTaskID].priceIconfig.data} options={marketGraphConfigs[activeTaskID].priceIconfig.options} />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(marketGraphConfigs[activeTaskID].priceIconfig, "Bar")}
-                  />
-                </div>
-              )}
-              {Object.keys(inputSolver).length > 0 && inputSolver[activeTaskID].imbalanceCongestionChecked[1] && marketGraphConfigs[activeTaskID] && (
-                <div className="graph-item large">
-                  <Bar
-                    data={marketGraphConfigs[activeTaskID].congestionConfig.data}
-                    options={marketGraphConfigs[activeTaskID].congestionConfig.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(marketGraphConfigs[activeTaskID].congestionConfig, "Bar")}
-                  />
-                </div>
-              )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
+                marketGraphConfigs[activeTaskID] &&
+                marketGraphConfigs[activeTaskID].priceIconfig && (
+                  <div className="graph-item large">
+                    <Bar data={marketGraphConfigs[activeTaskID].priceIconfig.data} options={marketGraphConfigs[activeTaskID].priceIconfig.options} />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(marketGraphConfigs[activeTaskID].priceIconfig, "Bar")}
+                    />
+                  </div>
+                )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
+                marketGraphConfigs[activeTaskID] &&
+                marketGraphConfigs[activeTaskID].congestionConfig && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={marketGraphConfigs[activeTaskID].congestionConfig.data}
+                      options={marketGraphConfigs[activeTaskID].congestionConfig.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(marketGraphConfigs[activeTaskID].congestionConfig, "Bar")}
+                    />
+                  </div>
+                )}
 
-              {marketGraphConfigs[activeTaskID] && (
+              {marketGraphConfigs[activeTaskID] && marketGraphConfigs[activeTaskID].renGenConfig && (
                 <div className="graph-item large">
                   <Line data={marketGraphConfigs[activeTaskID].renGenConfig.data} options={marketGraphConfigs[activeTaskID].renGenConfig.options} />
                   <img
@@ -237,6 +303,261 @@ function ResultBox({
         </div>
       )}
       {activeTab === "tab2" && (
+        <div className="result-container">
+          <div className="table-content">
+            <div className="table-content-box">
+              <label className="subtitle-label">Expenses</label>
+
+              <div className="tabs-container">
+                {Object.keys(inputSolver).length > 1 &&
+                  !allListsAreEqual(calculatedExpensiveInfo) &&
+                  Object.keys(inputSolver)
+                    .sort((a, b) => {
+                      let numA = 0,
+                        numB = 0;
+
+                      // Assume that inputSolver[a] and inputSolver[b] are the actual objects
+                      const objA = inputSolver[a];
+                      const objB = inputSolver[b];
+
+                      // Check and perform match
+                      if (objA && objA.label && typeof objA.label === "string") {
+                        const matchA = objA.label.match(/\d+/);
+                        numA = matchA ? parseFloat(matchA[0]) : 0;
+                      }
+
+                      if (objB && objB.label && typeof objB.label === "string") {
+                        const matchB = objB.label.match(/\d+/);
+                        numB = matchB ? parseFloat(matchB[0]) : 0;
+                      }
+
+                      return numA - numB;
+                    })
+                    .map((field, index) => {
+                      //if (inputSolver[field].label !== "testPower") {
+                      const tabID = `tab${index + 1}`;
+
+                      return (
+                        <button
+                          key={tabID}
+                          className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
+                          id={tabID}
+                          onClick={() => {
+                            setActiveResultsTab(tabID);
+                            setActiveTaskID(field);
+                          }}
+                        >
+                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                        </button>
+                      );
+                    })}
+              </div>
+
+              {calculatedExpensiveInfo[activeTaskID] && (
+                <div className="field-container">
+                  <label className="label_input">Day of year selector: </label>
+                  <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
+                    -
+                  </button>
+                  <input className="entry_input_field_day" type="number" min="1" max="365" onChange={handleDaySelectChange} value={daySelect} />
+                  <button className="day-button" onClick={() => handleDayButtonClick(1)}>
+                    +
+                  </button>
+                </div>
+              )}
+
+              <hr />
+
+              <label className="table-label">
+                Total Revenue (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenue")}</strong>
+              </label>
+
+              <label className="table-label">
+                Total Revenue (€/MW): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenueMW")}</strong>
+              </label>
+
+              <label className="table-label">
+                Total profits (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfits")}</strong>
+              </label>
+
+              <label className="table-label">
+                Total profits (€/MW): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfitsMW")}</strong>
+              </label>
+
+              <label className="table-label">
+                Total costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCosts")}</strong>
+              </label>
+
+              <div className="cost_container">
+                <label className="table-label">
+                  Total charging costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCost")}</strong>
+                </label>
+                <div className="cost_container">
+                  <label className="table-label">
+                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
+                  </label>
+                  <label className="table-label">
+                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
+                  </label>
+                </div>
+                <label className="table-label">
+                  Total discharging costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCost")}</strong>
+                </label>
+                <div className="cost_container">
+                  <label className="table-label">
+                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
+                  </label>
+                  <label className="table-label">
+                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
+                  </label>
+                </div>
+                <label className="table-label">
+                  Total curtailment costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCurtailment")}</strong>
+                </label>
+                <label className="table-label">
+                  Total transport costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
+                </label>
+              </div>
+
+              <label className="table-label">
+                Cycles: <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCycles")}</strong>
+              </label>
+
+              <label className="table-label">
+                Lifespan (years): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotLifespan")}</strong>
+              </label>
+
+              <hr />
+
+              <label className="table-label">
+                Revenue Imbalance (€) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueImbalance")}</strong>
+              </label>
+
+              <label className="table-label">
+                Revenue Congestion (€) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueCongestion")}</strong>
+              </label>
+
+              <label className="table-label">
+                Power Imbalance (MW) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerImbalance")}</strong>
+              </label>
+
+              <label className="table-label">
+                Power Congestion (MW) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerCongestion")}</strong>
+              </label>
+            </div>
+          </div>
+          <div className="graph-content">
+            <div className="graph-content-box">
+              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].cumulRevenueConfig && (
+                <div className="graph-item large">
+                  <Bar
+                    data={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.data}
+                    options={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].cumulRevenueConfig, "Bar")}
+                  />
+                </div>
+              )}
+              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].chargingGridRenConfig && (
+                <div className="graph-item large">
+                  <Line
+                    data={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.data}
+                    options={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")}
+                  />
+                </div>
+              )}
+              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].socConfig && (
+                <div className="graph-item large">
+                  <Line data={expenseGraphConfigs[activeTaskID].socConfig.data} options={expenseGraphConfigs[activeTaskID].socConfig.options} />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].socConfig, "Line")}
+                  />
+                </div>
+              )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
+                expenseGraphConfigs[activeTaskID] &&
+                expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.data}
+                      options={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")}
+                    />
+                  </div>
+                )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
+                expenseGraphConfigs[activeTaskID] &&
+                expenseGraphConfigs[activeTaskID].CongestionChargingConfig && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.data}
+                      options={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
+                    />
+                  </div>
+                )}
+              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].revenueprofit && (
+                <div className="graph-item large">
+                  <Bar
+                    data={expenseGraphConfigs[activeTaskID].revenueprofit.data}
+                    options={expenseGraphConfigs[activeTaskID].revenueprofit.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenueprofit, "Bar")}
+                  />
+                </div>
+              )}
+              {Object.keys(inputSolver).length > 0 &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
+                expenseGraphConfigs[activeTaskID] &&
+                expenseGraphConfigs[activeTaskID].revenuePowerMarkets && (
+                  <div className="graph-item large">
+                    <Bar
+                      data={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.data}
+                      options={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.options}
+                    />
+                    <img
+                      src="/cablepooling/img/expand-graph.png"
+                      alt="Expand"
+                      className="expand-icon"
+                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")}
+                    />
+                  </div>
+                )}
+            </div>
+          </div>
+        </div>
+      )}
+      {activeTab === "tab3" && (
         <div className="result-container">
           <div className="table-content">
             <div className="table-content-box">
@@ -268,33 +589,34 @@ function ResultBox({
                       return numA - numB;
                     })
                     .map((field, index) => {
-                      if (inputSolver[field].testPower === null) {
-                        const tabID = `tab${index + 1}`;
+                      //if (inputSolver[field].label !== "testPower") {
+                      const tabID = `tab${index + 1}`;
 
-                        return (
-                          <button
-                            key={tabID}
-                            className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
-                            id={tabID}
-                            onClick={() => {
-                              setActiveResultsTab(tabID);
-                              setActiveTaskID(field);
-                            }}
-                          >
-                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
-                          </button>
-                        );
-                      }
-                      return null;
+                      return (
+                        <button
+                          key={tabID}
+                          className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
+                          id={tabID}
+                          onClick={() => {
+                            setActiveResultsTab(tabID);
+                            setActiveTaskID(field);
+                          }}
+                        >
+                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                        </button>
+                      );
                     })}
               </div>
 
               <label className="table-label">
-                Realised charge peak (kW): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak")}</strong>
+                Realised charge peak (kW):
+                <br />
+                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak", null, null, " - of possible max peak")}</strong>
               </label>
 
               <label className="table-label">
-                Realised transport costs (€):{" "}
+                Realised transport costs (€):
+                <br />
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport", null, null, " - of possible max TCs")}</strong>
               </label>
 
@@ -420,7 +742,7 @@ function ResultBox({
               </div>
 
               <label className="table-label">
-                KWMax reduced due to weeks of lower grid charge (€): {"\n"}
+                KWMax reduced due to weeks of lower grid charge (€): <br />
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWMaxcostsreduceddueto")}</strong>
               </label>
             </div>
@@ -438,261 +760,6 @@ function ResultBox({
                   />
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-      {activeTab === "tab3" && (
-        <div className="result-container">
-          <div className="table-content">
-            <div className="table-content-box">
-              <label className="subtitle-label">Expenses</label>
-
-              <div className="tabs-container">
-                {Object.keys(inputSolver).length > 1 &&
-                  !allListsAreEqual(calculatedExpensiveInfo) &&
-                  Object.keys(inputSolver)
-                    .sort((a, b) => {
-                      let numA = 0,
-                        numB = 0;
-
-                      // Assume that inputSolver[a] and inputSolver[b] are the actual objects
-                      const objA = inputSolver[a];
-                      const objB = inputSolver[b];
-
-                      // Check and perform match
-                      if (objA && objA.label && typeof objA.label === "string") {
-                        const matchA = objA.label.match(/\d+/);
-                        numA = matchA ? parseFloat(matchA[0]) : 0;
-                      }
-
-                      if (objB && objB.label && typeof objB.label === "string") {
-                        const matchB = objB.label.match(/\d+/);
-                        numB = matchB ? parseFloat(matchB[0]) : 0;
-                      }
-
-                      return numA - numB;
-                    })
-                    .map((field, index) => {
-                      if (inputSolver[field].testPower === null) {
-                        const tabID = `tab${index + 1}`;
-
-                        return (
-                          <button
-                            key={tabID}
-                            className={`tabscenario ${activeResultsTab === tabID ? "active" : ""}`}
-                            id={tabID}
-                            onClick={() => {
-                              setActiveResultsTab(tabID);
-                              setActiveTaskID(field);
-                            }}
-                          >
-                            {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
-                          </button>
-                        );
-                      }
-                      return null;
-                    })}
-              </div>
-
-              {calculatedExpensiveInfo[activeTaskID] && (
-                <div className="field-container">
-                  <label className="label_input">Day of year selector: </label>
-                  <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
-                    -
-                  </button>
-                  <input className="entry_input_field_day" type="number" min="1" max="365" onChange={handleDaySelectChange} value={daySelect} />
-                  <button className="day-button" onClick={() => handleDayButtonClick(1)}>
-                    +
-                  </button>
-                </div>
-              )}
-
-              <hr />
-
-              <label className="table-label">
-                Total Revenue (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenue")}</strong>
-              </label>
-
-              <label className="table-label">
-                Total Revenue (€/MW): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenueMW")}</strong>
-              </label>
-
-              <label className="table-label">
-                Total profits (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfits")}</strong>
-              </label>
-
-              <label className="table-label">
-                Total costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCosts")}</strong>
-              </label>
-
-              <div className="cost_container">
-                <label className="table-label">
-                  Total charging costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCost")}</strong>
-                </label>
-                <div className="cost_container">
-                  <label className="table-label">
-                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
-                  </label>
-                  <label className="table-label">
-                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
-                  </label>
-                </div>
-                <label className="table-label">
-                  Total discharging costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCost")}</strong>
-                </label>
-                <div className="cost_container">
-                  <label className="table-label">
-                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
-                  </label>
-                  <label className="table-label">
-                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
-                  </label>
-                </div>
-                <label className="table-label">
-                  Total curtailment costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCurtailment")}</strong>
-                </label>
-                <label className="table-label">
-                  Total transport costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
-                </label>
-              </div>
-
-              <label className="table-label">
-                Cycles: <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCycles")}</strong>
-              </label>
-
-              <label className="table-label">
-                Lifespan (years): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotLifespan")}</strong>
-              </label>
-
-              <hr />
-
-              <label className="table-label">
-                Revenue Imbalance (€) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueImbalance")}</strong>
-              </label>
-
-              <label className="table-label">
-                Revenue Congestion (€) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueCongestion")}</strong>
-              </label>
-
-              <label className="table-label">
-                Power Imbalance (MW) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerImbalance")}</strong>
-              </label>
-
-              <label className="table-label">
-                Power Congestion (MW) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerCongestion")}</strong>
-              </label>
-            </div>
-          </div>
-          <div className="graph-content">
-            <div className="graph-content-box">
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].cumulRevenueConfig && (
-                <div className="graph-item large">
-                  <Bar
-                    data={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.data}
-                    options={expenseGraphConfigs[activeTaskID].cumulRevenueConfig.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].cumulRevenueConfig, "Bar")}
-                  />
-                </div>
-              )}
-
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].revenueprofit && (
-                <div className="graph-item large">
-                  <Bar
-                    data={expenseGraphConfigs[activeTaskID].revenueprofit.data}
-                    options={expenseGraphConfigs[activeTaskID].revenueprofit.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenueprofit, "Bar")}
-                  />
-                </div>
-              )}
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].socConfig && (
-                <div className="graph-item large">
-                  <Line data={expenseGraphConfigs[activeTaskID].socConfig.data} options={expenseGraphConfigs[activeTaskID].socConfig.options} />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].socConfig, "Line")}
-                  />
-                </div>
-              )}
-
-              {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].chargingGridRenConfig && (
-                <div className="graph-item large">
-                  <Line
-                    data={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.data}
-                    options={expenseGraphConfigs[activeTaskID].chargingGridRenConfig.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")}
-                  />
-                </div>
-              )}
-              {Object.keys(inputSolver).length > 0 &&
-                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
-                expenseGraphConfigs[activeTaskID] &&
-                expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
-                  <div className="graph-item large">
-                    <Bar
-                      data={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.data}
-                      options={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.options}
-                    />
-                    <img
-                      src="/cablepooling/img/expand-graph.png"
-                      alt="Expand"
-                      className="expand-icon"
-                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")}
-                    />
-                  </div>
-                )}
-              {Object.keys(inputSolver).length > 0 &&
-                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
-                expenseGraphConfigs[activeTaskID] &&
-                expenseGraphConfigs[activeTaskID].CongestionChargingConfig && (
-                  <div className="graph-item large">
-                    <Bar
-                      data={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.data}
-                      options={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.options}
-                    />
-                    <img
-                      src="/cablepooling/img/expand-graph.png"
-                      alt="Expand"
-                      className="expand-icon"
-                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
-                    />
-                  </div>
-                )}
-              {Object.keys(inputSolver).length > 0 &&
-                inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
-                inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
-                expenseGraphConfigs[activeTaskID] &&
-                expenseGraphConfigs[activeTaskID].revenuePowerMarkets && (
-                  <div className="graph-item large">
-                    <Bar
-                      data={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.data}
-                      options={expenseGraphConfigs[activeTaskID].revenuePowerMarkets.options}
-                    />
-                    <img
-                      src="/cablepooling/img/expand-graph.png"
-                      alt="Expand"
-                      className="expand-icon"
-                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")}
-                    />
-                  </div>
-                )}
             </div>
           </div>
         </div>
@@ -731,6 +798,20 @@ function ResultBox({
                     alt="Expand"
                     className="expand-icon"
                     onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ROCabsolutePricePower && (
+                <div className="graph-item large">
+                  <Bar
+                    data={batteryComparisonGraphConfig.ROCabsolutePricePower.data}
+                    options={batteryComparisonGraphConfig.ROCabsolutePricePower.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.ROCabsolutePricePower, "Bar")}
                   />
                 </div>
               )}
