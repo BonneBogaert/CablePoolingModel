@@ -116,6 +116,9 @@ function WebApp() {
 
   const [expandedGraphConfig, setExpandedGraphConfig] = useState(null); //Graph config for expanded graph
 
+  const [intersectionX, setIntersectionX] = useState(null); //Intersection X value for graph-
+  const [intersectionY, setIntersectionY] = useState(null); //Intersection Y value for graph
+
   //-----------------------------RESULTS BY TASKID------------------------------------
   const [inputSolver, setInputSolver] = useState({}); //inputs for different scenarios
   const [dataset, setDataset] = useState({});
@@ -473,13 +476,14 @@ function WebApp() {
         const taskResults = resultsSolver[taskId];
         const taskInput = inputSolver[taskId];
 
+        if (taskInput === null || taskInput === undefined) {
+          return;
+        }
+
         // Your existing logic to compute various metrics, adjusted to use taskResults instead of resultsSolver
         const total_revenue_temp = sumIgnoreNull(taskResults.Revenue);
         const total_revenue_MW_temp = total_revenue_temp / taskInput.power_output;
         const total_profits_temp = sumIgnoreNull(taskResults.Profit_notc) - allTransportInfo[taskId].TotTransport[0];
-        console.log(total_profits_temp);
-        console.log(allTransportInfo[taskId].TotTransport[0]);
-        console.log(sumIgnoreNull(taskResults.Profit_notc));
         const total_profit_MW_temp = total_profits_temp / taskInput.power_output;
         const total_costs_temp = total_revenue_temp - total_profits_temp;
 
@@ -688,17 +692,26 @@ function WebApp() {
     setBatteryComparisonGraphConfig({
       absolutePricePower: GraphService.AbsolutePricePower(sortedRevenueList, sortedProfitList, sortedPowerList),
       ROCabsolutePricePower: GraphService.RateOfChangePricePower(sortedRevenueList, sortedProfitList, sortedPowerList),
+      revenuePowerPercentRelation: GraphService.RevenuePowerPercentRelation(
+        sortedRevenueMWList,
+        sortedProfitMWList,
+        sortedRevenueMWListMinusTransport,
+        sortedPowerList,
+        setIntersectionX
+      ),
       revenuePowerRelation: GraphService.RevenuePowerRelation(
         sortedRevenueMWList,
         sortedProfitMWList,
         sortedRevenueMWListMinusTransport,
-        sortedPowerList
+        sortedPowerList,
+        intersectionX,
+        setIntersectionY
       ),
       yearlyPeakPowerRelation: GraphService.YearlyPeakPowerRelation(sortedYearlyPeakList, sortedPowerList),
       ShareTCRelation: GraphService.ShareTCPowerRelation(sortedShareTCList, sortedPowerList),
       cyclesPowerRelation: GraphService.CyclesPowerGraph(sortedCycles, sortedPowerList),
     });
-  }, [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts]);
+  }, [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts, intersectionX]);
 
   // Function to handle the results from the solver or fetched results
   const handleResults = (results) => {
@@ -910,7 +923,7 @@ function WebApp() {
 
     for (let taskId in calculatedMarketRenewables) {
       const allDatasetFilled = Object.values(dataset).every((value) => value !== null);
-      if (allDatasetFilled) {
+      if (allDatasetFilled && dataset[taskId] !== undefined && dataset[taskId] !== null) {
         const newWindSolarChecked =
           inputSolver[taskId] && inputSolver[taskId].windSolarChecked !== undefined ? inputSolver[taskId].windSolarChecked : null;
         marketGraphConfigsByTaskId[taskId] = {
@@ -939,7 +952,7 @@ function WebApp() {
       const allValuesFilled = Object.values(taskExpensiveInfo).every((value) => value !== null);
       const allResultsFilled = Object.values(taskResultsSolver).every((value) => value !== null);
 
-      if (allValuesFilled && allResultsFilled) {
+      if (allValuesFilled && allResultsFilled && dataset[taskId] !== undefined && dataset[taskId] !== null) {
         expenseGraphConfigsByTaskId[taskId] = {
           cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(
             taskExpensiveInfo.CumulativeRevenuePerWeek,
@@ -983,7 +996,7 @@ function WebApp() {
     if (hasDifferentPowerLevels && hasExpensiveInfo) {
       setBatteryComparison();
     }
-  }, [calculatedExpensiveInfo, setBatteryComparison, inputSolver]);
+  }, [calculatedExpensiveInfo, setBatteryComparison, inputSolver, intersectionX]);
 
   //-------------------------------RENDER---------------------------------------
   return (

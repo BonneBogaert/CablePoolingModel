@@ -1,6 +1,6 @@
 import Annotation from "chartjs-plugin-annotation";
 import ChartDataLabels from "chartjs-plugin-datalabels";
-import { calculateRateOfChange, dayOfYearToDate, formatNumbers, getColor, interpolate } from "../utils";
+import { calculateRateOfChange, dayOfYearToDate, formatNumbers, getColor, interpolate, isNotNullOrUndefined } from "../utils";
 
 import {
   BarElement,
@@ -34,7 +34,7 @@ ChartJS.register(
 class GraphService {
   // Method to get the configuration for the KWMax Bar Chart
   static ChargePeakBarChart(calculatedTransportCosts) {
-    if (calculatedTransportCosts === null || calculatedTransportCosts === undefined || Object.keys(calculatedTransportCosts).length === 0) {
+    if (![calculatedTransportCosts].every(isNotNullOrUndefined) || Object.keys(calculatedTransportCosts).length === 0) {
       return null;
     }
 
@@ -119,7 +119,7 @@ class GraphService {
   }
 
   static PriceIchargeChart(priceICharge, priceIDischarge, day) {
-    if (priceICharge === null || priceIDischarge === null || priceICharge === undefined || priceIDischarge === undefined) {
+    if (![priceICharge, priceIDischarge].every(isNotNullOrUndefined)) {
       return null;
     }
     const firstDayDataCharge = priceICharge.slice(96 * (day - 1), 96 * day);
@@ -203,7 +203,7 @@ class GraphService {
   }
 
   static CongestionChart(priceC, volumeC, day) {
-    if (priceC === null || volumeC === null || priceC === undefined || volumeC === undefined) {
+    if (![priceC, volumeC].every(isNotNullOrUndefined)) {
       return null;
     }
     const dayPriceC = priceC.slice(96 * (day - 1), 96 * day);
@@ -298,7 +298,7 @@ class GraphService {
   }
 
   static RenGenChart(RenGen, solarGen, windgen, windSolarChecked, day) {
-    if (RenGen === null || RenGen === undefined || windSolarChecked === null || windSolarChecked === undefined) {
+    if (![RenGen, windSolarChecked].every(isNotNullOrUndefined)) {
       return null;
     }
     const firstDayRenGen = RenGen.slice(96 * (day - 1), 96 * day);
@@ -406,7 +406,7 @@ class GraphService {
   }
 
   static SoCChart(soc, day) {
-    if (soc === null || soc === undefined) {
+    if (![soc].every(isNotNullOrUndefined)) {
       return null;
     }
     const daySoc = soc.slice(96 * (day - 1), 96 * day);
@@ -487,7 +487,7 @@ class GraphService {
   }
 
   static ChargingChart(charging, disCharging, day, label) {
-    if (charging === null || disCharging === null || charging === undefined || disCharging === undefined) {
+    if (![charging, disCharging].every(isNotNullOrUndefined)) {
       return null;
     }
 
@@ -578,7 +578,7 @@ class GraphService {
   }
 
   static chargingGridRenewableChart(gridcharge, rencharge, curtailment, rengen, solarGen, windSolarChecked, day) {
-    if (gridcharge === null || rencharge === null || rengen === null || gridcharge === undefined || rencharge === undefined || rengen === undefined) {
+    if (![gridcharge, rencharge, rengen].every(isNotNullOrUndefined)) {
       return null;
     }
 
@@ -708,7 +708,7 @@ class GraphService {
   }
 
   static revenueProfitChart(revenue, profit, day) {
-    if (revenue === null || profit === null || revenue === undefined || profit === undefined) {
+    if (![revenue, profit].every(isNotNullOrUndefined)) {
       return null;
     }
     const dayRev = revenue.slice(96 * (day - 1), 96 * day);
@@ -799,7 +799,7 @@ class GraphService {
 
   // Method to get the configuration for the KWMax Bar Chart
   static CumulAndRegularRevenueChart(revenueWeekCumul, revenueWeekRegular) {
-    if (revenueWeekCumul === null || revenueWeekRegular === null || revenueWeekCumul === undefined || revenueWeekRegular === undefined) {
+    if (![revenueWeekCumul, revenueWeekRegular].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
@@ -870,16 +870,7 @@ class GraphService {
   }
 
   static RevenuePowerMarkets(revI, revC, powI, powC) {
-    if (
-      revI === null ||
-      revC === null ||
-      powI === null ||
-      powC === null ||
-      revI === undefined ||
-      revC === undefined ||
-      powI === undefined ||
-      powC === undefined
-    ) {
+    if (![revI, revC, powI, powC].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
@@ -945,112 +936,131 @@ class GraphService {
     };
   }
 
-  static RevenuePowerRelation(revenueList, profitList, revenueList_notc, powerList) {
-    if (
-      revenueList === null ||
-      profitList === null ||
-      revenueList_notc === null ||
-      powerList === null ||
-      revenueList === undefined ||
-      profitList === undefined ||
-      revenueList_notc === undefined ||
-      powerList === undefined
-    ) {
+  static RevenuePowerPercentRelation(revenueList, profitList, revenueList_notc, powerList, setIntersectionX) {
+    if (![revenueList, profitList, revenueList_notc, powerList].every(isNotNullOrUndefined)) {
       return null;
     }
 
-    const baseValueRevenue = revenueList[0];
-    const baseValueProfit = profitList[0];
-    const baseValueRevenueNotc = revenueList_notc[0];
-
     const REVENUELIMIT = 90;
 
-    const revenuePercent = revenueList.map((value) => (value / baseValueRevenue) * 100);
-    const profitPercent = profitList.map((value) => (value / baseValueRevenue) * 100);
-    const revenueNotcPercent = revenueList_notc.map((value) => (value / baseValueRevenue) * 100);
+    const computePercent = (list, base) => list.map((value) => (value / base) * 100);
+    const revenuePercent = computePercent(revenueList, revenueList[0]);
+    const profitPercent = computePercent(profitList, revenueList[0]);
+    const revenueNotcPercent = computePercent(revenueList_notc, revenueList[0]);
 
-    let intersectionX = 0;
-    for (let i = 0; i < revenuePercent.length - 1; i++) {
-      if ((revenuePercent[i] < 90 && revenuePercent[i + 1] > 90) || (revenuePercent[i] > 90 && revenuePercent[i + 1] < 90)) {
-        intersectionX = parseInt(interpolate(powerList[i], revenuePercent[i], powerList[i + 1], revenuePercent[i + 1], 90));
+    let intersectionX_temp = null;
+    for (let i = 0; i < revenueNotcPercent.length - 1; i++) {
+      if ((revenueNotcPercent[i] < 90 && revenueNotcPercent[i + 1] > 90) || (revenueNotcPercent[i] > 90 && revenueNotcPercent[i + 1] < 90)) {
+        intersectionX_temp = parseInt(interpolate(powerList[i], revenueNotcPercent[i], powerList[i + 1], revenueNotcPercent[i + 1], 90));
         break;
       }
     }
 
-    const combinedRevenue = powerList.map((x, index) => ({ x, y: revenuePercent[index] }));
-    const combinedProfit = powerList.map((x, index) => ({ x, y: profitPercent[index] }));
-    const combinedRevenueNotc = powerList.map((x, index) => ({ x, y: revenueNotcPercent[index] }));
+    // Create combined datasets
+    const createCombinedSet = (powerList, dataList) => powerList.map((x, index) => ({ x, y: dataList[index] }));
+    const combinedRevenue = createCombinedSet(powerList, revenuePercent);
+    const combinedProfit = createCombinedSet(powerList, profitPercent);
+    const combinedRevenueNotc = createCombinedSet(powerList, revenueNotcPercent);
 
-    // Add the new point to each dataset
-    combinedRevenue.push({ x: intersectionX, y: null });
-    combinedProfit.push({ x: intersectionX, y: null });
-    combinedRevenueNotc.push({ x: intersectionX, y: null });
+    if (intersectionX_temp !== null) {
+      console.log(intersectionX_temp);
+      setIntersectionX(intersectionX_temp);
+    } else {
+      console.log("No intersection found");
+    }
 
-    // Sort each combined array by x value
-    const sortFunc = (a, b) => a.x - b.x;
-    combinedRevenue.sort(sortFunc);
-    combinedProfit.sort(sortFunc);
-    combinedRevenueNotc.sort(sortFunc);
+    // Initialize data and annotations arrays
+    let data = [
+      {
+        // First dataset (Charge)
+        label: "Revenue/MW ",
+        data: combinedRevenue,
+        borderColor: getColor(2), // Color of the line
+        backgroundColor: getColor(2),
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      },
+      {
+        // First dataset (Charge)
+        label: "Profit/MW ",
+        data: combinedProfit,
+        borderColor: getColor(0), // Color of the line
+        backgroundColor: getColor(0),
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      },
+      {
+        // First dataset (Charge)
+        label: "(Revenue - TC)/MW",
+        data: combinedRevenueNotc,
+        borderColor: getColor(7), // Color of the line
+        backgroundColor: getColor(7),
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      },
+    ];
 
-    // Extract the sorted x and y values
-    const newPowerList = combinedRevenue.map((point) => point.x);
-    const newRevenuePercent = combinedRevenue.map((point) => point.y);
-    const newProfitPercent = combinedProfit.map((point) => point.y);
-    const newRevenueNotcPercent = combinedRevenueNotc.map((point) => point.y);
+    let annotations = [
+      {
+        type: "line",
+        mode: "horizontal",
+        scaleID: "y",
+        value: REVENUELIMIT,
+        borderColor: "black",
+        borderWidth: 2,
+      },
+    ];
 
-    console.log(intersectionX);
+    // Only include Intersection and Box annotations if intersectionX_temp is not null
+    if (intersectionX_temp !== null) {
+      // Add the dataset for Intersection
+      data.push({
+        type: "scatter",
+        label: "IntersectionX",
+        data: [{ x: intersectionX_temp, y: REVENUELIMIT }],
+        borderColor: "black",
+        backgroundColor: "black",
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        showLine: false,
+        display: true,
+      });
+
+      // Add Box annotation
+      annotations.push({
+        type: "box",
+        xScaleID: "x",
+        yScaleID: "y",
+        xMin: intersectionX_temp,
+        xMax: intersectionX_temp + 0.1,
+        yMin: 0,
+        yMax: REVENUELIMIT,
+        borderColor: "black",
+        borderWidth: 1,
+        borderDash: [2, 2],
+      });
+    }
+
+    annotations.push({
+      type: "line",
+      mode: "horizontal",
+      scaleID: "y",
+      value: REVENUELIMIT, // Place the line at 90%
+      borderColor: "black",
+      borderWidth: 1, // Make the line thicker
+    });
 
     return {
       type: "line",
       data: {
-        labels: newPowerList,
-        datasets: [
-          {
-            // First dataset (Charge)
-            label: "Revenue/MW ",
-            data: newRevenuePercent,
-            borderColor: getColor(2), // Color of the line
-            backgroundColor: getColor(2),
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 4,
-            pointHoverRadius: 7,
-            skipNull: true,
-          },
-          {
-            // First dataset (Charge)
-            label: "Profit/MW ",
-            data: newProfitPercent,
-            borderColor: getColor(0), // Color of the line
-            backgroundColor: getColor(0),
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 4,
-            pointHoverRadius: 7,
-            skipNull: true,
-          },
-          {
-            // First dataset (Charge)
-            label: "(Revenue - TC)/MW",
-            data: newRevenueNotcPercent,
-            borderColor: getColor(7), // Color of the line
-            backgroundColor: getColor(7),
-            fill: false, // Ensure the area below the line is filled
-            pointRadius: 4,
-            pointHoverRadius: 7,
-            skipNull: true,
-          },
-          {
-            // New dataset for the intersection point
-            type: "scatter",
-            label: "Intersection",
-            data: [{ x: intersectionX, y: REVENUELIMIT }], // Add the intersection point here
-            borderColor: "black", // Style as needed
-            backgroundColor: "black",
-            pointRadius: 3, // Set the radius for this point
-            pointHoverRadius: 6, // Set the hover radius for this point
-            showLine: false, // Do not connect this point to any line
-            display: true,
-          },
-        ],
+        labels: powerList,
+        datasets: data,
       },
       options: {
         scales: {
@@ -1092,9 +1102,7 @@ class GraphService {
             position: "top",
             labels: {
               filter: function (item, chart) {
-                // Logic to remove the legend label
-                // In this case, removing the label if it's 'Not in Legend'
-                return item.text !== "Intersection";
+                return item.text !== "IntersectionX";
               },
             },
           },
@@ -1112,28 +1120,171 @@ class GraphService {
           },
           annotation: {
             drawTime: "beforeDatasetsDraw",
-            annotations: [
-              {
-                type: "line",
-                mode: "horizontal",
-                scaleID: "y",
-                value: REVENUELIMIT, // Place the line at 90%
-                borderColor: "black",
-                borderWidth: 2, // Make the line thicker
+            annotations: annotations,
+          },
+        },
+      },
+    };
+  }
+
+  static RevenuePowerRelation(revenueList, profitList, revenueList_notc, powerList, intersectionX, setIntersectionY) {
+    if (![revenueList, profitList, revenueList_notc, powerList].every(isNotNullOrUndefined)) {
+      return null;
+    }
+
+    let intersectionY = null;
+    for (let i = 0; i < powerList.length - 1; i++) {
+      if (powerList[i] <= intersectionX && powerList[i + 1] >= intersectionX) {
+        // Simple linear interpolation to find y-value
+        intersectionY =
+          revenueList_notc[i] +
+          (revenueList_notc[i + 1] - revenueList_notc[i]) * ((intersectionX - powerList[i]) / (powerList[i + 1] - powerList[i]));
+        break;
+      }
+    }
+
+    let datasets = [
+      {
+        // First dataset (Charge)
+        label: "Revenue/MW ",
+        data: revenueList,
+        borderColor: getColor(2), // Color of the line
+        backgroundColor: getColor(2),
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      },
+      {
+        // First dataset (Charge)
+        label: "Profit/MW ",
+        data: profitList,
+        borderColor: getColor(0), // Color of the line
+        backgroundColor: getColor(0),
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      },
+      {
+        // First dataset (Charge)
+        label: "(Revenue - TC)/MW",
+        data: revenueList_notc,
+        borderColor: getColor(7), // Color of the line
+        backgroundColor: getColor(7),
+        fill: false, // Ensure the area below the line is filled
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      },
+    ];
+
+    let annotations = [];
+
+    if (intersectionY !== null) {
+      // Step 2: Add dataset for IntersectionY
+      datasets.push({
+        type: "scatter",
+        label: "IntersectionY",
+        data: [{ x: intersectionX, y: intersectionY }],
+        borderColor: "black",
+        backgroundColor: "black",
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        showLine: false,
+        display: true,
+      });
+
+      // Step 3: Add Vertical Line and Dotted Line annotations
+      annotations.push(
+        {
+          type: "line",
+          mode: "vertical",
+          scaleID: "x",
+          value: intersectionX,
+          borderColor: "black",
+          borderWidth: 1,
+        },
+        {
+          type: "line",
+          mode: "horizontal",
+          scaleID: "y",
+          value: intersectionY,
+          borderColor: "black",
+          borderWidth: 1,
+          borderDash: [2, 2],
+        }
+      );
+    }
+
+    setIntersectionY(intersectionY);
+
+    return {
+      type: "line",
+      data: {
+        labels: powerList,
+        datasets: datasets,
+      },
+      options: {
+        scales: {
+          y: {
+            min: 0,
+            title: {
+              display: true,
+              text: "Expenses kEUR/MW",
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return value / 1000; // Only label up to 100%
               },
-              {
-                type: "box",
-                xScaleID: "x",
-                yScaleID: "y",
-                xMin: intersectionX,
-                xMax: intersectionX + 0.1, // Or as thin as you want to make it look like a line
-                yMin: 0,
-                yMax: REVENUELIMIT,
-                borderColor: "black",
-                borderWidth: 1,
-                borderDash: [2, 2],
+            },
+          },
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+            },
+            ticks: {
+              maxRotation: 0, // Prevents ticks from rotating
+              minRotation: 0, // Prevents ticks from rotating
+              autoSkip: false, // Disable auto-skipping
+              callback: function (value) {
+                return value; // Always label the x-axis values in newPowerList
               },
-            ],
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+            labels: {
+              filter: function (item, chart) {
+                return item.text !== "IntersectionY";
+              },
+            },
+          },
+          title: {
+            display: true,
+            text: "Relative revenue/MW per Power level",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+          annotation: {
+            drawTime: "beforeDatasetsDraw",
+            annotations: annotations,
           },
         },
       },
@@ -1141,14 +1292,7 @@ class GraphService {
   }
 
   static AbsolutePricePower(revenueList, profitList, powerList) {
-    if (
-      revenueList === null ||
-      profitList === null ||
-      powerList === null ||
-      revenueList === undefined ||
-      profitList === undefined ||
-      powerList === undefined
-    ) {
+    if (![revenueList, profitList, powerList].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
@@ -1235,14 +1379,7 @@ class GraphService {
   }
 
   static RateOfChangePricePower(revenueList, profitList, powerList) {
-    if (
-      revenueList === null ||
-      profitList === null ||
-      powerList === null ||
-      revenueList === undefined ||
-      profitList === undefined ||
-      powerList === undefined
-    ) {
+    if (![revenueList, profitList, powerList].every(isNotNullOrUndefined)) {
       return null;
     }
 
@@ -1334,7 +1471,7 @@ class GraphService {
   }
 
   static YearlyPeakPowerRelation(peak, powerList) {
-    if (peak === null || powerList === null || peak === undefined || powerList === undefined) {
+    if (![peak, powerList].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
@@ -1424,7 +1561,7 @@ class GraphService {
   }
 
   static ShareTCPowerRelation(shareTC, powerList) {
-    if (shareTC === null || powerList === null || shareTC === undefined || powerList === undefined) {
+    if (![shareTC, powerList].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
@@ -1500,9 +1637,10 @@ class GraphService {
   }
 
   static CyclesPowerGraph(cycles, powerList) {
-    if (cycles === null || powerList === null || cycles === undefined || powerList === undefined) {
+    if (![cycles, powerList].every(isNotNullOrUndefined)) {
       return null;
     }
+
     return {
       type: "line",
       data: {

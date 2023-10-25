@@ -114,3 +114,5 @@ export function calculateRateOfChange(list, powerList) {
   }
   return rateList;
 }
+
+export const isNotNullOrUndefined = (value) => value !== null && value !== undefined;

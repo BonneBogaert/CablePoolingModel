@@ -183,19 +183,19 @@ function ResultBox({
                   </label>
                   <div className="cost_container">
                     <label className="table-label">
-                      Maximum ~Odn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
+                      Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
                     </label>
                     <label className="table-label">
-                      Minimum ~Ldn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
+                      Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
                     </label>
                     <label className="table-label">
-                      Average (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
+                      Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
                     </label>
                     <label className="table-label">
                       Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
                     </label>
                     <label className="table-label">
-                      Vollast uren (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
+                      Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
                     </label>
                   </div>
                 </>
@@ -208,19 +208,19 @@ function ResultBox({
                   </label>
                   <div className="cost_container">
                     <label className="table-label">
-                      Maximum ~Odn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 0)}</strong>
+                      Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 0)}</strong>
                     </label>
                     <label className="table-label">
-                      Minimum ~Ldn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 1)}</strong>
+                      Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 1)}</strong>
                     </label>
                     <label className="table-label">
-                      Average (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 2)}</strong>
+                      Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 2)}</strong>
                     </label>
                     <label className="table-label">
                       Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 3)}</strong>
                     </label>
                     <label className="table-label">
-                      Vollast uren (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 4)}</strong>
+                      Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 4)}</strong>
                     </label>
                   </div>
                 </>
@@ -234,19 +234,19 @@ function ResultBox({
 
                   <div className="cost_container">
                     <label className="table-label">
-                      Maximum ~Odn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 0)}</strong>
+                      Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 0)}</strong>
                     </label>
                     <label className="table-label">
-                      Minimum ~Ldn (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 1)}</strong>
+                      Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 1)}</strong>
                     </label>
                     <label className="table-label">
-                      Average (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 2)}</strong>
+                      Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 2)}</strong>
                     </label>
                     <label className="table-label">
                       Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 3)}</strong>
                     </label>
                     <label className="table-label">
-                      Vollast uren (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 4)}</strong>
+                      Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 4)}</strong>
                     </label>
                   </div>
                 </>
@@ -787,20 +787,6 @@ function ResultBox({
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePowerRelation && (
-                <div className="graph-item large">
-                  <Line
-                    data={batteryComparisonGraphConfig.revenuePowerRelation.data}
-                    options={batteryComparisonGraphConfig.revenuePowerRelation.options}
-                  />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerRelation, "Line")}
-                  />
-                </div>
-              )}
               {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ROCabsolutePricePower && (
                 <div className="graph-item large">
                   <Bar
@@ -812,6 +798,34 @@ function ResultBox({
                     alt="Expand"
                     className="expand-icon"
                     onClick={() => expandGraph(batteryComparisonGraphConfig.ROCabsolutePricePower, "Bar")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePowerPercentRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig.revenuePowerPercentRelation.data}
+                    options={batteryComparisonGraphConfig.revenuePowerPercentRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerPercentRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePowerRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig.revenuePowerRelation.data}
+                    options={batteryComparisonGraphConfig.revenuePowerRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerRelation, "Line")}
                   />
                 </div>
               )}
