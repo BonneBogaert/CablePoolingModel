@@ -80,7 +80,6 @@ function ImportButton({
 
       const timestepsList = Object.keys(jsonData);
 
-      //TODO: cell coordinates
       const price_i_charge = cleanAndExtractData(jsonData, "Take");
       const price_i_discharge = cleanAndExtractData(jsonData, "Feed");
       const price_c = cleanAndExtractData(jsonData, "Price_C");

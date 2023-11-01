@@ -36,10 +36,12 @@ function InputBox({
   //For voltage 110kV and 150kV, Tennet
   //TODO: Fetch automatically from some API?
   const yearOptions = [2021, 2022, 2023, 2024, 2025, 2026];
+
   const kw_contract = [12.38, 13.62, 20.51, 37.94, 43.64, 50.18];
   const kw_max = [0.84, 0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760];
-  const solverOptions = ["gurobi", "CBC", "GLPK", "CPLEX"];
+
+  const solverOptions = ["gurobi"];
 
   const importText = "Import data";
   const selectedSolverText = "Solver";
@@ -449,183 +451,165 @@ function InputBox({
       //If solve is clicked when it is not allowed, normally impossible
       console.error("Error: not allowed to solve, not all data is ready.");
     } else if (isSolving === 1 || isSolving === 4 || isSolving === 3) {
-      //If allowed to solve or trying again after error, or after solve
-      let allDatasetValuesFilled = true;
-      //Loop over all elements in inputValuesList and check in every elements is all dataset values are not null
-      //FIXME: doesnt work yet
-      inputValuesList.forEach((inputValues) => {
-        const { solar_generation, wind_generation, ...datasetWithoutSolarAndWind } = inputValues.dataset;
-        const allDatasetValuesFilled = Object.values(datasetWithoutSolarAndWind).every((value) => value !== null);
-        if (!allDatasetValuesFilled) {
-          //print the one why it is not filled
-          return;
-        }
+      const startTime = Date.now();
+      setIsSolving(2);
+      setRunStatus("Waiting on server...");
+
+      setFetchData(null);
+
+      const payload = [];
+
+      inputValuesList.forEach((inputValues, index) => {
+        const formatPayloadForModel = () => {
+          const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {
+            acc[index] = field.value ? parseFloat(field.value) : parseFloat(field.placeholder);
+            return acc;
+          }, []);
+
+          return {
+            ...inputValues.dataset,
+            finalEntries: batteryParameters,
+            bess_cvalue: parseFloat(inputValues.sliderValue),
+            solver: solver,
+            scenarios: scenarios[index],
+            YearDataset: inputValues.YearDataset,
+            windSolarChecked: JSON.stringify(inputValues.windSolarChecked),
+            imbalanceCongestionChecked: JSON.stringify(inputValues.imbalanceCongestionChecked),
+          };
+        };
+
+        payload.push(new requestModel(formatPayloadForModel()));
       });
 
-      if (allDatasetValuesFilled) {
-        const startTime = Date.now();
-        setIsSolving(2);
-        setRunStatus("Waiting on server...");
+      console.log("payload", payload);
 
-        setFetchData(null);
+      fetch("/cablepooling/compute_model", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      })
+        .then((response) => {
+          console.log("response", response);
+          if (response.status === 500) {
+            setIsServerRunning(false);
+            throw new Error("Server error.");
+          }
 
-        const payload = [];
-
-        inputValuesList.forEach((inputValues, index) => {
-          const formatPayloadForModel = () => {
-            const batteryParameters = inputValues.batteryparams.reduce((acc, field, index) => {
-              acc[index] = field.value ? parseFloat(field.value) : parseFloat(field.placeholder);
-              return acc;
-            }, []);
-
-            return {
-              ...inputValues.dataset,
-              finalEntries: batteryParameters,
-              bess_cvalue: parseFloat(inputValues.sliderValue),
-              solver: solver,
-              scenarios: scenarios[index],
-              YearDataset: inputValues.YearDataset,
-              windSolarChecked: JSON.stringify(inputValues.windSolarChecked),
-              imbalanceCongestionChecked: JSON.stringify(inputValues.imbalanceCongestionChecked),
-            };
-          };
-
-          payload.push(new requestModel(formatPayloadForModel()));
-        });
-
-        console.log("payload", payload);
-
-        fetch("/cablepooling/compute_model", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
+          return response.json(); // Return the Promise here
         })
-          .then((response) => {
-            console.log("response", response);
-            if (response.status === 500) {
-              setIsServerRunning(false);
-              throw new Error("Server error.");
-            }
+        .then((data) => {
+          const sessionId = data.session_id;
+          setSessionId(sessionId);
+          console.log("Session ID:", sessionId.toString());
 
-            return response.json(); // Return the Promise here
-          })
-          .then((data) => {
-            const sessionId = data.session_id;
-            setSessionId(sessionId);
-            console.log("Session ID:", sessionId.toString());
+          const taskIds = data.task_ids;
+          console.log("Task ID:", taskIds);
 
-            const taskIds = data.task_ids;
-            console.log("Task ID:", taskIds);
+          let iterationCount = 0;
+          let previewRemoved = false;
 
-            let iterationCount = 0;
-            let previewRemoved = false;
+          const pollStatus = () => {
+            fetch(`/cablepooling/compute_status/${sessionId}`)
+              .then((response) => {
+                if (response.status === 404) {
+                  console.log("Session not found. Stopping polling.");
+                  clearInterval(interval); // Stop polling
+                  return Promise.reject("Session not found");
+                } else if (response.status === 500) {
+                  console.log("Server error. Stopping polling.");
+                  clearInterval(interval); // Stop polling
+                  setIsServerRunning(false);
+                  return Promise.reject("Server error");
+                }
+                return response.json();
+              })
+              .then((Data) => {
+                if (Data.status === "COMPLETED") {
+                  console.log(`Session Status: completed`);
 
-            const pollStatus = () => {
-              fetch(`/cablepooling/compute_status/${sessionId}`)
-                .then((response) => {
-                  if (response.status === 404) {
-                    console.log("Session not found. Stopping polling.");
-                    clearInterval(interval); // Stop polling
-                    return Promise.reject("Session not found");
-                  } else if (response.status === 500) {
-                    console.log("Server error. Stopping polling.");
-                    clearInterval(interval); // Stop polling
-                    setIsServerRunning(false);
-                    return Promise.reject("Server error");
-                  }
-                  return response.json();
-                })
-                .then((Data) => {
-                  if (Data.status === "COMPLETED") {
-                    console.log(`Session Status: completed`);
+                  setIsSolving(3);
+                  const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
+                  console.log(`Total solving took ${timeTakenInMinutes} minutes.`);
 
-                    setIsSolving(3);
-                    const timeTakenInMinutes = ((Date.now() - startTime) / 60000).toFixed(2); // Fixed to 2 decimal places
-                    console.log(`Total solving took ${timeTakenInMinutes} minutes.`);
-
-                    //check if run_status is not null and iterable, else create array
-                    let testRunStatus = runStatus;
-                    if (!testRunStatus) {
-                      testRunStatus = [];
-                      setRunStatus(testRunStatus);
-                    }
-
-                    testRunStatus[0] = `Solved in ${timeTakenInMinutes} min.`;
+                  //check if run_status is not null and iterable, else create array
+                  let testRunStatus = runStatus;
+                  if (!testRunStatus) {
+                    testRunStatus = [];
                     setRunStatus(testRunStatus);
-
-                    clearInterval(interval);
-                  } else if (Data.status === "SENT") {
-                    if (!previewRemoved) {
-                      //remove preview
-                      previewRemoved = true;
-                      resetAll();
-                    }
-                    console.log(`Task Status: Done`);
-                    // Handle the result from the server here
-                    console.log("Computation results: ", Data);
-
-                    handleResults(Data);
-                  } else if (Data.status === "FAILURE") {
-                    //not used
-                    console.error("Error: Computation failed.");
-                    setIsSolving(4);
-
-                    clearInterval(interval);
-                  } else if (Data.status === "STOPPED") {
-                    //not used
-                    console.log("Computation stopped");
-                    setRunStatus("Computation stopped.");
-                    setIsSolving(1);
-
-                    clearInterval(interval);
-                  } else if (Data.status === "PENDING") {
-                    if (Data.run_status) {
-                      setRunStatus(Data.run_status);
-                    } else {
-                      console.log("Waiting for run_statii...");
-                    }
-                  } else {
-                    console.error("Error: undefined status");
-                    setIsSolving(4);
-                    clearInterval(interval); // Stop polling
                   }
-                })
-                .catch((error) => {
-                  console.error("Error:", error);
+
+                  testRunStatus[0] = `Solved in ${timeTakenInMinutes} min.`;
+                  setRunStatus(testRunStatus);
+
+                  clearInterval(interval);
+                } else if (Data.status === "SENT") {
+                  if (!previewRemoved) {
+                    //remove preview
+                    previewRemoved = true;
+                    resetAll();
+                  }
+                  console.log(`Task Status: Done`);
+                  // Handle the result from the server here
+                  console.log("Computation results: ", Data);
+
+                  handleResults(Data);
+                } else if (Data.status === "FAILURE") {
+                  //not used
+                  console.error("Error: Computation failed.");
+                  setIsSolving(4);
+
+                  clearInterval(interval);
+                } else if (Data.status === "STOPPED") {
+                  //not used
+                  console.log("Computation stopped");
+                  setRunStatus("Computation stopped.");
+                  setIsSolving(1);
+
+                  clearInterval(interval);
+                } else if (Data.status === "PENDING") {
+                  if (Data.run_status) {
+                    setRunStatus(Data.run_status);
+                  } else {
+                    console.log("Waiting for run_statii...");
+                  }
+                } else {
+                  console.error("Error: undefined status");
                   setIsSolving(4);
                   clearInterval(interval); // Stop polling
-                });
-              // Increment the counter after each iteration
-              iterationCount++;
+                }
+              })
+              .catch((error) => {
+                console.error("Error:", error);
+                setIsSolving(4);
+                clearInterval(interval); // Stop polling
+              });
+            // Increment the counter after each iteration
+            iterationCount++;
 
-              // After 5 iterations, change the polling interval to 10 seconds
-              if (iterationCount === 5) {
-                clearInterval(interval);
-                interval = setInterval(pollStatus, 10000);
-              }
-            };
+            // After 5 iterations, change the polling interval to 10 seconds
+            if (iterationCount === 5) {
+              clearInterval(interval);
+              interval = setInterval(pollStatus, 10000);
+            }
+          };
 
-            let interval;
+          let interval;
 
-            // Wrap the initial poll and the interval setting inside a setTimeout
-            setTimeout(() => {
-              // Execute the initial poll
-              pollStatus();
+          // Wrap the initial poll and the interval setting inside a setTimeout
+          setTimeout(() => {
+            // Execute the initial poll
+            pollStatus();
 
-              // Start the periodic polling
-              interval = setInterval(pollStatus, 3000);
-            }, 500); // Delay of 500 milliseconds
-          })
-          .catch((error) => {
-            console.error("Error:", error);
-            setIsSolving(4);
-          });
-      } else {
-        console.error("Error: not all data has been imported.");
-        setIsSolving("Not all data has been imported.");
-      }
+            // Start the periodic polling
+            interval = setInterval(pollStatus, 3000);
+          }, 500); // Delay of 500 milliseconds
+        })
+        .catch((error) => {
+          console.error("Error:", error);
+          setIsSolving(4);
+        });
     } else if (isSolving === 2) {
       // If cancelling the solve
       setIsSolving(5);

@@ -1636,8 +1636,8 @@ class GraphService {
     };
   }
 
-  static CyclesPowerGraph(cycles, powerList) {
-    if (![cycles, powerList].every(isNotNullOrUndefined)) {
+  static CyclesPowerGraph(cycles, lifetime, powerList) {
+    if (![cycles, powerList, lifetime].every(isNotNullOrUndefined)) {
       return null;
     }
 
@@ -1654,15 +1654,48 @@ class GraphService {
             backgroundColor: getColor(1),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
+            yAxisID: "yLeft",
+          },
+          {
+            // First dataset (Charge)
+            label: "Lifetime",
+            data: lifetime,
+            borderColor: getColor(3), // Color of the line
+            backgroundColor: getColor(3),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+            yAxisID: "yRight",
           },
         ],
       },
       options: {
         scales: {
-          y: {
+          yLeft: {
+            type: "linear",
+            display: true,
+            position: "left",
             ticks: {
               callback: function (value) {
-                return value; // Only label up to 100%
+                return value;
+              },
+            },
+          },
+          yRight: {
+            min: 0,
+            type: "linear",
+            display: true,
+            position: "right",
+            title: {
+              display: true,
+              text: "years",
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false,
+            },
+            ticks: {
+              callback: function (value) {
+                return value;
               },
             },
           },
@@ -1693,7 +1726,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Chargine/discharging cycles per Power level",
+            text: "Cycles and Lifetime per Power level",
             font: {
               size: 16,
               weight: "bold",

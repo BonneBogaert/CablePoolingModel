@@ -79,6 +79,9 @@ function ResultBox({
               Battery size comparison
             </button>
           )}
+        <div className="label_input corner-string">
+          {Object.keys(inputSolver).length > 0 && inputSolver[activeTaskID].session_label ? inputSolver[activeTaskID].session_label : ""}
+        </div>
       </div>
 
       {activeTab === "tab1" && (

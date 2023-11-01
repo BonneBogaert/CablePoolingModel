@@ -20,14 +20,12 @@ import "./styles/styles.css";
 // TODO: v1.0
 //use enum with session statusses
 //Save run info, elapsed time, solver time, way of solving, size of payload, etc.
-//Save run to specific folder
-//ENTSO-E fetch data automatically, no need for column 1,2 then
+//ENTSO-E fetch data automatically
 //finding different solvers
-//import sheets with cell values instead of names?
 //Status codes for API requests
 //Calendar instead of dayselect
-//Serialize payload?
 //ENTSEO-E data scrapen en eerst saven
+//options for exporting, also calculated values...
 
 //TODO: v1.1
 //add more solvers
@@ -46,14 +44,12 @@ import "./styles/styles.css";
 //GOPACS 1 maand mist voor price data may
 //What about GOPACS overwrite?? 04/01/2022, which voltage levels do i take
 //53 Weeks? 2022
-// Getallen: revenue per MW – los revenue uit opladen per MW & los revenue uit ontladen per MW, i dat niet gwn hetwelfde 2 keer 56 MW?
 
 //600h norm which energy? sum of grid charging times 4?
 
 // The main component for the web application
 function WebApp() {
   //-------------------------------STATES---------------------------------------
-  //TODO: placeholders numbers
   const inputValuesTemplate = {
     // Input fields for the battery parameters
     batteryparams: [
@@ -636,6 +632,7 @@ function WebApp() {
     const revenueList_temp = [];
     const profitList_temp = [];
     const cycles_temp = [];
+    const lifetime_temp = [];
 
     for (let taskId in inputSolver) {
       powerList_temp.push(parseFloat(inputSolver[taskId].power_output));
@@ -655,6 +652,7 @@ function WebApp() {
       RevenueMWListMinusTransport.push((taskExpensiveInfo.TotRevenue - taskExpensiveInfo.TotTransportCost[0]) / taskInput.power_output);
 
       cycles_temp.push(taskExpensiveInfo.TotCycles);
+      lifetime_temp.push(taskExpensiveInfo.TotLifespan);
 
       const taskTransportInfo = calculatedTransportCosts[taskId];
       shareTC_temp.push(taskTransportInfo.TotTransport[1]);
@@ -673,6 +671,7 @@ function WebApp() {
       yearlyPeak: yearlyPeak_temp[index],
       shareTC: shareTC_temp[index],
       cycles: cycles_temp[index],
+      lifetime: lifetime_temp[index],
     }));
 
     // Sort the combined list by the power property
@@ -688,6 +687,7 @@ function WebApp() {
     const sortedYearlyPeakList = combinedList.map((item) => item.yearlyPeak);
     const sortedShareTCList = combinedList.map((item) => item.shareTC);
     const sortedCycles = combinedList.map((item) => item.cycles);
+    const sortedLifetime = combinedList.map((item) => item.lifetime);
 
     setBatteryComparisonGraphConfig({
       absolutePricePower: GraphService.AbsolutePricePower(sortedRevenueList, sortedProfitList, sortedPowerList),
@@ -709,7 +709,7 @@ function WebApp() {
       ),
       yearlyPeakPowerRelation: GraphService.YearlyPeakPowerRelation(sortedYearlyPeakList, sortedPowerList),
       ShareTCRelation: GraphService.ShareTCPowerRelation(sortedShareTCList, sortedPowerList),
-      cyclesPowerRelation: GraphService.CyclesPowerGraph(sortedCycles, sortedPowerList),
+      cyclesPowerRelation: GraphService.CyclesPowerGraph(sortedCycles, sortedLifetime, sortedPowerList),
     });
   }, [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts, intersectionX]);
 
@@ -1003,6 +1003,7 @@ function WebApp() {
     <div className="container">
       {isGraphExpanded && (
         <>
+          {/*TODO: table next to graph and general info about the graph*/}
           <div className="graph-overlay">
             <button className="close-button" onClick={() => setIsGraphExpanded(false)}>
               X

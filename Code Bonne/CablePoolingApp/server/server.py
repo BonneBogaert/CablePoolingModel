@@ -254,8 +254,6 @@ def scrape_congestion_data(year):
                 # with open(f"Code Bonne/CablePoolingApp/flask-server/output/volumec_{year}.json", 'w', encoding='utf-8') as file:
                 #    json.dump(volumec, file, ensure_ascii=False, indent=4)
 
-                print(">>>Price c", pricec)
-
                 # Call the function
                 congestion = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
 
@@ -329,7 +327,7 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                                 vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                                 imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-                                renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count):
+                                renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label):
     print(">>>Starting computation for Task ID: ", task_id)
 
     comp = Computation()  # Create a new computation object
@@ -337,6 +335,7 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
     solver_results = None
     modelConstrained = None
 
+    # FIXME: computations not accesible when multi-processing
     if session_id not in computations:
         computations[session_id] = {}
 
@@ -364,7 +363,7 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
 
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
                                           windSolarChecked, imbalanceCongestionChecked, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
-                                          weekly_intervals_count, grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label)
+                                          grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, session_label)
             if result_object is not None:
                 result = result_object.to_dict()
                 result["status"] = "COMPLETED"
@@ -383,6 +382,8 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
 
 def threaded_compute_session(task_ids, session_id, data_array):
     print(">>>Starting computation for Session ID: ", session_id)
+
+    session_label = "Run_" + os.getlogin() + "_" + datetime.now().strftime("%d-%m-%Y_%H;%M;%S")
 
     task_data_map = list(zip(task_ids, data_array))
     tasks = []
@@ -489,7 +490,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                           vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                           imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
-                          renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count))
+                          renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label))
 
         # If tasks length is greater or equal to 2, and there is a difference in power_output between the two tasks, add a third task with a power_output of 1 and make this the first one to solve/in the list
         if oneMWAdded == False and len(tasks) >= 2 and tasks[0][4] != tasks[1][4]:
@@ -503,7 +504,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                              tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
                              tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
                              tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
-                             tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27]))
+                             tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27], tasks[0][28]))
 
     if success == 1:
         print(f"Successfully created {len(tasks)} tasks.")
@@ -650,7 +651,7 @@ def get_last_results():
         return jsonify({"error": "No results available"})
 
 
-# FIXME:stopping doesnt work for future taskIds
+# FIXME:stopping doesnt work, linked with computations issue
 @app.route('/cablepooling/compute_model/stop/<session_id>', methods=['POST'])
 def stop_compute_model(session_id):
     for task_id, comp in computations[session_id].items():

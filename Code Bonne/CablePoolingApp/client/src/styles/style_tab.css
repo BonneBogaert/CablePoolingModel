@@ -7,6 +7,13 @@
   overflow-x: auto; /* Enable horizontal scrolling */
   max-width: 100%; /* Set maximum width */
   white-space: nowrap; /* Ensure inline elements stay on the same line */
+  position: relative;
+}
+
+.corner-string {
+  position: absolute; /* Absolute positioning */
+  top: 0; /* Aligned to the top */
+  right: calc(4 * var(--padding_large_w)); /* Aligned to the right */
 }
 
 .tab {

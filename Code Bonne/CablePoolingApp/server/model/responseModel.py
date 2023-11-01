@@ -3,15 +3,15 @@ from Utils import validValue
 
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
-                 price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count, grid_connection,
-                 sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label):
+                 price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
+                 sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, session_label):
 
         self.solver_status = solver_results.status
         self.solver_time = solver_results.time
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                                            price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count)
+                                                            price_c, price_i_charge, price_i_discharge, volume_c)
 
         # Extract inputs
         self.inputs = {
@@ -31,6 +31,7 @@ class responseModel:
             "label": label,
             "windSolarChecked": windSolarChecked,
             "imbalanceCongestionChecked": imbalanceCongestionChecked,
+            "session_label": session_label,
         }
 
         self.dataset = {
@@ -47,7 +48,7 @@ class responseModel:
         # Extract solver
         self.solver = solver
 
-    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht, weekly_intervals_count):
+    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_charge, price_i_discharge, volume_c):
         PTU_DIVISOR = 4
 
         def calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c):
