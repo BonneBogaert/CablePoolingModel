@@ -21,7 +21,11 @@ function ResultBox({
   handleDayButtonClick,
   handleDaySelectChange,
   batteryComparisonGraphConfig,
+  batteryComparisonData,
   dataset,
+  intersectionSelector,
+  handleThresholdButtonClick,
+  handleThresholdSelectChange,
 }) {
   //-------------------------------FUNCTIONS---------------------------------------
   const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null, extra_text = null) => {
@@ -74,9 +78,19 @@ function ResultBox({
           Transport costs
         </button>
         {Object.keys(inputSolver).length > 0 &&
-          Object.values(inputSolver).some((input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output) && (
+          Object.values(inputSolver).some(
+            (input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output && input.power_output !== 1
+          ) && (
             <button className={`tab ${activeTab === "tab4" ? "active" : ""}`} id="tab4" onClick={() => setActiveTab("tab4")}>
-              Battery size comparison
+              Battery power comparison
+            </button>
+          )}
+        {Object.keys(inputSolver).length > 0 &&
+          Object.values(inputSolver).some(
+            (input) => input.Bess_value !== inputSolver[Object.keys(inputSolver)[0]].Bess_value && input.power_output !== 1
+          ) && (
+            <button className={`tab ${activeTab === "tab5" ? "active" : ""}`} id="tab5" onClick={() => setActiveTab("tab5")}>
+              Battery depth comparison
             </button>
           )}
         <div className="label_input corner-string">
@@ -179,29 +193,28 @@ function ResultBox({
 
               <hr />
 
+              <label className="table-label">
+                <strong>Renewable generation</strong>
+              </label>
+
               {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && dataset[activeTaskID].wind_generation && (
-                <>
+                <div className="cost_container">
                   <label className="table-label">
-                    <strong>Renewable generation</strong>
+                    Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
                   </label>
-                  <div className="cost_container">
-                    <label className="table-label">
-                      Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
-                    </label>
-                    <label className="table-label">
-                      Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
-                    </label>
-                    <label className="table-label">
-                      Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
-                    </label>
-                    <label className="table-label">
-                      Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
-                    </label>
-                    <label className="table-label">
-                      Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
-                    </label>
-                  </div>
-                </>
+                  <label className="table-label">
+                    Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
+                  </label>
+                  <label className="table-label">
+                    Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
+                  </label>
+                  <label className="table-label">
+                    Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
+                  </label>
+                  <label className="table-label">
+                    Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
+                  </label>
+                </div>
               )}
 
               {dataset[activeTaskID] && dataset[activeTaskID].wind_generation && (
@@ -421,6 +434,10 @@ function ResultBox({
                   Total transport costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
                 </label>
               </div>
+
+              <label className="table-label">
+                Bedrijfstijd, 600h norm (h): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "bedrijfstijd")}</strong>
+              </label>
 
               <label className="table-label">
                 Cycles: <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCycles")}</strong>
@@ -767,82 +784,111 @@ function ResultBox({
           </div>
         </div>
       )}
-      {activeTab === "tab4" && (
+      {(activeTab === "tab4" || activeTab === "tab5") && (
         <div className="result-container">
           <div className="table-content">
             <div className="table-content-box">
-              <label className="subtitle-label">Battery size comparison</label>
+              <label className="subtitle-label">{activeTab === "tab4" ? "Battery Power Comparison" : "Battery Depth Comparison"}</label>
+
+              {dataset[activeTaskID] && (
+                <div className="field-container">
+                  <label className="label_input">Percentage threshold: </label>
+                  <button className="day-button" onClick={() => handleThresholdButtonClick(-1)}>
+                    -
+                  </button>
+                  <input
+                    className="entry_input_field_day"
+                    type="number"
+                    min="0"
+                    max="100"
+                    onChange={handleThresholdSelectChange}
+                    value={intersectionSelector}
+                  />
+                  <button className="day-button" onClick={() => handleThresholdButtonClick(1)}>
+                    +
+                  </button>
+                </div>
+              )}
+
+              <hr />
+
+              <label className="table-label">
+                For year:{" "}
+                <strong>{inputSolver[activeTaskID] && inputSolver[activeTaskID].yearDataset ? inputSolver[activeTaskID].yearDataset : null}</strong>
+              </label>
+
+              <div className="cost-container">
+                <label className="table-label">
+                  Chosen battery size (MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenBattery")}</strong>
+                </label>
+
+                <label className="table-label">
+                  Respective Revenue/MW (kEUR/MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenRevenueMW")}</strong>
+                </label>
+              </div>
             </div>
           </div>
+
           <div className="graph-content">
             <div className="graph-content-box">
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.absolutePricePower && (
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.absolutePrice && (
                 <div className="graph-item large">
-                  <Line
-                    data={batteryComparisonGraphConfig.absolutePricePower.data}
-                    options={batteryComparisonGraphConfig.absolutePricePower.options}
-                  />
+                  <Line data={batteryComparisonGraphConfig.absolutePrice.data} options={batteryComparisonGraphConfig.absolutePrice.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.absolutePricePower, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.absolutePrice, "Line")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ROCabsolutePricePower && (
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ROCabsolutePrice && (
                 <div className="graph-item large">
-                  <Bar
-                    data={batteryComparisonGraphConfig.ROCabsolutePricePower.data}
-                    options={batteryComparisonGraphConfig.ROCabsolutePricePower.options}
-                  />
+                  <Bar data={batteryComparisonGraphConfig.ROCabsolutePrice.data} options={batteryComparisonGraphConfig.ROCabsolutePrice.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.ROCabsolutePricePower, "Bar")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.ROCabsolutePrice, "Bar")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePowerPercentRelation && (
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePercentRelation && (
                 <div className="graph-item large">
                   <Line
-                    data={batteryComparisonGraphConfig.revenuePowerPercentRelation.data}
-                    options={batteryComparisonGraphConfig.revenuePowerPercentRelation.options}
+                    data={batteryComparisonGraphConfig.revenuePercentRelation.data}
+                    options={batteryComparisonGraphConfig.revenuePercentRelation.options}
                   />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerPercentRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePercentRelation, "Line")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePowerRelation && (
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenueRelation && (
                 <div className="graph-item large">
-                  <Line
-                    data={batteryComparisonGraphConfig.revenuePowerRelation.data}
-                    options={batteryComparisonGraphConfig.revenuePowerRelation.options}
-                  />
+                  <Line data={batteryComparisonGraphConfig.revenueRelation.data} options={batteryComparisonGraphConfig.revenueRelation.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePowerRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenueRelation, "Line")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.yearlyPeakPowerRelation && (
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.yearlyPeakRelation && (
                 <div className="graph-item large">
                   <Line
-                    data={batteryComparisonGraphConfig.yearlyPeakPowerRelation.data}
-                    options={batteryComparisonGraphConfig.yearlyPeakPowerRelation.options}
+                    data={batteryComparisonGraphConfig.yearlyPeakRelation.data}
+                    options={batteryComparisonGraphConfig.yearlyPeakRelation.options}
                   />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.yearlyPeakPowerRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.yearlyPeakRelation, "Line")}
                   />
                 </div>
               )}
@@ -857,17 +903,14 @@ function ResultBox({
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.cyclesPowerRelation && (
+              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.cyclesRelation && (
                 <div className="graph-item large">
-                  <Line
-                    data={batteryComparisonGraphConfig.cyclesPowerRelation.data}
-                    options={batteryComparisonGraphConfig.cyclesPowerRelation.options}
-                  />
+                  <Line data={batteryComparisonGraphConfig.cyclesRelation.data} options={batteryComparisonGraphConfig.cyclesRelation.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.cyclesPowerRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig.cyclesRelation, "Line")}
                   />
                 </div>
               )}

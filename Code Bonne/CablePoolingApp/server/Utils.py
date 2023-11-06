@@ -43,3 +43,41 @@ def validValue(value, t):
         pass  # If the conversion to float fails, it's not a valid float
 
     return False
+
+
+def safe_float_convert(val):
+    if val is None:
+        return None
+
+    if isinstance(val, (float, int)):
+        return int(val) if val == int(val) else float(val)
+
+    if isinstance(val, str):
+        cleaned_value = val.replace(',', '.').replace('€', '').replace(' ', '')
+        try:
+            # check if cleaned_vaue contains a dot, then float else int
+            if "." in cleaned_value:
+                f_val = float(cleaned_value)
+            else:
+                f_val = int(cleaned_value)
+            return int(f_val) if f_val == int(f_val) else f_val
+        except ValueError:
+            pass  # Handle below
+
+    return None
+
+
+def create_output_df(model, pd):
+    try:
+        # Your DataFrame creation code here
+        max_length = len(model['timesteps'])  # Since model.timesteps has the longest length
+        # Equalize list lengths
+        model = equalize_list_lengths(model, max_length)
+
+        output_df = pd.DataFrame(model)
+
+        return output_df
+    except Exception as e:
+        print(f"Exception while creating DataFrame: {e}")
+
+    return None

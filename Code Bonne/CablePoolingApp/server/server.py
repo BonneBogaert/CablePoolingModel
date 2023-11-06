@@ -1,8 +1,9 @@
 import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timedelta
+from tracemalloc import stop
 from model.responseModel import responseModel
-from Utils import get_data_size, equalize_list_lengths
+from Utils import get_data_size, safe_float_convert, create_output_df
 from Computation import Computation
 from flask_cors import CORS
 from flask import Flask, jsonify, request
@@ -11,18 +12,17 @@ import json
 import os
 import uuid
 import pandas as pd
+from States import States
 from threading import Thread
 import numpy as np
-
-os.environ['GRB_LICENSE_FILE'] = 'C:\\Users\\bonnebogaert\\Desktop\\Projects\\CablePoolingCongestieBatterij\\Code Bonne\\CablePoolingApp\\server\\gurobi.lic'
-
+from multiprocessing import Manager
 
 app = Flask(__name__)
 CORS()
 
 results = {}
 session_statuses = {}
-computations = {}
+running_futures = {}
 run_status = {}
 
 BASE_URL_VOLUMEC = 'https://idcons.gopacs-services.eu/public/'
@@ -43,8 +43,8 @@ def create_sheet_for_year(target_year, volumeC, priceC):
     # Create an empty DataFrame with the quarter timings
     df = pd.DataFrame({
         'Quarter Time': quarter_timings,
-        'Volume': [None] * len(quarter_timings),  # Initialize with None or NaN
-        'Price': [None] * len(quarter_timings),
+        'Volume_C': [None] * len(quarter_timings),
+        'Price_C': [None] * len(quarter_timings),
         'Message': [None] * len(quarter_timings),
         'Area Buy Orders': [None] * len(quarter_timings),
         'Area Sell Orders': [None] * len(quarter_timings),
@@ -94,7 +94,7 @@ def create_sheet_for_year(target_year, volumeC, priceC):
     # save to xlsx
     # try catch for permission denied error
     try:
-        # df.to_excel(f"Code Bonne/CablePoolingApp/flask-server/output/quarter_data_{target_year}.xlsx", index=False)
+        df.to_excel(f"Code Bonne/CablePoolingApp/server/market_data/Congestion_{target_year}.xlsx", index=False)
         return df.to_dict(orient='list')
     except PermissionError:
         print(">>>Permission denied error, file is open in Excel, cannot save!")
@@ -175,7 +175,8 @@ def fetch_pricec(target_year):
 
     # FIXME: the actual one is missing may and is not matching the one from jaap
     print(">>>Price per month, fetched", pricePerMonth)
-    pricePerMonth = [351.44, 306.06, 435.53, -4.09, 421, 555.25, 773.4, 1182.65, 860.44, 473.77, -39.05, 581.79]
+    # Jaap prices
+    # pricePerMonth = [351.44, 306.06, 435.53, -4.09, 421, 555.25, 773.4, 1182.65, 860.44, 473.77, -39.05, 581.79]
     return pricePerMonth
 
 
@@ -209,7 +210,7 @@ def scrape_imbalance_data(year):
         print(">>>Cannot yet fetch automatically for current year")
 
         return jsonify({
-            "state": "ERROR",
+            "state": States.ERROR.serialize(),
             "message": "Failed"
         }), 500
     else:
@@ -225,14 +226,14 @@ def scrape_imbalance_data(year):
             imbalance = df.to_dict(orient='list')
 
             return jsonify({
-                "state": "SUCCESS",
+                "state": States.SUCCESS.serialize(),
                 "imbalance": imbalance,
                 "message": f"Data for year {year} saved successfully!"
             }), 200
         except Exception as e:
             print(e)
             return jsonify({
-                "state": "ERROR",
+                "state": States.ERROR.serialize(),
                 "message": "Cannot find data for the selected year."
             }), 500
 
@@ -241,8 +242,12 @@ def scrape_imbalance_data(year):
 def scrape_congestion_data(year):
     print(">>>Getting Congestion data for year", year)
 
+    # Fetch data from sheet file
+    market_data_folder = "Code Bonne\\CablePoolingApp\\server\\market_data"
+    congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
+
     # Check if year is current year
-    if int(year) == datetime.now().year:
+    if int(year) == datetime.now().year or not os.path.exists(congestion_filepath):
         try:
             print(">>>Fetching data from GOPACS API")
             volumec = fetch_volumec(year)
@@ -258,14 +263,14 @@ def scrape_congestion_data(year):
                 congestion = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
 
                 return jsonify({
-                    "state": "SUCCESS",
+                    "state": States.SUCCESS.serialize(),
                     "congestion": congestion,
                     "message": f"Data for year {year} saved successfully!"
                 }), 200
         except requests.RequestException as e:
             print(">>>Error during request: %s", str(e))
             return jsonify({
-                "state": "ERROR",
+                "state": States.ERROR.serialize(),
                 "message": "Failed due to network error."
             }), 500
 
@@ -273,18 +278,14 @@ def scrape_congestion_data(year):
         try:
             print(">>>Data saved, sending data from file")
             # Fetch data from sheet file
-            market_data_folder = "Code Bonne\\CablePoolingApp\\server\\market_data"
-            congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
+
             df = pd.read_excel(congestion_filepath, engine='openpyxl')
-
             df = df.replace({np.nan: None})
-
-            print(">>>Dataframe", df)
 
             congestion = df.to_dict(orient='list')
 
             return jsonify({
-                "state": "SUCCESS",
+                "state": States.SUCCESS.serialize(),
                 "congestion": congestion,
                 "message": f"Data for year {year} saved successfully!"
             }), 200
@@ -292,50 +293,31 @@ def scrape_congestion_data(year):
             print(" >>>Error during request: %s", str(e))
             print(e)
             return jsonify({
-                "state": "ERROR",
+                "state": States.ERROR.serialize(),
                 "message": "Cannot find data for the selected year."
             }), 500
     return jsonify({
-        "state": "ERROR",
+        "state": States.ERROR.serialize(),
         "message": "Failed to fetch data."
     }), 500
 
 
-def safe_float_convert(val):
-    if val is None:
-        return None
-
-    if isinstance(val, (float, int)):
-        return int(val) if val == int(val) else float(val)
-
-    if isinstance(val, str):
-        cleaned_value = val.replace(',', '.').replace('€', '').replace(' ', '')
-        try:
-            # check if cleaned_vaue contains a dot, then float else int
-            if "." in cleaned_value:
-                f_val = float(cleaned_value)
-            else:
-                f_val = int(cleaned_value)
-            return int(f_val) if f_val == int(f_val) else f_val
-        except ValueError:
-            pass  # Handle below
-
-    return None
-
-
-def single_scenario_computation(task_id, session_id, label, efficiency, power_output, Bess_value,
+def single_scenario_computation(stop_event, computations, task_id, session_id, label, efficiency, power_output, Bess_value,
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                                 vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
-                                imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                                imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
                                 renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label):
     print(">>>Starting computation for Task ID: ", task_id)
+
+    if stop_event.is_set():
+        print(f">>>Cancellation requested for session ID: {session_id}")
+        return {"status": States.STOPPED.serialize()}
 
     comp = Computation()  # Create a new computation object
     result = {}
     solver_results = None
     modelConstrained = None
 
-    # FIXME: computations not accesible when multi-processing
     if session_id not in computations:
         computations[session_id] = {}
 
@@ -345,7 +327,7 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
 
     try:
         computation_results = comp.start_computation(
-            solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, renewable_generation,
+            solver, timesteps, price_i_take, price_i_feed, price_c, volume_c, renewable_generation,
             solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, Bess_value, charge_cost, discharge_cost,
             curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, task_id)
 
@@ -362,20 +344,20 @@ def single_scenario_computation(task_id, session_id, label, efficiency, power_ou
         try:
 
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                          windSolarChecked, imbalanceCongestionChecked, price_c, price_i_charge, price_i_discharge, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
+                                          windSolarChecked, imbalanceCongestionChecked, price_c, price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
                                           grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, session_label)
             if result_object is not None:
                 result = result_object.to_dict()
-                result["status"] = "COMPLETED"
+                result["status"] = States.COMPLETED.serialize()
             else:
-                result["status"] = "FAILURE"
+                result["status"] = States.FAILURE.serialize()
         except Exception as e:
             print(e)
-            result["status"] = "FAILURE"
+            result["status"] = States.FAILURE.serialize()
     else:
         print(">>> solver_results is None")
 
-        result["status"] = "FAILURE"
+        result["status"] = States.FAILURE.serialize()
 
     return result
 
@@ -394,13 +376,13 @@ def threaded_compute_session(task_ids, session_id, data_array):
         # Use list comprehension with the utility function.
         timesteps = [safe_float_convert(step) for step in data.get('timesteps', [])]
 
-        price_i_charge = data.get('price_i_charge')
-        if price_i_charge is not None:
-            price_i_charge = [safe_float_convert(val) for val in price_i_charge]
+        price_i_take = data.get('price_i_take')
+        if price_i_take is not None:
+            price_i_take = [safe_float_convert(val) for val in price_i_take]
 
-        price_i_discharge = data.get('price_i_discharge')
-        if price_i_discharge is not None:
-            price_i_discharge = [safe_float_convert(val) for val in price_i_discharge]
+        price_i_feed = data.get('price_i_feed')
+        if price_i_feed is not None:
+            price_i_feed = [safe_float_convert(val) for val in price_i_feed]
 
         price_c = data.get('price_c')
         if price_c is not None:
@@ -489,22 +471,22 @@ def threaded_compute_session(task_ids, session_id, data_array):
             tasks.append((task_id, session_id, label, efficiency, power_output, Bess_value,
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                           vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
-                          imbalanceCongestionChecked, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+                          imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
                           renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label))
 
-        # If tasks length is greater or equal to 2, and there is a difference in power_output between the two tasks, add a third task with a power_output of 1 and make this the first one to solve/in the list
-        if oneMWAdded == False and len(tasks) >= 2 and tasks[0][4] != tasks[1][4]:
-            oneMWAdded = True
-            # make a new taskID
-            newTaskID = str(uuid.uuid4())
-            # add the new task to the tasks list
+    # If tasks length is greater or equal to 2, and there is a difference in power_output between the two tasks, add a third task with a power_output of 1 and make this the first one to solve/in the list
+    if oneMWAdded == False and len(tasks) >= 2 and (tasks[0][4] != tasks[1][4] or tasks[0][5] != tasks[1][5]):
+        oneMWAdded = True
+        # make a new taskID
+        newTaskID = str(uuid.uuid4())
 
-            print(">>>Adding 1MW task")
-            tasks.insert(0, (newTaskID, tasks[0][1], "testPower", tasks[0][3], 1, tasks[0][5],
-                             tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
-                             tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
-                             tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
-                             tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27], tasks[0][28]))
+        # add the new task to the tasks list
+        print(">>>Adding 1MW/0.25C scenario")
+        tasks.insert(0, (newTaskID, tasks[0][1], "0.25C/1MW", tasks[0][3], 1, 0.25,
+                         tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
+                         tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
+                         tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
+                         tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27], tasks[0][28]))
 
     if success == 1:
         print(f"Successfully created {len(tasks)} tasks.")
@@ -518,7 +500,8 @@ def threaded_compute_session(task_ids, session_id, data_array):
             with ProcessPoolExecutor(max_workers=max_workers) as executor:
                 future_to_task = None
                 try:
-                    future_to_task = {executor.submit(single_scenario_computation, *task): task[0] for task in tasks}
+                    future_to_task = {executor.submit(single_scenario_computation, stop_event, computations, *task): task[0] for task in tasks}
+                    running_futures[session_id] = future_to_task.keys()
                 except Exception as e:
                     print(f"Exception encountered: {e}")
                     traceback.print_exc()
@@ -542,7 +525,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
             for task in tasks:
                 try:
                     print(f"Running task {task[0]} without parallelism.")
-                    result = single_scenario_computation(*task)
+                    result = single_scenario_computation(stop_event, computations, *task)
                     if session_id not in results:
                         results[session_id] = {}
 
@@ -553,15 +536,15 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
         # Check if all the results are filled - there are as many resuls filled/completed as there are taskIds
         if len(results.get(session_id, {})) == len(tasks):
-            session_statuses[session_id] = "COMPLETED"
-            print(">>>Session ID", session_id, "COMPLETED.")
-        elif session_statuses[session_id] != "STOPPED":
-            print(">>>Session ID", session_id, "FAILURE.")
-            session_statuses[session_id] = "FAILURE"
+            session_statuses[session_id] = States.COMPLETED.serialize()
+            print(">>>Session ID", session_id, States.COMPLETED.serialize())
+        elif session_statuses[session_id] != States.STOPPED.serialize():
+            print(">>>Session ID", session_id, States.FAILURE.serialize())
+            session_statuses[session_id] = States.FAILURE.serialize()
     else:
         print(">>>Something is null")
-        print(">>>Session ID", session_id, "FAILURE.")
-        session_statuses[session_id] = "FAILURE"
+        print(">>>Session ID", session_id, States.FAILURE.serialize())
+        session_statuses[session_id] = States.FAILURE.serialize()
 
 
 @app.route('/cablepooling/compute_model', methods=['POST'])
@@ -579,7 +562,7 @@ def compute_model():
 
         print(">>>Generated Task IDs:", task_ids)
 
-        session_statuses[session_id] = "PENDING"  # Set the initial status as pending for your device
+        session_statuses[session_id] = States.PENDING.serialize()  # Set the initial status as pending for your device
 
         # Spin off the heavy work to a separate thread.
         thread_compute_session = Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
@@ -598,9 +581,9 @@ def compute_status(session_id):
         if session_id in results:
             for task_id, comp in reversed(results[session_id].items()):
                 # If there is an Id in the results, it needs to be send and change the status to Sent
-                if len(results.get(session_id, {})) > 0 and task_id in results[session_id] and results[session_id][task_id]["status"] == "COMPLETED":
+                if len(results.get(session_id, {})) > 0 and task_id in results[session_id] and results[session_id][task_id]["status"] == States.COMPLETED.serialize():
                     print(">>>Sending result for task ID: ", task_id)
-                    results[session_id][task_id]["status"] = "SENT"
+                    results[session_id][task_id]["status"] = States.SENT.serialize()
                     results[session_id][task_id]["taskID"] = task_id
 
                     result = results[session_id][task_id]
@@ -608,37 +591,40 @@ def compute_status(session_id):
                     result["size"] = data_size
                     return jsonify(result)
 
-        if status == "COMPLETED":
-            return jsonify({"status": "COMPLETED"})
-        elif status == "PENDING":
+        if status == States.COMPLETED.serialize():
+            return jsonify({"status": States.COMPLETED.serialize()})
+        elif status == States.PENDING.serialize():
             if session_id in computations:
                 # Initialize empty list if session_id not in run_status
                 if session_id not in run_status:
-                    run_status[session_id] = ["Waiting for server"]
+                    run_status[session_id] = []
+
+                required_length = len(computations[session_id])
+                run_status[session_id].extend([None] * (required_length - len(run_status[session_id])))
 
                 for idx, (task_id, comp) in enumerate(reversed(list(computations[session_id].items()))):
+
                     if comp is not None:
                         run_status_value = comp.get_run_status()
-                        if run_status_value is not None:
-                            # Append new status to the list
-                            run_status[session_id][idx] = run_status_value
-                        else:
-                            run_status[session_id][idx] = "No run_status found"
+                        run_status[session_id][-idx-1] = run_status_value if run_status_value is not None else "No run status found"
                     else:
-                        run_status[session_id][idx] = "No computation found"
+                        run_status[session_id][-idx-1] = "No computation found"
 
-                return jsonify({"status": "PENDING", "run_status": run_status[session_id]})
-            return jsonify({"status": "PENDING"})
-        elif status == "FAILURE":
-            return jsonify({"status": "FAILURE"})
-        elif status == "STOPPED":
-            return jsonify({"status": "STOPPED"})
+                return jsonify({"status": States.PENDING.serialize(), "run_status": run_status[session_id]})
+            return jsonify({"status": States.PENDING.serialize()})
+        elif status == States.FAILURE.serialize():
+            return jsonify({"status": States.FAILURE.serialize()})
+        elif status == States.STOPPED.serialize():
+            del session_statuses[session_id]
+
+            stop_event.clear()
+            return jsonify({"status": States.STOPPED.serialize()})
     return jsonify({"status": "session not found"}), 404
 
 
 @app.route('/cablepooling/get_state', methods=['GET'])
 def get_state():
-    return jsonify({"state": "running"})
+    return jsonify({"state": States.RUNNING.serialize()})
 
 
 @app.route('/cablepooling/get_last_results', methods=['GET'])
@@ -651,34 +637,33 @@ def get_last_results():
         return jsonify({"error": "No results available"})
 
 
-# FIXME:stopping doesnt work, linked with computations issue
 @app.route('/cablepooling/compute_model/stop/<session_id>', methods=['POST'])
 def stop_compute_model(session_id):
-    for task_id, comp in computations[session_id].items():
-        if comp is not None:
-            print(f">>>Stopping computation for session ID: {session_id}, task ID: {task_id}")
-            comp.stop()
-            session_statuses[session_id] = "STOPPED"
-        else:
-            print(">>>Computation object is None")
+    # Signal all processes to stop
+    stop_event.set()
 
-    return jsonify({"status": "STOPPED"}), 202
+    if session_id in computations:
+        for task_id, comp in computations[session_id].items():
+            if comp is not None:
+                print(f">>>Stopping computation for session ID: {session_id}, task ID: {task_id}")
+                comp.stop()
+            else:
+                print(">>>Computation object is None")
 
+        del computations[session_id]
 
-def create_output_df(model):
-    try:
-        # Your DataFrame creation code here
-        max_length = len(model['timesteps'])  # Since model.timesteps has the longest length
-        # Equalize list lengths
-        model = equalize_list_lengths(model, max_length)
+    if session_id in running_futures:
+        for future in running_futures[session_id]:
+            future.cancel()
+        del running_futures[session_id]
+    if session_id in results:
+        del results[session_id]
+    if session_id in run_status:
+        del run_status[session_id]
 
-        output_df = pd.DataFrame(model)
+    session_statuses[session_id] = States.STOPPED.serialize()
 
-        return output_df
-    except Exception as e:
-        print(f"Exception while creating DataFrame: {e}")
-
-    return None
+    return jsonify({"status": States.STOPPED.serialize()}), 202
 
 
 def export_results(results):
@@ -697,7 +682,7 @@ def export_results(results):
 
                 model = result.model_variables
                 if model:
-                    output_df = create_output_df(model)
+                    output_df = create_output_df(model, pd)
 
                     sheet_name = 'Main' if idx == 0 else f'Scenario {idx}'
                     if output_df is not None:
@@ -714,6 +699,14 @@ def export_results(results):
 
 
 if __name__ == '__main__':
+    global manager, stop_event, computations
+
+    os.environ['GRB_LICENSE_FILE'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gurobi.lic')
+    manager = Manager()
+    stop_event = manager.Event()
+
+    computations = manager.dict()
+
     print(">>>Starting server...")
 
     user = os.getlogin()

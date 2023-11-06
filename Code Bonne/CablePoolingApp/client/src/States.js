@@ -1,0 +1,12 @@
+const States = {
+  COMPLETED: "COMPLETED",
+  SENT: "SENT",
+  FAILURE: "FAILURE",
+  PENDING: "PENDING",
+  ERROR: "ERROR",
+  SUCCESS: "SUCCESS",
+  STOPPED: "STOPPED",
+  RUNNING: "RUNNING",
+};
+
+export default States;

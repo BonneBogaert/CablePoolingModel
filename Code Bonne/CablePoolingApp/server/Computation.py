@@ -16,7 +16,7 @@ class Computation:
         self.run_status = "Starting computation"
         self.stop_flag = False
 
-    def define_model(self, timesteps, price_i_charge, price_i_discharge, price_c, volume_c, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection):
+    def define_model(self, timesteps, price_i_take, price_i_feed, price_c, volume_c, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection):
         try:
             print("---Defining model...")
             self.run_status = "Defining model"
@@ -33,7 +33,7 @@ class Computation:
             # The maximum amount of electricity charged from the grid at one PTU for the entire year.
             model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals, bounds=(0, min(power_output, grid_connection)))
             # The maximum amount of electricity charged from the grid at one PTU every week.
-            model.grid_max_charge_peak = pyo.Var(
+            model.grid_weekly_charge_peak = pyo.Var(
                 range(weekly_intervals_count), within=pyo.NonNegativeReals, bounds=(0, min(power_output, grid_connection)))
 
             if windSolarChecked[WIND] == False:
@@ -53,10 +53,10 @@ class Computation:
                 # Iterate through each time step
                 for t in timesteps:
                     # Add common terms to total
-                    if imbalanceCongestionChecked[IMBALANCE] and validValue(price_i_charge, t) and validValue(price_i_discharge, t):
+                    if imbalanceCongestionChecked[IMBALANCE] and validValue(price_i_take, t) and validValue(price_i_feed, t):
                         total += (
-                            price_i_discharge[t] * efficiency * model.discharge_i[t]
-                            - price_i_charge[t] * efficiency * model.charge_i[t]
+                            price_i_feed[t] * efficiency * model.discharge_i[t]
+                            - price_i_take[t] * efficiency * model.charge_i[t]
                             - charge_cost * model.charge_i[t]
                             - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
 
@@ -76,7 +76,7 @@ class Computation:
 
                 # Subtract transport costs
                 total -= model.grid_charge_peak * KWcontract_costs * MWTOKW_MULTIPLIER
-                total -= sum(model.grid_max_charge_peak[w] * KWmax_costs *
+                total -= sum(model.grid_weekly_charge_peak[w] * KWmax_costs *
                              MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
                 total -= vastrecht
 
@@ -95,7 +95,7 @@ class Computation:
             print(f"General exception: {e}")
             return None
 
-    def define_constraints(self, model, timesteps, price_c, volume_c, price_i_charge, price_i_discharge, renewable_generation, solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, weekly_intervals, weekly_intervals_count, grid_connection):
+    def define_constraints(self, model, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation, solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, weekly_intervals, weekly_intervals_count, grid_connection):
         print("---Defining constraints...")
 
         self.run_status = "Defining constraints"
@@ -155,7 +155,7 @@ class Computation:
                                                 (efficiency * model.charge_i[t] + efficiency * model.charge_c[t] -
                                                 efficiency * model.discharge_i[t] - efficiency * model.discharge_c[t])/PTU_DIVISOR)
                     else:
-                        if validValue(price_i_charge, t) and validValue(price_i_discharge, t) and imbalanceCongestionChecked[IMBALANCE]:
+                        if validValue(price_i_take, t) and validValue(price_i_feed, t) and imbalanceCongestionChecked[IMBALANCE]:
                             return model.soc[t] == (model.soc[t-1] +
                                                     (efficiency * model.charge_i[t] -
                                                     efficiency * model.discharge_i[t])/PTU_DIVISOR)
@@ -172,7 +172,7 @@ class Computation:
             if windSolarChecked[SOLAR] and solar_generation is not None:
                 # Rule 0: curtail_solar should be less than or equal to renewable_generation - wind_generation, or zero if the former is negative.
                 def curtailment_rule(model, t):
-                    if validValue(wind_generation, t) or renewable_generation[t]-wind_generation[t] < 0:
+                    if validValue(wind_generation, t) and renewable_generation[t]-wind_generation[t] < 0:
                         return model.curtail_solar[t] == 0
                     else:
                         return model.curtail_solar[t] <= renewable_generation[t]-wind_generation[t]
@@ -206,19 +206,19 @@ class Computation:
                                                         model.charge_i[t] + model.charge_c[t] - max(0, renewable_generation[t]) <= model.grid_charge_peak)
 
             # Maximum grid charge peak constraint for KWmax costs
-            model.grid_max_charge_peak_con = pyo.ConstraintList()
+            model.grid_weekly_charge_peak_con = pyo.ConstraintList()
             for w in range(weekly_intervals_count):
                 for t in weekly_intervals[w]:
                     # The charge peak can never cross the chosen charge peak
-                    model.grid_max_charge_peak_con.add(
-                        model.charge_i[t] + model.charge_c[t] - max(0, renewable_generation[t]) <= model.grid_max_charge_peak[w])
+                    model.grid_weekly_charge_peak_con.add(
+                        model.charge_i[t] + model.charge_c[t] - max(0, renewable_generation[t]) <= model.grid_weekly_charge_peak[w])
 
             return model
         except Exception as e:
             print(f"General exception: {e}")
             return None
 
-    def solve_model(self, model, solver, power_output):
+    def solve_model(self, model, solver, power_output, max_soc):
         print("---Solving model...")
 
         self.run_status = "Solving model"
@@ -234,41 +234,45 @@ class Computation:
         * [python-mip](https://github.com/coin-or/python-mip),
         * [yaposib](https://github.com/coin-or/yaposib) """
 
+        print("---Solving model for power:", power_output, " MW, and energy: ", max_soc, " MWh")
         if solver == "gurobi":
             solver = pyo.SolverFactory('gurobi')
-            # https://www.gurobi.com/documentation/current/refman/parameters.html
-            # Adjust the MIP gap tolerance (lower values can lead to longer solve times but better solutions)
-            # solver.options['MIPGap'] = 0.01
-            # Set the number of threads to utilize (adjust based on your CPU cores)
-            # solver.options['Threads'] = 1
-            # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
-            solver.options['TimeLimit'] = 300  # Set a time limit in seconds for the solver to terminate (adjust as needed)
-            # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
-            # solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
-            # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
-            # solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
-            solver.options['InfUnbdInfo'] = 1
-            solver.options['LogToConsole'] = 1
 
-            print("---Solving model for power:", power_output, " MW")
-            results = solver.solve(model, tee=True)  # set True for debugging
-
-            # check if status is not okay, then return None
-            if results.solver == None or results.solver.status != pyo.SolverStatus.ok:
-                print("---Solving not possible")
-                self.run_status = "Solving not possible"
-                return None
-
-            self.run_status = "Processing model"
-
-            print("---solver time: ", results.solver.time)
-
-            return results.solver
+        elif solver == "cbc":
+            solver = pyo.SolverFactory('cbc')
         else:
             print("---Solver not found")
             return None
 
-    def start_computation(self, solver, timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+        # https://www.gurobi.com/documentation/current/refman/parameters.html
+        # Adjust the MIP gap tolerance (lower values can lead to longer solve times but better solutions)
+        # solver.options['MIPGap'] = 0.01
+        # Set the number of threads to utilize (adjust based on your CPU cores)
+        # solver.options['Threads'] = 1
+        # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
+        solver.options['TimeLimit'] = 300  # Set a time limit in seconds for the solver to terminate (adjust as needed)
+        # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
+        # solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
+        # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
+        # solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
+        solver.options['InfUnbdInfo'] = 1
+        solver.options['LogToConsole'] = 1
+
+        results = solver.solve(model, tee=True)  # set True for debugging
+
+        # check if status is not okay, then return None
+        if results.solver == None or results.solver.status != pyo.SolverStatus.ok:
+            print("---Solving not possible")
+            self.run_status = "Solving not possible"
+            return None
+
+        self.run_status = "Processing model"
+
+        print("---solver time: ", results.solver.time)
+
+        return results.solver
+
+    def start_computation(self, solver, timesteps, price_i_take, price_i_feed, price_c, volume_c,
                           renewable_generation, solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, Bess_value,
                           charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, taskId):
         print("//////////////////////////////////////////////////////////////////////////")
@@ -281,7 +285,7 @@ class Computation:
         max_soc = power_output / Bess_value
 
         modelDefined = self.define_model(
-            timesteps, price_i_charge, price_i_discharge, price_c, volume_c,
+            timesteps, price_i_take, price_i_feed, price_c, volume_c,
             windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, charge_cost, discharge_cost,
             curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection)
 
@@ -289,14 +293,14 @@ class Computation:
             return None
 
         modelConstrained = self.define_constraints(
-            modelDefined, timesteps, price_c, volume_c, price_i_charge, price_i_discharge, renewable_generation,
+            modelDefined, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation,
             solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc,
             weekly_intervals, weekly_intervals_count, grid_connection)
 
         if self.stop_flag:
             return None
 
-        solver_result = self.solve_model(modelConstrained, solver, power_output)
+        solver_result = self.solve_model(modelConstrained, solver, power_output, max_soc)
 
         return solver_result, modelConstrained
 

@@ -936,12 +936,10 @@ class GraphService {
     };
   }
 
-  static RevenuePowerPercentRelation(revenueList, profitList, revenueList_notc, powerList, setIntersectionX) {
-    if (![revenueList, profitList, revenueList_notc, powerList].every(isNotNullOrUndefined)) {
+  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, setIntersectionX, intersectionSelector, unit) {
+    if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
-
-    const REVENUELIMIT = 90;
 
     const computePercent = (list, base) => list.map((value) => (value / base) * 100);
     const revenuePercent = computePercent(revenueList, revenueList[0]);
@@ -950,24 +948,24 @@ class GraphService {
 
     let intersectionX_temp = null;
     for (let i = 0; i < revenueNotcPercent.length - 1; i++) {
-      if ((revenueNotcPercent[i] < 90 && revenueNotcPercent[i + 1] > 90) || (revenueNotcPercent[i] > 90 && revenueNotcPercent[i + 1] < 90)) {
-        intersectionX_temp = parseInt(interpolate(powerList[i], revenueNotcPercent[i], powerList[i + 1], revenueNotcPercent[i + 1], 90));
+      if (
+        (revenueNotcPercent[i] < intersectionSelector && revenueNotcPercent[i + 1] > intersectionSelector) ||
+        (revenueNotcPercent[i] > intersectionSelector && revenueNotcPercent[i + 1] < intersectionSelector)
+      ) {
+        intersectionX_temp = parseInt(
+          interpolate(xAxisList[i], revenueNotcPercent[i], xAxisList[i + 1], revenueNotcPercent[i + 1], intersectionSelector)
+        );
         break;
       }
     }
 
     // Create combined datasets
-    const createCombinedSet = (powerList, dataList) => powerList.map((x, index) => ({ x, y: dataList[index] }));
-    const combinedRevenue = createCombinedSet(powerList, revenuePercent);
-    const combinedProfit = createCombinedSet(powerList, profitPercent);
-    const combinedRevenueNotc = createCombinedSet(powerList, revenueNotcPercent);
+    const createCombinedSet = (xAxisList, dataList) => xAxisList.map((x, index) => ({ x, y: dataList[index] }));
+    const combinedRevenue = createCombinedSet(xAxisList, revenuePercent);
+    const combinedProfit = createCombinedSet(xAxisList, profitPercent);
+    const combinedRevenueNotc = createCombinedSet(xAxisList, revenueNotcPercent);
 
-    if (intersectionX_temp !== null) {
-      console.log(intersectionX_temp);
-      setIntersectionX(intersectionX_temp);
-    } else {
-      console.log("No intersection found");
-    }
+    setIntersectionX(intersectionX_temp);
 
     // Initialize data and annotations arrays
     let data = [
@@ -1011,7 +1009,7 @@ class GraphService {
         type: "line",
         mode: "horizontal",
         scaleID: "y",
-        value: REVENUELIMIT,
+        value: intersectionSelector,
         borderColor: "black",
         borderWidth: 2,
       },
@@ -1023,7 +1021,7 @@ class GraphService {
       data.push({
         type: "scatter",
         label: "IntersectionX",
-        data: [{ x: intersectionX_temp, y: REVENUELIMIT }],
+        data: [{ x: intersectionX_temp, y: intersectionSelector }],
         borderColor: "black",
         backgroundColor: "black",
         pointRadius: 3,
@@ -1040,7 +1038,7 @@ class GraphService {
         xMin: intersectionX_temp,
         xMax: intersectionX_temp + 0.1,
         yMin: 0,
-        yMax: REVENUELIMIT,
+        yMax: intersectionSelector,
         borderColor: "black",
         borderWidth: 1,
         borderDash: [2, 2],
@@ -1051,7 +1049,7 @@ class GraphService {
       type: "line",
       mode: "horizontal",
       scaleID: "y",
-      value: REVENUELIMIT, // Place the line at 90%
+      value: intersectionSelector, // Place the line at 90%
       borderColor: "black",
       borderWidth: 1, // Make the line thicker
     });
@@ -1059,7 +1057,7 @@ class GraphService {
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: xAxisList,
         datasets: data,
       },
       options: {
@@ -1080,7 +1078,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1108,7 +1106,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Relative revenue/MW per Power level",
+            text: "Relative revenue/MW",
             font: {
               size: 16,
               weight: "bold",
@@ -1127,18 +1125,18 @@ class GraphService {
     };
   }
 
-  static RevenuePowerRelation(revenueList, profitList, revenueList_notc, powerList, intersectionX, setIntersectionY) {
-    if (![revenueList, profitList, revenueList_notc, powerList].every(isNotNullOrUndefined)) {
+  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, setIntersectionY, unit) {
+    if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
 
     let intersectionY = null;
-    for (let i = 0; i < powerList.length - 1; i++) {
-      if (powerList[i] <= intersectionX && powerList[i + 1] >= intersectionX) {
+    for (let i = 0; i < xAxisList.length - 1; i++) {
+      if (xAxisList[i] <= intersectionX && xAxisList[i + 1] >= intersectionX) {
         // Simple linear interpolation to find y-value
         intersectionY =
           revenueList_notc[i] +
-          (revenueList_notc[i + 1] - revenueList_notc[i]) * ((intersectionX - powerList[i]) / (powerList[i + 1] - powerList[i]));
+          (revenueList_notc[i + 1] - revenueList_notc[i]) * ((intersectionX - xAxisList[i]) / (xAxisList[i + 1] - xAxisList[i]));
         break;
       }
     }
@@ -1222,7 +1220,7 @@ class GraphService {
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: xAxisList,
         datasets: datasets,
       },
       options: {
@@ -1244,7 +1242,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1272,7 +1270,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Relative revenue/MW per Power level",
+            text: "Relative revenue/MW",
             font: {
               size: 16,
               weight: "bold",
@@ -1291,14 +1289,14 @@ class GraphService {
     };
   }
 
-  static AbsolutePricePower(revenueList, profitList, powerList) {
-    if (![revenueList, profitList, powerList].every(isNotNullOrUndefined)) {
+  static AbsolutePrice(revenueList, profitList, xAxisList, unit) {
+    if (![revenueList, profitList, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: xAxisList,
         datasets: [
           {
             // First dataset (Charge)
@@ -1339,7 +1337,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1363,7 +1361,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Absolute revenue per Power level",
+            text: "Absolute revenue",
             font: {
               size: 16,
               weight: "bold",
@@ -1378,22 +1376,22 @@ class GraphService {
     };
   }
 
-  static RateOfChangePricePower(revenueList, profitList, powerList) {
-    if (![revenueList, profitList, powerList].every(isNotNullOrUndefined)) {
+  static RateOfChangePrice(revenueList, profitList, xAxisList, unit) {
+    if (![revenueList, profitList, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
 
     // Calculate rate of change for revenue and profit
-    const revenueRateList = calculateRateOfChange(revenueList, powerList);
-    const profitRateList = calculateRateOfChange(profitList, powerList);
+    const revenueRateList = calculateRateOfChange(revenueList, xAxisList);
+    const profitRateList = calculateRateOfChange(profitList, xAxisList);
 
     // Removing the first element from powerList to align with revenueRateList and profitRateList
-    const newPowerList = powerList.slice(1);
+    const newxAxisList = xAxisList.slice(1);
 
     return {
       type: "bar",
       data: {
-        labels: newPowerList,
+        labels: newxAxisList,
         datasets: [
           {
             label: "Rate of Change of Revenue",
@@ -1432,7 +1430,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)",
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1455,7 +1453,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Rate of Change of Revenue and Profit per Power level",
+            text: "Rate of Change of Revenue and Profit",
             font: {
               size: 16,
               weight: "bold",
@@ -1470,14 +1468,14 @@ class GraphService {
     };
   }
 
-  static YearlyPeakPowerRelation(peak, powerList) {
-    if (![peak, powerList].every(isNotNullOrUndefined)) {
+  static YearlyPeakRelation(peak, xAxisList, unit) {
+    if (![peak, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: xAxisList,
         datasets: [
           {
             // First dataset (Charge)
@@ -1493,7 +1491,7 @@ class GraphService {
               anchor: "end",
               formatter: function (value, context) {
                 const index = context.dataIndex;
-                const percentage = formatNumbers((100 * peak[index]) / powerList[index]);
+                const percentage = formatNumbers((100 * peak[index]) / xAxisList[index]);
                 return `${percentage} %`;
               },
               font: {
@@ -1522,7 +1520,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1560,14 +1558,14 @@ class GraphService {
     };
   }
 
-  static ShareTCPowerRelation(shareTC, powerList) {
-    if (![shareTC, powerList].every(isNotNullOrUndefined)) {
+  static ShareTCRelation(shareTC, xAxisList, unit) {
+    if (![shareTC, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: xAxisList,
         datasets: [
           {
             // First dataset (Charge)
@@ -1598,7 +1596,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1636,15 +1634,15 @@ class GraphService {
     };
   }
 
-  static CyclesPowerGraph(cycles, lifetime, powerList) {
-    if (![cycles, powerList, lifetime].every(isNotNullOrUndefined)) {
+  static CyclesGraph(cycles, lifetime, xAxisList, unit) {
+    if (![cycles, xAxisList, lifetime].every(isNotNullOrUndefined)) {
       return null;
     }
 
     return {
       type: "line",
       data: {
-        labels: powerList,
+        labels: xAxisList,
         datasets: [
           {
             // First dataset (Charge)
@@ -1703,7 +1701,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery Power (MW)", // Set the x-axis label here
+              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1726,7 +1724,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Cycles and Lifetime per Power level",
+            text: "Cycles and Lifetime",
             font: {
               size: 16,
               weight: "bold",

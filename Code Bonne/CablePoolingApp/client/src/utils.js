@@ -116,3 +116,74 @@ export function calculateRateOfChange(list, powerList) {
 }
 
 export const isNotNullOrUndefined = (value) => value !== null && value !== undefined;
+
+//Key: Take
+//Row:{Time: '12:00:00 AM', Solar Generation: '-0.0218', Wind Generation: '141.12', __rowNum__: 1}}
+//field: "t"
+export const cleanAndExtractData = (jsonData, key) => {
+  if (!jsonData || jsonData.length === 0) {
+    return null;
+  }
+
+  const result = jsonData.map((row) => {
+    if (row.hasOwnProperty(key)) {
+      let value = row[key];
+      value = parseFloat(value.replace("€", "").replace(",", ".").replace(" ", "").trim());
+
+      if (isNaN(value) || value === undefined || value === "") {
+        value = null; // Replace NaN with null
+      }
+
+      return value; // Return the value
+    }
+
+    return null; // Return null for rows that don't have the specified key
+  });
+
+  // Check if there's data in the result
+  if (result.some((value) => value !== null)) {
+    return result;
+  }
+
+  return null;
+};
+
+// Handler to trigger the file input
+export const handleImportClick = () => {
+  console.log("Importing model");
+  document.getElementById("fileInput").click();
+};
+
+// Change style of button depending on solving state
+export const getButtonClassName = (isSolving) => {
+  switch (isSolving) {
+    case 2:
+    case 5:
+      return "cancel-button";
+    case 4:
+      return "error-button";
+    default:
+      return "";
+  }
+};
+
+//Change text of button depending on solving state
+export const getButtonText = (isSolving) => {
+  if (typeof isSolving === "string") {
+    return isSolving;
+  }
+  switch (isSolving) {
+    case 1:
+      return "Solve";
+    case 2:
+      return "Cancel";
+    case 3:
+      return "Solved!";
+    case 4:
+      return "Error! Try Again";
+    case 5:
+      return "Cancelling...";
+    default:
+      return "Solve";
+  }
+};
