@@ -817,15 +817,38 @@ function ResultBox({
                 <strong>{inputSolver[activeTaskID] && inputSolver[activeTaskID].yearDataset ? inputSolver[activeTaskID].yearDataset : null}</strong>
               </label>
 
-              <div className="cost-container">
-                <label className="table-label">
-                  Chosen battery size (MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenBattery")}</strong>
-                </label>
+              {activeTab === "tab4" && (
+                <div className="cost_container">
+                  <label className="table-label">
+                    Chosen battery size (MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenBattery")}</strong>
+                  </label>
 
-                <label className="table-label">
-                  Respective Revenue/MW (kEUR/MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenRevenueMW")}</strong>
-                </label>
-              </div>
+                  <label className="table-label">
+                    Respective Revenue/MW (kEUR/MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenRevenueMW")}</strong>
+                  </label>
+                </div>
+              )}
+
+              {activeTab === "tab5" && (
+                <>
+                  <label className="table-label">
+                    <strong>C Ratios</strong>
+                  </label>
+
+                  <div className="cost_container">
+                    {Object.entries(batteryComparisonData.final_ratios).map(([key, ratio]) => (
+                      <div key={key}>
+                        {" "}
+                        {/* Make sure to use a key for each item in a list */}
+                        <label className="table-label">
+                          <strong>{key}</strong>
+                        </label>
+                        <label className="table-label">Ratio: {formatNumbers(ratio)}</label>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

@@ -43,7 +43,9 @@ function InputBox({
   const kw_max = [0.84, 0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760];
 
-  const solverOptions = ["gurobi", "cbc"];
+  const allowedSliderValues = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+  const solverOptions = ["gurobi", "CBC online"];
 
   const importText = "Import data";
   const selectedSolverText = "Solver";
@@ -461,6 +463,7 @@ function InputBox({
 
   // Handle the click of the "Solve" button
   const handleSolveClick = () => {
+    let interval;
     if (typeof isSolving === "string") {
       //If solve is clicked when it is not allowed, normally impossible
       console.error("Error: not allowed to solve, not all data is ready.");
@@ -609,8 +612,6 @@ function InputBox({
             }
           };
 
-          let interval;
-
           // Wrap the initial poll and the interval setting inside a setTimeout
           setTimeout(() => {
             // Execute the initial poll
@@ -627,10 +628,18 @@ function InputBox({
     } else if (isSolving === 2) {
       // If cancelling the solve
       setIsSolving(5);
+
       //cancelling back end, waiting for cancel
-      fetch(`/cablepooling/compute_model/stop/${sessionId}`, {
-        method: "POST",
-      });
+      fetch(
+        `/cablepooling/compute_model/stop/${sessionId}`,
+        {
+          method: "POST",
+        }.then((response) => {
+          clearInterval(interval);
+
+          setIsSolving(1);
+        })
+      );
     } else {
       console.error("Error: undefined solving state");
     }
@@ -783,6 +792,8 @@ function InputBox({
     const file = event.target.files[0];
     console.log("Choosing file");
 
+    inputValuesList[scenarioIndex].windSolarChecked = [false, false];
+
     // If no file is selected, return immediately
     if (!file) return;
 
@@ -933,12 +944,12 @@ function InputBox({
                           type="range"
                           id="bess-slider"
                           name="bess-slider"
-                          min="0.25"
-                          max="2"
-                          step="0.25"
-                          value={inputValuesList[scenarioIndex].sliderValue}
+                          min="0"
+                          max={allowedSliderValues.length - 1}
+                          step="1"
+                          value={allowedSliderValues.indexOf(inputValuesList[scenarioIndex].sliderValue)}
                           onChange={(e) => {
-                            changeInputValues(scenarioIndex, { sliderValue: e.target.value });
+                            changeInputValues(scenarioIndex, { sliderValue: allowedSliderValues[e.target.value] });
                           }}
                         />
                       </div>

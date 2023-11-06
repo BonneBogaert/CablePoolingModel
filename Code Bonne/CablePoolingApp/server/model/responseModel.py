@@ -7,7 +7,6 @@ class responseModel:
                  sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, session_label):
 
         self.solver_status = solver_results.status
-        self.solver_time = solver_results.time
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
@@ -135,7 +134,6 @@ class responseModel:
     def to_dict(self):
         return {
             "solver_status": self.solver_status,
-            "solver_time": self.solver_time,
             "model_variables": self.model_variables,
             "inputs": self.inputs,
             "dataset": self.dataset,

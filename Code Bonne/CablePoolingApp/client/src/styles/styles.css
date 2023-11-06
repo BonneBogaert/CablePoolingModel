@@ -88,7 +88,7 @@ body {
 
 .content-box.small {
   flex: 0 0 23%;
-  overflow-y: auto;
+  overflow-y: hidden; /* Hide vertical scrollbar on the parent */
 }
 
 .content-box.large {
@@ -217,6 +217,9 @@ hr {
   padding: var(--padding_medium_w);
   background-color: var(--light_green_box);
   border-bottom: 1px solid darkgray;
+  max-height: calc(67vh); /* Set maximum height */
+  overflow-y: auto; /* Enable scrollbar when content overflows */
+  box-sizing: border-box; /* Include padding and borders in the height calculation */
 }
 
 .label-checkbox-wrapper {

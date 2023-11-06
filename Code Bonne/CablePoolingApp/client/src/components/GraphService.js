@@ -936,27 +936,49 @@ class GraphService {
     };
   }
 
-  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, setIntersectionX, intersectionSelector, unit) {
+  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, setIntersectionX, intersectionSelector, state) {
     if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
 
-    const computePercent = (list, base) => list.map((value) => (value / base) * 100);
-    const revenuePercent = computePercent(revenueList, revenueList[0]);
-    const profitPercent = computePercent(profitList, revenueList[0]);
-    const revenueNotcPercent = computePercent(revenueList_notc, revenueList[0]);
+    let annotations = [];
 
+    const maxRevenue = Math.max(...revenueList);
+
+    const computePercent = (list, base) => list.map((value) => (value / base) * 100);
+    const revenuePercent = computePercent(revenueList, maxRevenue);
+    const profitPercent = computePercent(profitList, maxRevenue);
+    const revenueNotcPercent = computePercent(revenueList_notc, maxRevenue);
+
+    let unit = "";
     let intersectionX_temp = null;
-    for (let i = 0; i < revenueNotcPercent.length - 1; i++) {
-      if (
-        (revenueNotcPercent[i] < intersectionSelector && revenueNotcPercent[i + 1] > intersectionSelector) ||
-        (revenueNotcPercent[i] > intersectionSelector && revenueNotcPercent[i + 1] < intersectionSelector)
-      ) {
-        intersectionX_temp = parseInt(
-          interpolate(xAxisList[i], revenueNotcPercent[i], xAxisList[i + 1], revenueNotcPercent[i + 1], intersectionSelector)
-        );
-        break;
+    if (state === 1) {
+      unit = "MW";
+
+      for (let i = 0; i < revenueNotcPercent.length - 1; i++) {
+        if (
+          (revenueNotcPercent[i] < intersectionSelector && revenueNotcPercent[i + 1] > intersectionSelector) ||
+          (revenueNotcPercent[i] > intersectionSelector && revenueNotcPercent[i + 1] < intersectionSelector)
+        ) {
+          intersectionX_temp = parseInt(
+            interpolate(xAxisList[i], revenueNotcPercent[i], xAxisList[i + 1], revenueNotcPercent[i + 1], intersectionSelector)
+          );
+          break;
+        }
       }
+
+      setIntersectionX(intersectionX_temp);
+
+      annotations.push({
+        type: "line",
+        mode: "horizontal",
+        scaleID: "y",
+        value: intersectionSelector, // Place the line at 90%
+        borderColor: "black",
+        borderWidth: 1, // Make the line thicker
+      });
+    } else if (state === 2) {
+      unit = "MWh";
     }
 
     // Create combined datasets
@@ -964,8 +986,6 @@ class GraphService {
     const combinedRevenue = createCombinedSet(xAxisList, revenuePercent);
     const combinedProfit = createCombinedSet(xAxisList, profitPercent);
     const combinedRevenueNotc = createCombinedSet(xAxisList, revenueNotcPercent);
-
-    setIntersectionX(intersectionX_temp);
 
     // Initialize data and annotations arrays
     let data = [
@@ -1004,17 +1024,6 @@ class GraphService {
       },
     ];
 
-    let annotations = [
-      {
-        type: "line",
-        mode: "horizontal",
-        scaleID: "y",
-        value: intersectionSelector,
-        borderColor: "black",
-        borderWidth: 2,
-      },
-    ];
-
     // Only include Intersection and Box annotations if intersectionX_temp is not null
     if (intersectionX_temp !== null) {
       // Add the dataset for Intersection
@@ -1044,15 +1053,6 @@ class GraphService {
         borderDash: [2, 2],
       });
     }
-
-    annotations.push({
-      type: "line",
-      mode: "horizontal",
-      scaleID: "y",
-      value: intersectionSelector, // Place the line at 90%
-      borderColor: "black",
-      borderWidth: 1, // Make the line thicker
-    });
 
     return {
       type: "line",
@@ -1125,9 +1125,16 @@ class GraphService {
     };
   }
 
-  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, setIntersectionY, unit) {
+  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, setIntersectionY, state) {
     if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
+    }
+
+    let unit = "";
+    if (state === 1) {
+      unit = "MW";
+    } else if (state === 2) {
+      unit = "MWh";
     }
 
     let intersectionY = null;
@@ -1229,7 +1236,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "Expenses kEUR/MW",
+              text: "Revenue kEUR/MW",
               align: "end",
             },
             ticks: {
@@ -1289,10 +1296,18 @@ class GraphService {
     };
   }
 
-  static AbsolutePrice(revenueList, profitList, xAxisList, unit) {
+  static AbsolutePrice(revenueList, profitList, xAxisList, state) {
     if (![revenueList, profitList, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
+
+    let unit = "";
+    if (state === 1) {
+      unit = "MW";
+    } else if (state === 2) {
+      unit = "MWh";
+    }
+
     return {
       type: "line",
       data: {
@@ -1324,12 +1339,12 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "Revenue kEUR/MW", // Set the y-axis label here
+              text: "Revenue kEUR", // Set the y-axis label here
               align: "end",
             },
             ticks: {
               callback: function (value) {
-                return formatNumbers(value / 1000); // Only label up to 100%
+                return formatNumbers(value / 1000);
               },
             },
           },
@@ -1376,9 +1391,16 @@ class GraphService {
     };
   }
 
-  static RateOfChangePrice(revenueList, profitList, xAxisList, unit) {
+  static RateOfChangePrice(revenueList, profitList, xAxisList, state) {
     if (![revenueList, profitList, xAxisList].every(isNotNullOrUndefined)) {
       return null;
+    }
+
+    let unit = "";
+    if (state === 1) {
+      unit = "MW";
+    } else if (state === 2) {
+      unit = "MWh";
     }
 
     // Calculate rate of change for revenue and profit
@@ -1468,10 +1490,18 @@ class GraphService {
     };
   }
 
-  static YearlyPeakRelation(peak, xAxisList, unit) {
+  static YearlyPeakRelation(peak, xAxisList, state) {
     if (![peak, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
+
+    let unit = "";
+    if (state === 1) {
+      unit = "MW";
+    } else if (state === 2) {
+      unit = "MWh";
+    }
+
     return {
       type: "line",
       data: {
@@ -1558,10 +1588,18 @@ class GraphService {
     };
   }
 
-  static ShareTCRelation(shareTC, xAxisList, unit) {
+  static ShareTCRelation(shareTC, xAxisList, state) {
     if (![shareTC, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
+
+    let unit = "";
+    if (state === 1) {
+      unit = "MW";
+    } else if (state === 2) {
+      unit = "MWh";
+    }
+
     return {
       type: "line",
       data: {
@@ -1634,9 +1672,16 @@ class GraphService {
     };
   }
 
-  static CyclesGraph(cycles, lifetime, xAxisList, unit) {
+  static CyclesGraph(cycles, lifetime, xAxisList, state) {
     if (![cycles, xAxisList, lifetime].every(isNotNullOrUndefined)) {
       return null;
+    }
+
+    let unit = "";
+    if (state === 1) {
+      unit = "MW";
+    } else if (state === 2) {
+      unit = "MWh";
     }
 
     return {

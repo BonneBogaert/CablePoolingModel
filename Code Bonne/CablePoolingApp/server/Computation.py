@@ -1,6 +1,7 @@
-from matplotlib.pyplot import grid
 import pyomo.environ as pyo
 from Utils import validValue
+from pyomo.environ import SolverManagerFactory
+
 
 # Class-level constants
 IMBALANCE = 0
@@ -218,9 +219,8 @@ class Computation:
             print(f"General exception: {e}")
             return None
 
-    def solve_model(self, model, solver, power_output, max_soc):
+    def solve_model(self, model, solverName, power_output, max_soc):
         print("---Solving model...")
-
         self.run_status = "Solving model"
         # Solve model
         # solvers: Gurobi, CPLEX, GLPK, CBC, SCIP, BARON, PICO, IPOPT, BONMIN, Couenne
@@ -235,42 +235,51 @@ class Computation:
         * [yaposib](https://github.com/coin-or/yaposib) """
 
         print("---Solving model for power:", power_output, " MW, and energy: ", max_soc, " MWh")
-        if solver == "gurobi":
+        results = None
+        if solverName == "gurobi":
             solver = pyo.SolverFactory('gurobi')
 
-        elif solver == "cbc":
-            solver = pyo.SolverFactory('cbc')
+            # https://www.gurobi.com/documentation/current/refman/parameters.html
+            # Adjust the MIP gap tolerance (lower values can lead to longer solve times but better solutions)
+            # solver.options['MIPGap'] = 0.01
+            # Set the number of threads to utilize (adjust based on your CPU cores)
+            # solver.options['Threads'] = 1
+            # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
+            solver.options['TimeLimit'] = 300  # Set a time limit in seconds for the solver to terminate (adjust as needed)
+            # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
+            # solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
+            # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
+            # solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
+            solver.options['InfUnbdInfo'] = 1
+            solver.options['LogToConsole'] = 1
+
+            results = solver.solve(model, tee=True)  # set True for debugging
+
+        elif solverName == "CBC online":
+            solver_manager = SolverManagerFactory('neos')
+            if solver_manager is not None:
+                results = solver_manager.solve(model, opt='cbc')
         else:
             print("---Solver not found")
             return None
 
-        # https://www.gurobi.com/documentation/current/refman/parameters.html
-        # Adjust the MIP gap tolerance (lower values can lead to longer solve times but better solutions)
-        # solver.options['MIPGap'] = 0.01
-        # Set the number of threads to utilize (adjust based on your CPU cores)
-        # solver.options['Threads'] = 1
-        # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
-        solver.options['TimeLimit'] = 300  # Set a time limit in seconds for the solver to terminate (adjust as needed)
-        # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
-        # solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
-        # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
-        # solver.options['MIPFocus'] = 1  # MIP focus: 1 for balanced focus between finding feasible and optimal solutions
-        solver.options['InfUnbdInfo'] = 1
-        solver.options['LogToConsole'] = 1
+        if results is not None:
+            if (results.solver.status == pyo.SolverStatus.ok) and (results.solver.termination_condition == pyo.TerminationCondition.optimal):
+                # Do something with the results
+                print("---Optimal solution found")
+                self.run_status = "Processing model"
 
-        results = solver.solve(model, tee=True)  # set True for debugging
-
-        # check if status is not okay, then return None
-        if results.solver == None or results.solver.status != pyo.SolverStatus.ok:
-            print("---Solving not possible")
-            self.run_status = "Solving not possible"
-            return None
-
-        self.run_status = "Processing model"
-
-        print("---solver time: ", results.solver.time)
-
-        return results.solver
+                return results.solver
+            elif results.solver.termination_condition == pyo.TerminationCondition.infeasible:
+                # Do something when the model is infeasible
+                print("---No feasible solution found")
+                self.run_status = "Solving not possible"
+                return None
+            else:
+                # Handle other termination conditions
+                print(f"---Solver terminated with condition {results.solver.termination_condition}")
+                self.run_status = "Solving not possible"
+                return None
 
     def start_computation(self, solver, timesteps, price_i_take, price_i_feed, price_c, volume_c,
                           renewable_generation, solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, Bess_value,

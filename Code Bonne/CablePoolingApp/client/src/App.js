@@ -568,8 +568,11 @@ function WebApp() {
 
         const curtailment = taskResults.curtail_solar;
 
-        const bedrijfstijd =
-          (sumIgnoreNull(taskResults.charge_i) + sumIgnoreNull(taskResults.charge_c)) / ((allTransportInfo[taskId].MaxPeak[0] / 1000) * 4);
+        let bedrijfstijd = 0;
+        if (allTransportInfo[taskId].MaxPeak[0] !== 0) {
+          bedrijfstijd =
+            (sumIgnoreNull(taskResults.charge_i) + sumIgnoreNull(taskResults.charge_c)) / ((allTransportInfo[taskId].MaxPeak[0] / 1000) * 4);
+        }
 
         computedResultsByTaskId[taskId] = {
           TotRevenue: total_revenue_temp,
@@ -613,16 +616,6 @@ function WebApp() {
   const setBatteryComparison = useCallback(
     (state) => {
       console.log("setBatteryPowerComparison");
-      let unit = "";
-
-      if (state === 1) {
-        unit = "MW";
-      } else if (state === 2) {
-        unit = "MWh";
-      } else {
-        console.log("Invalid state");
-        return;
-      }
 
       const xAxisList_temp = [];
       const revenueMWList_temp = [];
@@ -695,8 +688,8 @@ function WebApp() {
       const sortedLifetime = combinedList.map((item) => item.lifetime);
 
       setBatteryComparisonGraphConfig({
-        absolutePrice: GraphService.AbsolutePrice(sortedRevenueList, sortedProfitList, sortedxAxisList, unit),
-        ROCabsolutePrice: GraphService.RateOfChangePrice(sortedRevenueList, sortedProfitList, sortedxAxisList, unit),
+        absolutePrice: GraphService.AbsolutePrice(sortedRevenueList, sortedProfitList, sortedxAxisList, state),
+        ROCabsolutePrice: GraphService.RateOfChangePrice(sortedRevenueList, sortedProfitList, sortedxAxisList, state),
         revenuePercentRelation: GraphService.RevenuePercentRelation(
           sortedRevenueMWList,
           sortedProfitMWList,
@@ -704,7 +697,7 @@ function WebApp() {
           sortedxAxisList,
           setIntersectionX,
           intersectionSelector,
-          unit
+          state
         ),
         revenueRelation: GraphService.RevenueRelation(
           sortedRevenueMWList,
@@ -713,11 +706,11 @@ function WebApp() {
           sortedxAxisList,
           intersectionX,
           setIntersectionY,
-          unit
+          state
         ),
-        yearlyPeakRelation: GraphService.YearlyPeakRelation(sortedYearlyPeakList, sortedxAxisList, unit),
-        ShareTCRelation: GraphService.ShareTCRelation(sortedShareTCList, sortedxAxisList, unit),
-        cyclesRelation: GraphService.CyclesGraph(sortedCycles, sortedLifetime, sortedxAxisList, unit),
+        yearlyPeakRelation: GraphService.YearlyPeakRelation(sortedYearlyPeakList, sortedxAxisList, state),
+        ShareTCRelation: GraphService.ShareTCRelation(sortedShareTCList, sortedxAxisList, state),
+        cyclesRelation: GraphService.CyclesGraph(sortedCycles, sortedLifetime, sortedxAxisList, state),
       });
 
       //--------------------------------------------------------------------------------------
@@ -725,9 +718,36 @@ function WebApp() {
       const chosenBattery = intersectionX;
       const chosenRevenueMW = intersectionY;
 
+      const final_ratios = {};
+      const taskIds = Object.keys(inputSolver);
+
+      for (let i = 0; i < taskIds.length; i++) {
+        for (let j = i + 1; j < taskIds.length; j++) {
+          const taskIdI = taskIds[i];
+          const taskIdJ = taskIds[j];
+
+          const bessValueI = inputSolver[taskIdI].Bess_value;
+          const revenueMwI = calculatedExpensiveInfo[taskIdI].TotRevenueMW;
+
+          const bessValueJ = inputSolver[taskIdJ].Bess_value;
+          const revenueMwJ = calculatedExpensiveInfo[taskIdJ].TotRevenueMW;
+
+          // Avoid division by zero and self-comparison
+          if (revenueMwI !== 0 && revenueMwJ !== 0 && bessValueI !== bessValueJ) {
+            const ratio = Math.max(revenueMwI, revenueMwJ) / Math.min(revenueMwI, revenueMwJ);
+            // Sort the Bess values to always have the smaller one first in the key
+            const [smallerBessValue, largerBessValue] = bessValueI < bessValueJ ? [bessValueI, bessValueJ] : [bessValueJ, bessValueI];
+            const key = `${smallerBessValue}C vs ${largerBessValue}C`;
+
+            final_ratios[key] = ratio;
+          }
+        }
+      }
+
       setBatteryComparisonData({
         chosenBattery: chosenBattery,
         chosenRevenueMW: chosenRevenueMW,
+        final_ratios: final_ratios,
       });
     },
     [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts, intersectionX, intersectionY, intersectionSelector]

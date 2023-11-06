@@ -342,6 +342,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
 
     if solver_results is not None and modelConstrained is not None:
         try:
+            print(">>>Creating output dataframe")
 
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
                                           windSolarChecked, imbalanceCongestionChecked, price_c, price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
@@ -475,14 +476,14 @@ def threaded_compute_session(task_ids, session_id, data_array):
                           renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label))
 
     # If tasks length is greater or equal to 2, and there is a difference in power_output between the two tasks, add a third task with a power_output of 1 and make this the first one to solve/in the list
-    if oneMWAdded == False and len(tasks) >= 2 and (tasks[0][4] != tasks[1][4] or tasks[0][5] != tasks[1][5]):
+    if oneMWAdded == False and len(tasks) >= 2 and tasks[0][4] != tasks[1][4]:
         oneMWAdded = True
         # make a new taskID
         newTaskID = str(uuid.uuid4())
 
         # add the new task to the tasks list
         print(">>>Adding 1MW/0.25C scenario")
-        tasks.insert(0, (newTaskID, tasks[0][1], "0.25C/1MW", tasks[0][3], 1, 0.25,
+        tasks.insert(0, (newTaskID, tasks[0][1], "0.25C/1MW", tasks[0][3], 1, tasks[0][5],
                          tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
                          tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
                          tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
@@ -702,6 +703,8 @@ if __name__ == '__main__':
     global manager, stop_event, computations
 
     os.environ['GRB_LICENSE_FILE'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gurobi.lic')
+    os.environ['NEOS_EMAIL'] = 'bonne.bogaert@gmail.com'
+
     manager = Manager()
     stop_event = manager.Event()
 
