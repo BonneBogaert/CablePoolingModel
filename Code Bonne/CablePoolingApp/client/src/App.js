@@ -19,11 +19,11 @@ import "./styles/styles.css";
 //Shift + Alt + F
 
 //TODO: last weeks
-
-//4. Years volatility and transport cost
-// - testen, 8scenarios met jaren, koppelen met zelfde power value
 //5. Find one more good solver
 //6. Good cleanup of variables after server run
+//enter inputs when loading last results
+//strings file
+//versioning
 
 //NICE TO HAVE
 //slider groen
@@ -31,6 +31,8 @@ import "./styles/styles.css";
 //run statii
 //logging inputs with ID to server
 //check status codes for api requests
+
+//Icon?
 
 // The main component for the web application
 function WebApp() {
@@ -78,7 +80,9 @@ function WebApp() {
   const [isServerRunning, setIsServerRunning] = useState(false); //State to track if the server is running
   const [isLoading, setIsLoading] = useState(true); //State to track if the server is loading
   const [isGraphExpanded, setIsGraphExpanded] = useState(false); //State to track if the graph is expanded full-screen
-  const [solver, setSolver] = useState("gurobi"); //State to track which solver is selected
+  const [solver, setSolver] = useState("gurobi"); //State to track which solver is
+
+  const yearComparisonName = "All";
 
   //States for the solver
   const [isSolving, setIsSolving] = useState("Input incomplete"); //String = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
@@ -94,14 +98,16 @@ function WebApp() {
   //IDs
   const [sessionId, setSessionId] = useState(null); //Session id of the solver in backend for this front end session
   const [activeTaskID, setActiveTaskID] = useState(null); //Active task ID for shown data
+  const [activeBatteryYear, setActiveBatteryYear] = useState(null); // Track active graph tab, default is first one
 
   //Expandable graph config
   const [expandedGraphConfig, setExpandedGraphConfig] = useState(null); //Graph config for expanded graph
 
   //intersection points batterysize comparison
   const [intersectionSelector, setIntersectionSelector] = useState(90); // Selector for threshold value
-  const [intersectionX, setIntersectionX] = useState(null); //Intersection X value for graph
-  const [intersectionY, setIntersectionY] = useState(null); //Intersection Y value for graph
+  // Initialize state variables to hold intersections per year
+  const [intersectionXByYear, setIntersectionXByYear] = useState({});
+  const [intersectionYByYear, setIntersectionYByYear] = useState({});
 
   //Battery power/depth comparison
   const [batteryComparisonData, setBatteryComparisonData] = useState({}); //Data for battery comparison graph
@@ -613,89 +619,130 @@ function WebApp() {
     [dataset, resultsSolver, inputSolver]
   );
 
-  const setBatteryComparison = useCallback(
-    (state) => {
-      console.log("setBatteryPowerComparison");
+  const setBatteryComparison = (state) => {
+    console.log("setBatteryPowerComparison");
 
-      const xAxisList_temp = [];
-      const revenueMWList_temp = [];
-      const profitMWList_temp = [];
-      const RevenueMWListMinusTransport = [];
-      const yearlyPeak_temp = [];
-      const shareTC_temp = [];
-      const revenueList_temp = [];
-      const profitList_temp = [];
-      const cycles_temp = [];
-      const lifetime_temp = [];
+    const dataByYear = {};
 
-      for (let taskId in inputSolver) {
-        if (state === 1) {
-          xAxisList_temp.push(parseFloat(inputSolver[taskId].power_output));
-        } else if (state === 2) {
-          xAxisList_temp.push(parseFloat(inputSolver[taskId].power_output) / parseFloat(inputSolver[taskId].Bess_value));
-        }
+    const revenueMWList = {};
+    const absRevenueList = {};
+    let xAxisListAll;
 
-        const taskExpensiveInfo = calculatedExpensiveInfo[taskId];
-        if (taskExpensiveInfo === undefined || taskExpensiveInfo === null) {
-          console.log("taskExpensiveInfo is undefined or null");
-          return;
-        }
+    for (let taskId in inputSolver) {
+      const year = inputSolver[taskId].yearDataset;
 
-        revenueList_temp.push(taskExpensiveInfo.TotRevenue);
-        profitList_temp.push(taskExpensiveInfo.TotProfits[0]);
-
-        revenueMWList_temp.push(taskExpensiveInfo.TotRevenueMW);
-        profitMWList_temp.push(taskExpensiveInfo.TotProfitsMW);
-        const taskInput = inputSolver[taskId];
-        RevenueMWListMinusTransport.push((taskExpensiveInfo.TotRevenue - taskExpensiveInfo.TotTransportCost[0]) / taskInput.power_output);
-
-        cycles_temp.push(taskExpensiveInfo.TotCycles);
-        lifetime_temp.push(taskExpensiveInfo.TotLifespan);
-
-        const taskTransportInfo = calculatedTransportCosts[taskId];
-        shareTC_temp.push(taskTransportInfo.TotTransport[1]);
-
-        yearlyPeak_temp.push(taskTransportInfo.PotentialPeakSize);
+      if (activeBatteryYear === null) {
+        setActiveBatteryYear(year);
       }
 
-      // Combine the two lists into an array of objects, each having a power and a revenue property
-      const combinedList = xAxisList_temp.map((power, index) => ({
+      if (!dataByYear[year]) {
+        dataByYear[year] = {
+          xAxisList: [],
+          revenueMWList: [],
+          profitMWList: [],
+          revenueMWListMinusTransport: [],
+          yearlyPeak: [],
+          shareTC: [],
+          revenueList: [],
+          profitList: [],
+          revenueListMinusTransport: [],
+          cycles: [],
+          lifetime: [],
+        };
+      }
+
+      if (state === 1) {
+        dataByYear[year].xAxisList.push(parseFloat(inputSolver[taskId].power_output));
+      } else if (state === 2) {
+        dataByYear[year].xAxisList.push(parseFloat(inputSolver[taskId].power_output) / parseFloat(inputSolver[taskId].Bess_value));
+      }
+
+      const taskExpensiveInfo = calculatedExpensiveInfo[taskId];
+      if (taskExpensiveInfo === undefined || taskExpensiveInfo === null) {
+        console.log("taskExpensiveInfo is undefined or null");
+        return;
+      }
+
+      dataByYear[year].revenueList.push(taskExpensiveInfo.TotRevenue);
+      dataByYear[year].profitList.push(taskExpensiveInfo.TotProfits[0]);
+      dataByYear[year].revenueListMinusTransport.push(taskExpensiveInfo.TotRevenue - taskExpensiveInfo.TotTransportCost[0]);
+
+      dataByYear[year].revenueMWList.push(taskExpensiveInfo.TotRevenueMW);
+      dataByYear[year].profitMWList.push(taskExpensiveInfo.TotProfitsMW);
+      const taskInput = inputSolver[taskId];
+      dataByYear[year].revenueMWListMinusTransport.push(
+        (taskExpensiveInfo.TotRevenue - taskExpensiveInfo.TotTransportCost[0]) / taskInput.power_output
+      );
+
+      dataByYear[year].cycles.push(taskExpensiveInfo.TotCycles);
+      dataByYear[year].lifetime.push(taskExpensiveInfo.TotLifespan);
+
+      const taskTransportInfo = calculatedTransportCosts[taskId];
+      dataByYear[year].shareTC.push(taskTransportInfo.TotTransport[1]);
+
+      dataByYear[year].yearlyPeak.push(taskTransportInfo.PotentialPeakSize);
+    }
+
+    const graphConfigByYear = {};
+
+    for (const year in dataByYear) {
+      const yearData = dataByYear[year];
+
+      // Combine the lists into an array of objects for this particular year
+      const combinedList = yearData.xAxisList.map((power, index) => ({
         power,
-        revenueMW: revenueMWList_temp[index],
-        profitMW: profitMWList_temp[index],
-        revenue: revenueList_temp[index],
-        profit: profitList_temp[index],
-        revenueMWMinusTransport: RevenueMWListMinusTransport[index],
-        yearlyPeak: yearlyPeak_temp[index],
-        shareTC: shareTC_temp[index],
-        cycles: cycles_temp[index],
-        lifetime: lifetime_temp[index],
+        revenueMW: yearData.revenueMWList[index],
+        profitMW: yearData.profitMWList[index],
+        revenueMWMinusTransport: yearData.revenueMWListMinusTransport[index],
+        revenue: yearData.revenueList[index],
+        profit: yearData.profitList[index],
+        revenueMinusTransport: yearData.revenueListMinusTransport[index],
+        yearlyPeak: yearData.yearlyPeak[index],
+        shareTC: yearData.shareTC[index],
+        cycles: yearData.cycles[index],
+        lifetime: yearData.lifetime[index],
       }));
 
       // Sort the combined list by the power property
       combinedList.sort((a, b) => a.power - b.power);
 
-      // Extract the sorted lists
       const sortedxAxisList = combinedList.map((item) => item.power);
       const sortedRevenueMWList = combinedList.map((item) => item.revenueMW);
       const sortedProfitMWList = combinedList.map((item) => item.profitMW);
+      const sortedRevenueMWListMinusTransport = combinedList.map((item) => item.revenueMWMinusTransport);
+
       const sortedRevenueList = combinedList.map((item) => item.revenue);
       const sortedProfitList = combinedList.map((item) => item.profit);
-      const sortedRevenueMWListMinusTransport = combinedList.map((item) => item.revenueMWMinusTransport);
+      const sortedRevenueListMinusTransport = combinedList.map((item) => item.revenueMinusTransport);
       const sortedYearlyPeakList = combinedList.map((item) => item.yearlyPeak);
       const sortedShareTCList = combinedList.map((item) => item.shareTC);
       const sortedCycles = combinedList.map((item) => item.cycles);
       const sortedLifetime = combinedList.map((item) => item.lifetime);
 
-      setBatteryComparisonGraphConfig({
-        absolutePrice: GraphService.AbsolutePrice(sortedRevenueList, sortedProfitList, sortedxAxisList, state),
-        ROCabsolutePrice: GraphService.RateOfChangePrice(sortedRevenueList, sortedProfitList, sortedxAxisList, state),
+      //push to revenueMWList where key is the year and value is the sorted list
+
+      revenueMWList[year] = sortedRevenueMWListMinusTransport;
+      absRevenueList[year] = sortedRevenueListMinusTransport;
+      xAxisListAll = sortedxAxisList;
+
+      // Now that the data for this year is sorted, you can generate graph configurations for this year
+      graphConfigByYear[year] = {
+        // Extract the sorted lists
+        absolutePrice: GraphService.AbsolutePrice(sortedRevenueList, sortedProfitList, sortedRevenueListMinusTransport, sortedxAxisList, state),
+        ROCabsolutePrice: GraphService.RateOfChangePrice(
+          sortedRevenueList,
+          sortedProfitList,
+          sortedRevenueListMinusTransport,
+          sortedxAxisList,
+          state
+        ),
         revenuePercentRelation: GraphService.RevenuePercentRelation(
           sortedRevenueMWList,
           sortedProfitMWList,
           sortedRevenueMWListMinusTransport,
           sortedxAxisList,
-          setIntersectionX,
+          setIntersectionXByYear,
+          year,
           intersectionSelector,
           state
         ),
@@ -704,54 +751,74 @@ function WebApp() {
           sortedProfitMWList,
           sortedRevenueMWListMinusTransport,
           sortedxAxisList,
-          intersectionX,
-          setIntersectionY,
+          intersectionXByYear[year],
+          setIntersectionYByYear,
+          year,
           state
         ),
         yearlyPeakRelation: GraphService.YearlyPeakRelation(sortedYearlyPeakList, sortedxAxisList, state),
         ShareTCRelation: GraphService.ShareTCRelation(sortedShareTCList, sortedxAxisList, state),
         cyclesRelation: GraphService.CyclesGraph(sortedCycles, sortedLifetime, sortedxAxisList, state),
-      });
+      };
+    }
 
-      //--------------------------------------------------------------------------------------
+    //if there are more than 1 years, add a graph for all years combined
 
-      const chosenBattery = intersectionX;
-      const chosenRevenueMW = intersectionY;
+    if (Object.keys(graphConfigByYear).length > 1) {
+      graphConfigByYear["All"] = {
+        revenueMW: GraphService.generateLineConfig(revenueMWList, xAxisListAll, state, "Revenue/MW Comparison", "Revenue kEUR/MW"),
+        revenueAbs: GraphService.generateLineConfig(absRevenueList, xAxisListAll, state, "Absolute Revenue Comparison", "Revenue kEUR"),
+      };
+    }
 
-      const final_ratios = {};
-      const taskIds = Object.keys(inputSolver);
+    setBatteryComparisonGraphConfig(graphConfigByYear);
 
-      for (let i = 0; i < taskIds.length; i++) {
-        for (let j = i + 1; j < taskIds.length; j++) {
-          const taskIdI = taskIds[i];
-          const taskIdJ = taskIds[j];
+    //--------------------------------------------------------------------------------------
 
-          const bessValueI = inputSolver[taskIdI].Bess_value;
-          const revenueMwI = calculatedExpensiveInfo[taskIdI].TotRevenueMW;
+    const batteryComparisonDataByYear = {};
 
-          const bessValueJ = inputSolver[taskIdJ].Bess_value;
-          const revenueMwJ = calculatedExpensiveInfo[taskIdJ].TotRevenueMW;
+    const taskIds = Object.keys(inputSolver);
 
-          // Avoid division by zero and self-comparison
-          if (revenueMwI !== 0 && revenueMwJ !== 0 && bessValueI !== bessValueJ) {
-            const ratio = Math.max(revenueMwI, revenueMwJ) / Math.min(revenueMwI, revenueMwJ);
-            // Sort the Bess values to always have the smaller one first in the key
-            const [smallerBessValue, largerBessValue] = bessValueI < bessValueJ ? [bessValueI, bessValueJ] : [bessValueJ, bessValueI];
-            const key = `${smallerBessValue}C vs ${largerBessValue}C`;
+    taskIds.forEach((taskIdI) => {
+      const yearI = inputSolver[taskIdI].yearDataset;
 
-            final_ratios[key] = ratio;
-          }
-        }
+      if (!batteryComparisonDataByYear[yearI]) {
+        batteryComparisonDataByYear[yearI] = {
+          chosenBattery: intersectionXByYear[yearI], // Get the intersectionX for the year
+          chosenRevenueMW: intersectionYByYear[yearI], // Get the intersectionY for the year
+          final_ratios: {},
+        };
       }
 
-      setBatteryComparisonData({
-        chosenBattery: chosenBattery,
-        chosenRevenueMW: chosenRevenueMW,
-        final_ratios: final_ratios,
-      });
-    },
-    [calculatedExpensiveInfo, inputSolver, calculatedTransportCosts, intersectionX, intersectionY, intersectionSelector]
-  );
+      for (let j = taskIds.indexOf(taskIdI) + 1; j < taskIds.length; j++) {
+        const taskIdJ = taskIds[j];
+
+        const yearJ = inputSolver[taskIdJ].yearDataset;
+
+        // Proceed only if both tasks are from the same year
+        if (yearI !== yearJ) {
+          continue;
+        }
+
+        const bessValueI = inputSolver[taskIdI].Bess_value;
+        const revenueMwI = calculatedExpensiveInfo[taskIdI].TotRevenueMW;
+
+        const bessValueJ = inputSolver[taskIdJ].Bess_value;
+        const revenueMwJ = calculatedExpensiveInfo[taskIdJ].TotRevenueMW;
+
+        // Avoid division by zero and self-comparison
+        if (revenueMwI !== 0 && revenueMwJ !== 0 && bessValueI !== bessValueJ) {
+          const ratio = Math.max(revenueMwI, revenueMwJ) / Math.min(revenueMwI, revenueMwJ);
+          const [smallerBessValue, largerBessValue] = bessValueI < bessValueJ ? [bessValueI, bessValueJ] : [bessValueJ, bessValueI];
+          const key = `${smallerBessValue}C vs ${largerBessValue}C`;
+
+          batteryComparisonDataByYear[yearI].final_ratios[key] = ratio;
+        }
+      }
+    });
+
+    setBatteryComparisonData(batteryComparisonDataByYear);
+  };
 
   // Function to handle the results from the solver or fetched results
   const handleResults = (results) => {
@@ -1060,7 +1127,7 @@ function WebApp() {
         console.log("No battery comparison needed");
       }
     }
-  }, [calculatedExpensiveInfo, setBatteryComparison, inputSolver, intersectionX]);
+  }, [calculatedExpensiveInfo, inputSolver, intersectionXByYear]);
 
   //-------------------------------RENDER---------------------------------------
   return (
@@ -1153,6 +1220,9 @@ function WebApp() {
           intersectionSelector={intersectionSelector}
           handleThresholdButtonClick={handleThresholdButtonClick}
           handleThresholdSelectChange={handleThresholdSelectChange}
+          setActiveBatteryYear={setActiveBatteryYear}
+          activeBatteryYear={activeBatteryYear}
+          yearComparisonName={yearComparisonName}
         />
       </div>
     </div>

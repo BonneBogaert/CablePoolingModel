@@ -216,8 +216,7 @@ def scrape_imbalance_data(year):
     else:
         try:
             print(">>>Data saved, sending data from file")
-            # Fetch data from sheet file
-            market_data_folder = "Code Bonne\\CablePoolingApp\\server\\market_data"
+            market_data_folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'market_data')
             congestion_filepath = os.path.join(market_data_folder, f"Imbalance_{year}.xlsx")
             df = pd.read_excel(congestion_filepath, engine='openpyxl')
 
@@ -243,7 +242,9 @@ def scrape_congestion_data(year):
     print(">>>Getting Congestion data for year", year)
 
     # Fetch data from sheet file
-    market_data_folder = "Code Bonne\\CablePoolingApp\\server\\market_data"
+    
+    # Construct the path to the 'market_data' folder
+    market_data_folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'market_data')
     congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
 
     # Check if year is current year

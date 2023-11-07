@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Bar, Line } from "react-chartjs-2";
 import { formatNumbers } from "../utils";
 import GraphService from "./GraphService";
@@ -26,7 +26,12 @@ function ResultBox({
   intersectionSelector,
   handleThresholdButtonClick,
   handleThresholdSelectChange,
+  activeBatteryYear,
+  setActiveBatteryYear,
+  yearComparisonName,
 }) {
+  const [activeBatteryYearTab, setActiveBatteryYearTab] = useState("tabyear1"); // Track active graph tab, default is first one
+
   //-------------------------------FUNCTIONS---------------------------------------
   const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null, extra_text = null) => {
     const retrieveValue = (value) => {
@@ -790,7 +795,50 @@ function ResultBox({
             <div className="table-content-box">
               <label className="subtitle-label">{activeTab === "tab4" ? "Battery Power Comparison" : "Battery Depth Comparison"}</label>
 
-              {dataset[activeTaskID] && (
+              <div className="tabs-container">
+                {Object.keys(batteryComparisonGraphConfig).length > 0 &&
+                  Object.keys(batteryComparisonGraphConfig)
+                    .sort((a, b) => {
+                      let numA = 0,
+                        numB = 0;
+
+                      // Assume that inputSolver[a] and inputSolver[b] are the actual objects
+                      const objA = batteryComparisonGraphConfig[a];
+                      const objB = batteryComparisonGraphConfig[b];
+
+                      // Check and perform match
+                      if (objA && objA.label && typeof objA.label === "string") {
+                        const matchA = objA.label.match(/\d+/);
+                        numA = matchA ? parseFloat(matchA[0]) : 0;
+                      }
+
+                      if (objB && objB.label && typeof objB.label === "string") {
+                        const matchB = objB.label.match(/\d+/);
+                        numB = matchB ? parseFloat(matchB[0]) : 0;
+                      }
+
+                      return numA - numB;
+                    })
+                    .map((field, index) => {
+                      const tabID = `tabyear${index + 1}`;
+
+                      return (
+                        <button
+                          key={tabID}
+                          className={`tabscenario ${activeBatteryYearTab === tabID ? "active" : ""}`}
+                          id={tabID}
+                          onClick={() => {
+                            setActiveBatteryYear(field);
+                            setActiveBatteryYearTab(tabID);
+                          }}
+                        >
+                          {batteryComparisonGraphConfig[field] ? field : "Unnamed"} {/* Added a fallback */}
+                        </button>
+                      );
+                    })}
+              </div>
+
+              {activeTab === "tab4" && activeBatteryYear !== yearComparisonName && (
                 <div className="field-container">
                   <label className="label_input">Percentage threshold: </label>
                   <button className="day-button" onClick={() => handleThresholdButtonClick(-1)}>
@@ -812,34 +860,29 @@ function ResultBox({
 
               <hr />
 
-              <label className="table-label">
-                For year:{" "}
-                <strong>{inputSolver[activeTaskID] && inputSolver[activeTaskID].yearDataset ? inputSolver[activeTaskID].yearDataset : null}</strong>
-              </label>
-
-              {activeTab === "tab4" && (
+              {activeTab === "tab4" && activeBatteryYear !== yearComparisonName && (
                 <div className="cost_container">
                   <label className="table-label">
-                    Chosen battery size (MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenBattery")}</strong>
+                    Chosen battery size (MW): <strong>{safeRetrieveNested(batteryComparisonData[activeBatteryYear], "chosenBattery")}</strong>
                   </label>
 
                   <label className="table-label">
-                    Respective Revenue/MW (kEUR/MW): <strong>{safeRetrieveNested(batteryComparisonData, "chosenRevenueMW")}</strong>
+                    Respective Revenue/MW (kEUR/MW):{" "}
+                    <strong>{safeRetrieveNested(batteryComparisonData[activeBatteryYear], "chosenRevenueMW")}</strong>
                   </label>
                 </div>
               )}
 
-              {activeTab === "tab5" && (
+              {activeTab === "tab5" && activeBatteryYear !== yearComparisonName && (
                 <>
                   <label className="table-label">
                     <strong>C Ratios</strong>
                   </label>
 
                   <div className="cost_container">
-                    {Object.entries(batteryComparisonData.final_ratios).map(([key, ratio]) => (
+                    {Object.entries(batteryComparisonData[activeBatteryYear].final_ratios).map(([key, ratio]) => (
                       <div key={key}>
                         {" "}
-                        {/* Make sure to use a key for each item in a list */}
                         <label className="table-label">
                           <strong>{key}</strong>
                         </label>
@@ -854,86 +897,129 @@ function ResultBox({
 
           <div className="graph-content">
             <div className="graph-content-box">
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.absolutePrice && (
-                <div className="graph-item large">
-                  <Line data={batteryComparisonGraphConfig.absolutePrice.data} options={batteryComparisonGraphConfig.absolutePrice.options} />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.absolutePrice, "Line")}
-                  />
-                </div>
-              )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ROCabsolutePrice && (
-                <div className="graph-item large">
-                  <Bar data={batteryComparisonGraphConfig.ROCabsolutePrice.data} options={batteryComparisonGraphConfig.ROCabsolutePrice.options} />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.ROCabsolutePrice, "Bar")}
-                  />
-                </div>
-              )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenuePercentRelation && (
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].absolutePrice && (
                 <div className="graph-item large">
                   <Line
-                    data={batteryComparisonGraphConfig.revenuePercentRelation.data}
-                    options={batteryComparisonGraphConfig.revenuePercentRelation.options}
+                    data={batteryComparisonGraphConfig[activeBatteryYear].absolutePrice.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].absolutePrice.options}
                   />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenuePercentRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].absolutePrice, "Line")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.revenueRelation && (
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice && (
                 <div className="graph-item large">
-                  <Line data={batteryComparisonGraphConfig.revenueRelation.data} options={batteryComparisonGraphConfig.revenueRelation.options} />
+                  <Bar
+                    data={batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice.options}
+                  />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.revenueRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice, "Bar")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.yearlyPeakRelation && (
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].revenuePercentRelation && (
                 <div className="graph-item large">
                   <Line
-                    data={batteryComparisonGraphConfig.yearlyPeakRelation.data}
-                    options={batteryComparisonGraphConfig.yearlyPeakRelation.options}
+                    data={batteryComparisonGraphConfig[activeBatteryYear].revenuePercentRelation.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].revenuePercentRelation.options}
                   />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.yearlyPeakRelation, "Line")}
-                  />
-                </div>
-              )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.ShareTCRelation && (
-                <div className="graph-item large">
-                  <Line data={batteryComparisonGraphConfig.ShareTCRelation.data} options={batteryComparisonGraphConfig.ShareTCRelation.options} />
-                  <img
-                    src="/cablepooling/img/expand-graph.png"
-                    alt="Expand"
-                    className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.ShareTCRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenuePercentRelation, "Line")}
                   />
                 </div>
               )}
-              {batteryComparisonGraphConfig && batteryComparisonGraphConfig.cyclesRelation && (
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].revenueRelation && (
                 <div className="graph-item large">
-                  <Line data={batteryComparisonGraphConfig.cyclesRelation.data} options={batteryComparisonGraphConfig.cyclesRelation.options} />
+                  <Line
+                    data={batteryComparisonGraphConfig[activeBatteryYear].revenueRelation.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].revenueRelation.options}
+                  />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig.cyclesRelation, "Line")}
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].revenueAbs && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig[activeBatteryYear].revenueAbs.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].revenueAbs.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueAbs, "Line")}
+                  />
+                </div>
+              )}
+              {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].revenueMW && (
+                <div className="graph-item large">
+                  <Line
+                    data={batteryComparisonGraphConfig[activeBatteryYear].revenueMW.data}
+                    options={batteryComparisonGraphConfig[activeBatteryYear].revenueMW.options}
+                  />
+                  <img
+                    src="/cablepooling/img/expand-graph.png"
+                    alt="Expand"
+                    className="expand-icon"
+                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueMW, "Line")}
                   />
                 </div>
               )}

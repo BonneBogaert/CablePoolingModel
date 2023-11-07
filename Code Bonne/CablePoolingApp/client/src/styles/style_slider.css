@@ -1,5 +1,5 @@
 .slider-label {
-  font-size: var(--font_text);
+  font-size: var(--font_text); /* Adjust if necessary */
 }
 
 .slider-container {
@@ -9,22 +9,26 @@
   padding-top: var(--padding_small_h);
 }
 
-/* Center the track vertically */
+/*-------SLIDER TRACK-----------------*/
+
+/* Style the slider track */
 input[type="range"] {
-  width: 40%;
-  margin-top: auto;
-  margin-bottom: auto;
-  display: block;
-  background: linear-gradient(to right, var(--primary-light-green), var(--primary-light-green)); /* Green background for dynamic gradient effect */
+  -webkit-appearance: none; /* Override default CSS styles */
+  appearance: none;
+  width: 8vw; /* Width relative to the screen size */
+  height: 0.7vh; /* Height relative to the screen size */
+  background: var(--light_green); /* Default background to be overridden */
+  outline: none; /* Remove default focus outline */
+  margin: 0; /* Remove default margin */
+  padding: 0; /* Remove default padding */
+  border-radius: 1vh; /* Rounded corners for the track */
 }
-
-/* For Chrome to style the track */
-input[type="range"]::-webkit-slider-runnable-track {
-  
-}
-
-/* For Chrome to style the thumb */
 input[type="range"]::-webkit-slider-thumb {
-  background-color: var(--primary-light-green);
-  border-radius: 50%; 
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--padding_medium_w); /* Width of the thumb */
+  height: var(--padding_medium_w); /* Height of the thumb */
+  background: var(--slider_dark_green); /* Thumb color */
+  cursor: pointer;
+  border-radius: 50%; /* Circular shape */
 }

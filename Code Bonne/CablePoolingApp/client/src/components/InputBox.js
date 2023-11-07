@@ -196,7 +196,6 @@ function InputBox({
           if (contentType && contentType.includes("application/json")) {
             return response.json();
           } else if (response.status === 500) {
-            setIsServerRunning(false);
             throw new Error("Server error.");
           } else {
             throw new Error("Server returned a non-JSON response.");
@@ -263,7 +262,7 @@ function InputBox({
             throw new Error("Server returned a non-JSON response.");
           }
         } else if (response.status === 500) {
-          setIsServerRunning(false);
+          //setIsServerRunning(false);
           throw new Error("Server error.");
         } else {
           throw new Error("Server is not reachable.");

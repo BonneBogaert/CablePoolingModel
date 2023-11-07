@@ -936,7 +936,7 @@ class GraphService {
     };
   }
 
-  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, setIntersectionX, intersectionSelector, state) {
+  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, setIntersectionXByYear, year, intersectionSelector, state) {
     if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
@@ -967,7 +967,10 @@ class GraphService {
         }
       }
 
-      setIntersectionX(intersectionX_temp);
+      setIntersectionXByYear((prevState) => ({
+        ...prevState,
+        [year]: intersectionX_temp,
+      }));
 
       annotations.push({
         type: "line",
@@ -1125,7 +1128,7 @@ class GraphService {
     };
   }
 
-  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, setIntersectionY, state) {
+  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, setIntersectionYByYear, year, state) {
     if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
@@ -1222,7 +1225,10 @@ class GraphService {
       );
     }
 
-    setIntersectionY(intersectionY);
+    setIntersectionYByYear((prevState) => ({
+      ...prevState,
+      [year]: intersectionY,
+    }));
 
     return {
       type: "line",
@@ -1296,7 +1302,7 @@ class GraphService {
     };
   }
 
-  static AbsolutePrice(revenueList, profitList, xAxisList, state) {
+  static AbsolutePrice(revenueList, profitList, sortedRevenueListMinusTransport, xAxisList, state) {
     if (![revenueList, profitList, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
@@ -1328,6 +1334,15 @@ class GraphService {
             data: profitList,
             borderColor: getColor(0), // Color of the line
             backgroundColor: getColor(0),
+            fill: false, // Ensure the area below the line is filled
+            pointRadius: 4,
+          },
+          {
+            // First dataset (Charge)
+            label: "(Revenue - TC)",
+            data: sortedRevenueListMinusTransport,
+            borderColor: getColor(7), // Color of the line
+            backgroundColor: getColor(7),
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
@@ -1391,7 +1406,7 @@ class GraphService {
     };
   }
 
-  static RateOfChangePrice(revenueList, profitList, xAxisList, state) {
+  static RateOfChangePrice(revenueList, profitList, sortedRevenueListMinusTransport, xAxisList, state) {
     if (![revenueList, profitList, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
@@ -1406,6 +1421,7 @@ class GraphService {
     // Calculate rate of change for revenue and profit
     const revenueRateList = calculateRateOfChange(revenueList, xAxisList);
     const profitRateList = calculateRateOfChange(profitList, xAxisList);
+    const sortedRevenueListMinusTransportRate = calculateRateOfChange(sortedRevenueListMinusTransport, xAxisList);
 
     // Removing the first element from powerList to align with revenueRateList and profitRateList
     const newxAxisList = xAxisList.slice(1);
@@ -1429,6 +1445,15 @@ class GraphService {
             borderColor: getColor(0),
             backgroundColor: getColor(0),
             fill: false,
+            pointRadius: 4,
+          },
+          {
+            // First dataset (Charge)
+            label: "Rate of Change of (Revenue - TC)",
+            data: sortedRevenueListMinusTransportRate,
+            borderColor: getColor(7), // Color of the line
+            backgroundColor: getColor(7),
+            fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
         ],
@@ -1770,6 +1795,91 @@ class GraphService {
           title: {
             display: true,
             text: "Cycles and Lifetime",
+            font: {
+              size: 16,
+              weight: "bold",
+            },
+            position: "top",
+          },
+          datalabels: {
+            display: false,
+          },
+        },
+      },
+    };
+  }
+
+  //-----------dataset graph----------------
+  static generateLineConfig(dataDict, xAxisList, state, title, yAxisLabel) {
+    if (typeof dataDict !== "object" || !Array.isArray(xAxisList)) {
+      return null;
+    }
+
+    let unit = state === 1 ? "MW" : "MWh";
+
+    // Create datasets from the data dictionary
+    const createDataset = (label, dataList, colorIndex) => {
+      return {
+        label: label,
+        data: xAxisList.map((x, index) => ({ x, y: dataList[index] })),
+        borderColor: getColor(colorIndex),
+        backgroundColor: getColor(colorIndex),
+        fill: false,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        skipNull: true,
+      };
+    };
+
+    // Initialize data array with datasets created from the dictionary
+    let data = Object.keys(dataDict).map((label, index) => createDataset(label, dataDict[label], index));
+
+    return {
+      type: "line",
+      data: {
+        labels: xAxisList,
+        datasets: data,
+      },
+      options: {
+        scales: {
+          y: {
+            min: 0,
+            title: {
+              display: true,
+              text: "yAxisLabel",
+              align: "end",
+            },
+            ticks: {
+              callback: function (value) {
+                return formatNumbers(value / 1000); // Only label up to 100%
+              },
+            },
+          },
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: `Installed Battery (${unit})`,
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false,
+            },
+            ticks: {
+              maxRotation: 0,
+              minRotation: 0,
+              autoSkip: false,
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+          },
+          title: {
+            display: true,
+            text: title,
             font: {
               size: 16,
               weight: "bold",

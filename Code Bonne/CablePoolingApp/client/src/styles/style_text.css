@@ -6,7 +6,7 @@
 .entry_input_field {
   width: 15%;
   padding: var(--padding_tiny_h) var(--padding_tiny_w);
-  border: 1px solid var(--darker_white);
+  border: none;
   border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
   font-size: var(--font_entry);
   outline: none; /* This will remove the browser default outline on focus */
@@ -14,15 +14,11 @@
 
 .entry_input_field_day {
   width: 8%;
-  border: 1px solid var(--darker_white);
   border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
+  border: 1px solid var(--darker_white);
   font-size: var(--font_entry);
   outline: none; /* This will remove the browser default outline on focus */
   text-align: center;
-}
-
-.entry_input_field:focus {
-  border: var(--primary-border-focus);
 }
 
 .box-title {
