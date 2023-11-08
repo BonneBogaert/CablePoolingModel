@@ -4,6 +4,7 @@ import States from "../States";
 import requestModel from "../model/requestModel";
 import { cleanAndExtractData, convertToNull, formatNumbers, getButtonClassName, getButtonText, handleImportClick } from "../utils";
 
+import { localization } from "../localization/localization";
 import "../styles/style_dropdown.css";
 
 function InputBox({
@@ -35,35 +36,30 @@ function InputBox({
   //-------------------------------FUNCTIONS---------------------------------------
 
   //For voltage 110kV and 150kV, Tennet
-  //TODO: Fetch automatically from some API?
+  //TODO: sheet in backend
   const yearOptions = [2021, 2022, 2023, 2024, 2025, 2026];
-
-  //TODO: in file so that people can change it
   const kw_contract = [12.38, 13.62, 20.51, 37.94, 43.64, 50.18];
   const kw_max = [0.84, 0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760];
 
   const allowedSliderValues = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
-  const solverOptions = ["gurobi", "CBC online"];
+  const solverOptions = [localization.defaultsolver, localization.secondSolver];
 
-  const importText = "Import data";
-  const selectedSolverText = "Solver";
-  const selectedYearText = "Year";
-  const defaultSolver = "gurobi";
-  const mainScenario = "Scenario 1";
+  const selectedSolverText = localization.selectedSolverText;
+  const selectedYearText = localization.year;
 
   const [isSolverMenuOpen, setIsSolverMenuOpen] = useState(false);
   const [isYearTCMenuOpen, setIsYearTCMenuOpen] = useState([false]);
   const [isYearDataMenuOpen, setIsYearDataMenuOpen] = useState([false]);
 
-  const [selectedSolver, setSelectedSolver] = useState([defaultSolver]);
+  const [selectedSolver, setSelectedSolver] = useState([localization.defaultsolver]);
   const [selectedYearTC, setSelectedYearTC] = useState([selectedYearText]);
   const [selectedYearData, setSelectedYearData] = useState([selectedYearText]);
-  const [buttonText, setButtonText] = useState([importText]);
+  const [buttonText, setButtonText] = useState([localization.importText]);
 
-  const [scenarios, setScenarios] = useState([mainScenario]);
-  const [activeTabInput, setActiveTabInput] = useState(mainScenario);
+  const [scenarios, setScenarios] = useState([localization.mainScenario]);
+  const [activeTabInput, setActiveTabInput] = useState(localization.mainScenario);
 
   //-------------------------------HANDLERS---------------------------------------
   const changeInputValues = (scenarioIndex, changes) => {
@@ -120,7 +116,6 @@ function InputBox({
     let renewable_generation;
 
     if (index === 9) {
-      console.log("grid_connection", value);
       renewable_generation = calculateRenewables(
         inputValuesList[scenarioIndex].windSolarChecked,
         value,
@@ -196,12 +191,12 @@ function InputBox({
           if (contentType && contentType.includes("application/json")) {
             return response.json();
           } else if (response.status === 500) {
-            throw new Error("Server error.");
+            throw new Error(localization.serverStatus0);
           } else {
-            throw new Error("Server returned a non-JSON response.");
+            throw new Error(localization.serverStatus4);
           }
         } else {
-          throw new Error("Server is not reachable.");
+          throw new Error(localization.serverStatus1);
         }
       })
       .then((data) => {
@@ -209,7 +204,7 @@ function InputBox({
           console.log("GOPACS data fetched");
 
           if (data.congestion.Price_C.length !== data.congestion.Volume_C.length) {
-            throw new Error("Congestion data lengths are not equal");
+            throw new Error(localization.serverStatus5);
           }
 
           //check if both are not null
@@ -221,7 +216,7 @@ function InputBox({
             data.congestion.Price_C === undefined ||
             data.congestion.Volume_C === undefined
           ) {
-            throw new Error("Congestion data is null");
+            throw new Error(localization.serverStatus6);
           }
 
           const timestepsList = Array.from({ length: data.congestion.Price_C.length }, (_, index) => index.toString());
@@ -259,13 +254,13 @@ function InputBox({
           if (contentType && contentType.includes("application/json")) {
             return response.json();
           } else {
-            throw new Error("Server returned a non-JSON response.");
+            throw new Error(localization.serverStatus4);
           }
         } else if (response.status === 500) {
           //setIsServerRunning(false);
-          throw new Error("Server error.");
+          throw new Error(localization.serverStatus0);
         } else {
-          throw new Error("Server is not reachable.");
+          throw new Error(localization.serverStatus1);
         }
       })
       .then((data) => {
@@ -273,7 +268,7 @@ function InputBox({
           console.log("Imbalance data fetched");
 
           if (data.imbalance.Take.length !== data.imbalance.Feed.length) {
-            throw new Error("Imbalance data lengths are not equal");
+            throw new Error(localization.serverStatus5);
           }
 
           //check if both are not null
@@ -285,7 +280,7 @@ function InputBox({
             data.imbalance.Take === undefined ||
             data.imbalance.Feed === undefined
           ) {
-            throw new Error("Imbalance data is null");
+            throw new Error(localization.serverStatus6);
           }
 
           const timestepsList = Array.from({ length: data.imbalance.Take.length }, (_, index) => index.toString());
@@ -314,7 +309,6 @@ function InputBox({
     let changes = {};
 
     if (wind) {
-      console.log("wind checked");
       let newWindSolarChecked = newInputValuesList[scenarioIndex].windSolarChecked;
       newWindSolarChecked[index] = event.target.checked;
 
@@ -443,14 +437,12 @@ function InputBox({
         //price i charge and price i discharge all become 0
         price_i_take_temp = take.map((value) => 0);
         price_i_feed_temp = feed.map((value) => 0);
-        console.log("removing imbalance");
       }
 
       if (!imbalanceCongestionCheckedTemp[1] && price_c_temp && volume_c_temp) {
         //price c and volume c all become 0
         price_c_temp = price_c.map((value) => 0);
         volume_c_temp = volume_c.map((value) => 0);
-        console.log("removing congestion");
       }
 
       return [price_i_take_temp, price_i_feed_temp, price_c_temp, volume_c_temp];
@@ -465,7 +457,7 @@ function InputBox({
     let interval;
     if (typeof isSolving === "string") {
       //If solve is clicked when it is not allowed, normally impossible
-      console.error("Error: not allowed to solve, not all data is ready.");
+      console.error(localization.solveStatus6);
     } else if (isSolving === 1 || isSolving === 4 || isSolving === 3) {
       const startTime = Date.now();
       setIsSolving(2);
@@ -497,7 +489,7 @@ function InputBox({
         payload.push(new requestModel(formatPayloadForModel()));
       });
 
-      console.log("payload", payload);
+      console.log("RequestModel payload: ", payload);
 
       fetch("/cablepooling/compute_model", {
         method: "POST",
@@ -510,8 +502,8 @@ function InputBox({
           console.log("response", response);
           if (response.status === 500) {
             setIsServerRunning(false);
-            throw new Error("Server error.");
-          }
+            throw new Error(localization.serverStatus0);
+          } //TODO:more codes
 
           return response.json(); // Return the Promise here
         })
@@ -532,12 +524,12 @@ function InputBox({
                 if (response.status === 404) {
                   console.log("Session not found. Stopping polling.");
                   clearInterval(interval); // Stop polling
-                  return Promise.reject("Session not found");
+                  return Promise.reject(localization.serverStatus7);
                 } else if (response.status === 500) {
                   console.log("Server error. Stopping polling.");
                   clearInterval(interval); // Stop polling
                   setIsServerRunning(false);
-                  return Promise.reject("Server error");
+                  return Promise.reject(localization.serverStatus0);
                 }
                 return response.json();
               })
@@ -556,7 +548,7 @@ function InputBox({
                     setRunStatus(testRunStatus);
                   }
 
-                  testRunStatus[0] = `Solved in ${timeTakenInMinutes} min.`;
+                  testRunStatus[0] = `${localization.solvedIn}${timeTakenInMinutes} min.`;
                   setRunStatus(testRunStatus);
 
                   clearInterval(interval);
@@ -580,7 +572,7 @@ function InputBox({
                 } else if (Data.status === States.STOPPED) {
                   //not used
                   console.log("Computation stopped");
-                  setRunStatus("Computation stopped.");
+                  setRunStatus(localization.runStatus0);
                   setIsSolving(1);
 
                   clearInterval(interval);
@@ -797,7 +789,7 @@ function InputBox({
     if (!file) return;
 
     const newbuttonText = [...buttonText];
-    newbuttonText[scenarioIndex] = "Loading Model...";
+    newbuttonText[scenarioIndex] = localization.importButtonText1;
 
     try {
       //TODO CSV
@@ -816,17 +808,17 @@ function InputBox({
               worksheet = workbook.Sheets[workbook.SheetNames[0]];
               jsonData = XLSX.utils.sheet_to_json(worksheet, { raw: false });
             } else {
-              throw new Error("Unsupported file type");
+              throw new Error(localization.importError);
             }
 
             const timestepsList = Object.keys(jsonData);
 
-            const price_i_take = cleanAndExtractData(jsonData, "Take");
-            const price_i_feed = cleanAndExtractData(jsonData, "Feed");
-            const price_c = cleanAndExtractData(jsonData, "Price_C");
-            const volume_c = cleanAndExtractData(jsonData, "Volume_C");
-            const solar_generation = cleanAndExtractData(jsonData, "Solar_Generation");
-            const wind_generation = cleanAndExtractData(jsonData, "Wind_Generation");
+            const price_i_take = cleanAndExtractData(jsonData, localization.importName1);
+            const price_i_feed = cleanAndExtractData(jsonData, localization.importName2);
+            const price_c = cleanAndExtractData(jsonData, localization.importName3);
+            const volume_c = cleanAndExtractData(jsonData, localization.importName4);
+            const solar_generation = cleanAndExtractData(jsonData, localization.importName5);
+            const wind_generation = cleanAndExtractData(jsonData, localization.importName6);
 
             const weeklyIntervalsData = [];
             const quartersInWeek = 672;
@@ -852,7 +844,7 @@ function InputBox({
 
             if (result === null) {
               console.log("Error null");
-              newbuttonText[scenarioIndex] = "Error!";
+              newbuttonText[scenarioIndex] = localization.importButtonText2;
               return;
             }
             [price_i_take_new, price_i_feed_new, price_c_new, volume_c_new] = result;
@@ -888,12 +880,12 @@ function InputBox({
         });
       } catch (e) {
         console.error("Error reading file:", e);
-        newbuttonText[scenarioIndex] = "Error!";
+        newbuttonText[scenarioIndex] = localization.importButtonText2;
         setButtonText(newbuttonText);
       }
     } catch (e) {
       console.error("Error reading file:", e);
-      newbuttonText[scenarioIndex] = "Error!";
+      newbuttonText[scenarioIndex] = localization.importButtonText2;
     }
     setButtonText(newbuttonText);
     event.target.value = null;
@@ -926,7 +918,7 @@ function InputBox({
                 <label className="subtitle-label">{scenario}</label>
                 {scenarios.length >= 2 && (
                   <span className="remove-icon" onClick={() => removeScenario(scenario, scenarioIndex)}>
-                    ✖
+                    {localization.removeScenario}
                   </span>
                 )}
               </div>
@@ -937,7 +929,8 @@ function InputBox({
                     <>
                       <div className="slider-container">
                         <label className="slider-label" htmlFor="bess-slider">
-                          Bess ratio {inputValuesList[scenarioIndex].sliderValue} C
+                          {localization.sliderName}
+                          {inputValuesList[scenarioIndex].sliderValue} C
                         </label>
                         <input
                           type="range"
@@ -954,7 +947,7 @@ function InputBox({
                       </div>
 
                       <label className="table-label extra-spacing">
-                        Maximal State of Charge (MWh):{" "}
+                        {localization.maxSocName}
                         <strong>
                           {inputValuesList[scenarioIndex].sliderValue && getParamValue(scenarioIndex, 1)
                             ? formatNumbers(parseFloat(getParamValue(scenarioIndex, 1)) / parseFloat(inputValuesList[scenarioIndex].sliderValue))
@@ -996,7 +989,7 @@ function InputBox({
 
                   {index === 4 ? (
                     <div className="button-container">
-                      <label className="button-label">Transport costs</label>
+                      <label className="button-label">{localization.transportCostTitle}</label>
 
                       <div className="dropdown-menu">
                         <button
@@ -1032,7 +1025,7 @@ function InputBox({
               <hr />
 
               <div className="button-container">
-                <label className="button-label">Renewable data</label>
+                <label className="button-label">{localization.renewableData}</label>
                 <input
                   type="file"
                   id="fileInput"
@@ -1052,7 +1045,7 @@ function InputBox({
                 {inputValuesList[scenarioIndex].dataset.wind_generation && (
                   <>
                     <label className="label_input" htmlFor="customCheckboxWind">
-                      Wind
+                      {localization.WindCheckbox}
                     </label>
                     <div className="checkbox-container">
                       <input
@@ -1070,7 +1063,7 @@ function InputBox({
                 {inputValuesList[scenarioIndex].dataset.solar_generation && (
                   <>
                     <label className="label_input" htmlFor="customCheckboxSolar">
-                      Solar
+                      {localization.SolarCheckbox}
                     </label>
                     <div className="checkbox-container">
                       <input
@@ -1109,7 +1102,7 @@ function InputBox({
               </div>
 
               <div className="button-container">
-                <label className="button-label">Year</label>
+                <label className="button-label">{localization.year}</label>
 
                 <div className="dropdown-menu">
                   <button
@@ -1137,7 +1130,7 @@ function InputBox({
 
               <div className="button-container">
                 <div className={`label-checkbox-wrapper ${!inputValuesList[scenarioIndex].imbalanceCongestionChecked[0] ? "disabled" : ""}`}>
-                  <label className="button-label">Imbalance</label>
+                  <label className="button-label">{localization.imbalance}</label>
                   <div className="checkbox-container">
                     <input
                       type="checkbox"
@@ -1165,13 +1158,13 @@ function InputBox({
                   disabled={!inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]}
                   onClick={handleImportClick}
                 >
-                  Import
+                  {localization.import}
                 </button>
               </div>
 
               <div className="button-container">
                 <div className="label-checkbox-wrapper">
-                  <label className="button-label">Congestion</label>
+                  <label className="button-label">{localization.congestion}</label>
                   <div className="checkbox-container">
                     <input
                       type="checkbox"
@@ -1197,7 +1190,7 @@ function InputBox({
                   disabled={!inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]}
                   onClick={handleImportClick}
                 >
-                  Import
+                  {localization.import}
                 </button>
               </div>
             </div>
@@ -1205,7 +1198,7 @@ function InputBox({
         )}
 
         <div className="button-container">
-          <label className="slider-label">Solver</label>
+          <label className="slider-label">{localization.selectedSolverText}</label>
 
           <div className="dropdown-menu">
             <button

@@ -15,6 +15,9 @@ import "./styles/style_tab.css";
 import "./styles/style_text.css";
 import "./styles/styles.css";
 
+//locale
+import { localization } from "./localization/localization";
+
 //Format doc
 //Shift + Alt + F
 
@@ -22,17 +25,15 @@ import "./styles/styles.css";
 //5. Find one more good solver
 //6. Good cleanup of variables after server run
 //enter inputs when loading last results
-//strings file
-//versioning
+//font and size graphs, graph scaling when screen scales
 
 //NICE TO HAVE
-//slider groen
 //Cancel button
 //run statii
 //logging inputs with ID to server
 //check status codes for api requests
-
 //Icon?
+//TODO: TCs in file so that people can change it
 
 // The main component for the web application
 function WebApp() {
@@ -40,16 +41,16 @@ function WebApp() {
   const inputValuesTemplate = {
     // Input fields for the battery parameters
     batteryparams: [
-      { label: "Efficiency (%) (Single trip)", placeholder: 92.2, value: "" },
-      { label: "Power output (MW)", placeholder: 56, value: "" },
-      { label: "Charge cost (€/MWh)", placeholder: 41.79, value: "" },
-      { label: "Discharge cost (€/MWh)", placeholder: 41.79, value: "" },
-      { label: "Curtailment cost (€/MWh)", placeholder: 74.48, value: "" },
-      { label: "KWcontract costs (€/kW)", placeholder: "", value: "" },
-      { label: "KWmax cost (€/kW)", placeholder: "", value: "" },
-      { label: "Vastrecht (€/Year)", placeholder: "", value: "" },
-      { label: "Total cycles", placeholder: 7000, value: "" },
-      { label: "Grid connection (MW)", placeholder: 200, value: "" },
+      { label: localization.batteryparams1, placeholder: 92.2, value: "" },
+      { label: localization.batteryparams2, placeholder: 56, value: "" },
+      { label: localization.batteryparams3, placeholder: 41.79, value: "" },
+      { label: localization.batteryparams4, placeholder: 41.79, value: "" },
+      { label: localization.batteryparams5, placeholder: 74.48, value: "" },
+      { label: localization.batteryparams6, placeholder: "", value: "" },
+      { label: localization.batteryparams7, placeholder: "", value: "" },
+      { label: localization.batteryparams8, placeholder: "", value: "" },
+      { label: localization.batteryparams9, placeholder: 7000, value: "" },
+      { label: localization.batteryparams10, placeholder: 200, value: "" },
     ],
     // Slider value for the battery ratio
     sliderValue: 0.5,
@@ -80,16 +81,16 @@ function WebApp() {
   const [isServerRunning, setIsServerRunning] = useState(false); //State to track if the server is running
   const [isLoading, setIsLoading] = useState(true); //State to track if the server is loading
   const [isGraphExpanded, setIsGraphExpanded] = useState(false); //State to track if the graph is expanded full-screen
-  const [solver, setSolver] = useState("gurobi"); //State to track which solver is
+  const [solver, setSolver] = useState(localization.defaultsolver); //State to track which solver is
 
-  const yearComparisonName = "All";
+  const yearComparisonName = localization.yearComparison;
 
   //States for the solver
-  const [isSolving, setIsSolving] = useState("Input incomplete"); //String = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
+  const [isSolving, setIsSolving] = useState(localization.solveStatus0); //String = not allowed, 1 = allowed, 2 = solving, 3 = solved, 4 = error, 5 = cancelling
 
   //Strings
-  const [activeTab, setActiveTab] = useState("tab1"); // Track active results tab, default is first one
-  const [activeResultsTab, setActiveResultsTab] = useState("tab1"); // Track active results tab, default is first one
+  const [activeTab, setActiveTab] = useState(localization.defaultTab); // Track active results tab, default is first one
+  const [activeResultsTab, setActiveResultsTab] = useState(localization.defaultTab); // Track active results tab, default is first one
   const [runStatus, setRunStatus] = useState([]); //Solver status text
 
   //Integers
@@ -147,12 +148,12 @@ function WebApp() {
 
         // Update the reason for why it can't solve
         if (incompleteParams) {
-          notAllowedReason = "Incomplete battery parameters";
+          notAllowedReason = localization.solveStatus1;
           return;
         }
 
         if (!allParamsValid) {
-          notAllowedReason = "Invalid battery parameters";
+          notAllowedReason = localization.solveStatus2;
           return;
         }
       });
@@ -161,17 +162,17 @@ function WebApp() {
       isModelImported.forEach((singleIsModelImported) => {
         areAllModelImported = singleIsModelImported;
         if (!areAllModelImported) {
-          notAllowedReason = "Model not imported";
+          notAllowedReason = localization.solveStatus3;
           return;
         }
       });
 
       if (!atLeastOneImbalanceCongestionChecked) {
-        notAllowedReason = "At least one Imbalance/Congestion must be checked";
+        notAllowedReason = localization.solveStatus4;
       }
 
       if (!newIsServerRunning) {
-        notAllowedReason = "Server not online";
+        notAllowedReason = localization.solveStatus5;
       }
 
       if (areAllModelImported && solver && newIsServerRunning && allParamsValid && !incompleteParams && atLeastOneImbalanceCongestionChecked) {
@@ -197,14 +198,14 @@ function WebApp() {
             return response.json();
           } else if (response.status === 500) {
             setIsServerRunning(false);
-            throw new Error("Server error.");
+            throw new Error(localization.serverStatus0);
           } else {
-            throw new Error("Server is not reachable.");
+            throw new Error(localization.serverStatus1);
           }
         })
         .then((data) => {
           if (data.state && data.state === States.RUNNING) {
-            console.log("Server is ONLINE!");
+            console.log(localization.serverStatus2);
             setIsServerRunning(true);
 
             checkIfAllowedToSolve(true, inputValuesList);
@@ -213,7 +214,7 @@ function WebApp() {
               fetchResults();
             }
           } else {
-            console.log("Server is OFFLINE.");
+            console.log(localization.serverStatus3);
 
             setIsLoading(false);
           }
@@ -226,8 +227,8 @@ function WebApp() {
     [checkIfAllowedToSolve, inputValuesList]
   );
 
-  const resetAll = () => {
-    console.log("resetAll");
+  function resetAll() {
+    console.log(resetAll.name);
     setDataset({});
     setActiveTaskID(null);
     setMarketGraphConfigs({});
@@ -239,7 +240,7 @@ function WebApp() {
     setCalculatedExpensiveInfo({});
     setExpenseGraphConfigs({});
     setBatteryComparisonGraphConfig({});
-  };
+  }
 
   // Function to fetch the last results from the server (not needing to run every time)
   const fetchResults = () => {
@@ -251,7 +252,7 @@ function WebApp() {
         }
         if (response.status === 500) {
           setIsServerRunning(false);
-          throw new Error("Server error.");
+          throw new Error(localization.serverStatus0);
         }
         return response.json();
       })
@@ -620,7 +621,7 @@ function WebApp() {
   );
 
   const setBatteryComparison = (state) => {
-    console.log("setBatteryPowerComparison");
+    console.log("setBatteryComparison");
 
     const dataByYear = {};
 
@@ -765,9 +766,9 @@ function WebApp() {
     //if there are more than 1 years, add a graph for all years combined
 
     if (Object.keys(graphConfigByYear).length > 1) {
-      graphConfigByYear["All"] = {
-        revenueMW: GraphService.generateLineConfig(revenueMWList, xAxisListAll, state, "Revenue/MW Comparison", "Revenue kEUR/MW"),
-        revenueAbs: GraphService.generateLineConfig(absRevenueList, xAxisListAll, state, "Absolute Revenue Comparison", "Revenue kEUR"),
+      graphConfigByYear[localization.yearComparison] = {
+        revenueMW: GraphService.generateLineConfig(revenueMWList, xAxisListAll, state, localization.revenueMWComp, localization.revenueMWCompUnit),
+        revenueAbs: GraphService.generateLineConfig(absRevenueList, xAxisListAll, state, localization.absrevenueComp, localization.revenueCompUnit),
       };
     }
 
@@ -915,11 +916,11 @@ function WebApp() {
       let colWidths = [];
 
       const sections = [
-        { title: "Input Data", data: inputSolver[taskID] },
-        { title: "Dataset", data: dataset[taskID] },
-        { title: "Results", data: resultsSolver[taskID] },
-        { title: "Calculated Transport Costs", data: calculatedTransportCosts[taskID] },
-        { title: "Calculated Expenses", data: calculatedExpensiveInfo[taskID] },
+        { title: localization.exportTitle1, data: inputSolver[taskID] },
+        { title: localization.exportTitle2, data: dataset[taskID] },
+        { title: localization.exportTitle3, data: resultsSolver[taskID] },
+        { title: localization.exportTitle4, data: calculatedTransportCosts[taskID] },
+        { title: localization.exportTitle5, data: calculatedExpensiveInfo[taskID] },
       ];
 
       sections.forEach((section) => {
@@ -1090,8 +1091,18 @@ function WebApp() {
             inputSolver[taskId].windSolarChecked,
             daySelect
           ),
-          ImbalanceChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_i, taskResultsSolver.discharge_i, daySelect, "Imbalance"),
-          CongestionChargingConfig: GraphService.ChargingChart(taskResultsSolver.charge_c, taskResultsSolver.discharge_c, daySelect, "Congestion"),
+          ImbalanceChargingConfig: GraphService.ChargingChart(
+            taskResultsSolver.charge_i,
+            taskResultsSolver.discharge_i,
+            daySelect,
+            localization.imbalance
+          ),
+          CongestionChargingConfig: GraphService.ChargingChart(
+            taskResultsSolver.charge_c,
+            taskResultsSolver.discharge_c,
+            daySelect,
+            localization.congestion
+          ),
           revenuePowerMarkets: GraphService.RevenuePowerMarkets(
             taskExpensiveInfo.RevenueImbalance,
             taskExpensiveInfo.RevenueCongestion,
@@ -1137,7 +1148,7 @@ function WebApp() {
           {/*TODO: table next to graph and general info about the graph*/}
           <div className="graph-overlay">
             <button className="close-button" onClick={() => setIsGraphExpanded(false)}>
-              X
+              {localization.closeButton}
             </button>
             <div className="expanded-graph">
               {expandedGraphConfig.type === "Bar" ? (
@@ -1154,17 +1165,18 @@ function WebApp() {
         <div className="logo-container">
           <img src="cablepooling/img/Ventolines_Logo.png" alt="Ventolines Logo" />
         </div>
-        <div className="title-container">Cable Pooling Model</div>
+        <div className="title-container">{localization.title}</div>
         <div className="status-container">
           <div className="server_input">
             {isServerRunning ? null : <img src="cablepooling/img/reload.png" alt="Reload" onClick={checkServerStatus} className="reload-icon" />}
-            Server status:{" "}
+            {localization.serverstatus}
             <strong>
               <span className={`status ${isServerRunning ? "online" : "offline"}`}>{isServerRunning ? "ONLINE" : "OFFLINE"}</span>
             </strong>
           </div>
           <div className="version">
-            Version <strong>1.0</strong> by Bonne Bogaert
+            {localization.VersionPre} <strong>{localization.Version}</strong>
+            {localization.author}
           </div>
         </div>
       </header>

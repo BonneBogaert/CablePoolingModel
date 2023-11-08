@@ -1,5 +1,6 @@
 import Annotation from "chartjs-plugin-annotation";
 import ChartDataLabels from "chartjs-plugin-datalabels";
+import { localization } from "../localization/localization";
 import { calculateRateOfChange, dayOfYearToDate, formatNumbers, getColor, interpolate, isNotNullOrUndefined } from "../utils";
 
 import {
@@ -75,7 +76,7 @@ class GraphService {
           y: {
             title: {
               display: true,
-              text: "kW", // Set the y-axis label here
+              text: localization.chargePeakaxis, // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -88,7 +89,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Weeks", // Set the x-axis label here
+              text: localization.weeks, // Set the x-axis label here
               align: "end",
             },
             ticks: {
@@ -104,7 +105,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Charge peak per week",
+            text: localization.chargePeakTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -138,13 +139,13 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Charge Price",
+            label: localization.imbalanceLabel1,
             data: firstDayDataCharge,
             backgroundColor: getColor(1), // You might want to adjust colors so that they don't overlap
           },
           {
             // Second dataset (Discharge)
-            label: "Discharge Price",
+            label: localization.imbalanceLabel2,
             data: firstDayDataDischarge,
             backgroundColor: getColor(2), // Use a different color for distinction
           },
@@ -167,7 +168,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Hours", // Set the x-axis label here
+              text: localization.hours, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -187,7 +188,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Imbalance market prices per PTU",
+            text: dayOfYearToDate(day) + localization.imbalanceTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -220,14 +221,14 @@ class GraphService {
         datasets: [
           {
             // First dataset (Price)
-            label: "Price",
+            label: localization.congestionLabel1,
             data: filteredDayPriceC,
             backgroundColor: getColor(5),
             yAxisID: "yLeft",
           },
           {
             // Second dataset (Volume)
-            label: "Volume",
+            label: localization.congestionLabel2,
             data: filteredDayVolumeC,
             backgroundColor: getColor(6),
             yAxisID: "yRight",
@@ -262,7 +263,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Hours", // Set the x-axis label here
+              text: localization.hours, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -282,7 +283,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Congestion market prices and volume per hour",
+            text: dayOfYearToDate(day) + localization.congestionTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -306,7 +307,7 @@ class GraphService {
     const datasetsGraph = [
       {
         // First dataset (Charge)
-        label: "Total",
+        label: localization.total,
         data: firstDayRenGen,
         borderColor: getColor(3), // Color of the line
         backgroundColor: getColor(3), // Fill color beneath the line
@@ -319,7 +320,7 @@ class GraphService {
       const firstDayWindGen = windgen.slice(96 * (day - 1), 96 * day);
       datasetsGraph.push({
         // First dataset (Charge)
-        label: "Wind",
+        label: localization.WindCheckbox,
         data: firstDayWindGen,
         borderColor: getColor(5), // Color of the line
         backgroundColor: getColor(5), // Fill color beneath the line
@@ -332,7 +333,7 @@ class GraphService {
 
       datasetsGraph.push({
         // First dataset (Charge)
-        label: "Solar",
+        label: localization.SolarCheckbox,
         data: firstDaySolarGen,
         borderColor: getColor(4), // Color of the line
         backgroundColor: getColor(4), // Fill color beneath the line
@@ -370,7 +371,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Hours", // Set the x-axis label here
+              text: localization.hours, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -390,7 +391,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Renewable generation per PTU",
+            text: dayOfYearToDate(day) + localization.renGenTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -424,7 +425,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "State of Charge",
+            label: localization.socLabel,
             data: daySoc,
             borderColor: getColor(7), // Color of the line
             backgroundColor: getColor(7), // Fill color beneath the line
@@ -451,7 +452,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Hours", // Set the x-axis label here
+              text: localization.hours, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -471,7 +472,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": State of charge battery per PTU",
+            text: dayOfYearToDate(day) + localization.socTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -507,7 +508,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Charging",
+            label: localization.MarketresultsCharging,
             data: daycharging,
             borderColor: getColor(5), // Color of the line
             backgroundColor: getColor(5), // Fill color beneath the line
@@ -516,7 +517,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "Discharging",
+            label: localization.MarketresultsDischarging,
             data: daydisCharging,
             borderColor: getColor(6), // Color of the line
             backgroundColor: getColor(6), // Fill color beneath the line
@@ -542,7 +543,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Hours", // Set the x-axis label here
+              text: localization.hours, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -562,7 +563,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Grid Charging and Discharging " + label + " market per PTU",
+            text: dayOfYearToDate(day) + localization.MarketResultsTitlePre + label + localization.MarketResultsTitlePost,
             font: {
               size: 16,
               weight: "bold",
@@ -727,7 +728,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Revenue",
+            label: localization.revenue,
             data: dayRev,
             borderColor: getColor(5), // Color of the line
             backgroundColor: getColor(5), // Fill color beneath the line
@@ -736,7 +737,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "Profit",
+            label: localization.profit,
             data: dayProf,
             borderColor: getColor(4), // Color of the line
             backgroundColor: getColor(4), // Fill color beneath the line
@@ -762,7 +763,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Hours", // Set the x-axis label here
+              text: localization.hours, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -782,7 +783,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: dayOfYearToDate(day) + ": Revenue and Profit per PTU",
+            text: dayOfYearToDate(day) + localization.revenueProfitTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -803,17 +804,17 @@ class GraphService {
       return null;
     }
     return {
-      type: "horizontalBar",
+      type: "Bar",
       data: {
         labels: revenueWeekCumul.map((_, index) => `${index + 1}`),
         datasets: [
           {
-            label: "Cumulative Revenue/MW",
+            label: localization.cumulRevenueMW,
             data: revenueWeekCumul,
             backgroundColor: getColor(1),
           },
           {
-            label: "Revenue/MW",
+            label: localization.revenueMW,
             data: revenueWeekRegular,
             backgroundColor: getColor(2), // Assuming getColor function can handle different indexes
           },
@@ -824,7 +825,7 @@ class GraphService {
           y: {
             title: {
               display: true,
-              text: "Revenue kEUR/MW", // Set the y-axis label here
+              text: localization.revenueMWCompUnit, // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -836,7 +837,7 @@ class GraphService {
           x: {
             title: {
               display: true,
-              text: "Weeks", // Set the x-axis label here
+              text: localization.weeks, // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -855,7 +856,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Revenue/MW per week",
+            text: localization.revenueTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -875,7 +876,7 @@ class GraphService {
     }
     return {
       data: {
-        labels: ["Revenue Imbalance", "Revenue Congestion", "Power Imbalance", "Power Congestion"],
+        labels: [localization.revenueImbalance, localization.revenueCongestion, localization.powerImbalance, localization.powerCongestion],
         datasets: [
           {
             data: [revI[1], revC[1], powI[1], powC[1]], // Only the percentages
@@ -925,7 +926,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Revenue and Power per market",
+            text: localization.revenuePowerTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -994,7 +995,7 @@ class GraphService {
     let data = [
       {
         // First dataset (Charge)
-        label: "Revenue/MW ",
+        label: localization.revenueMW,
         data: combinedRevenue,
         borderColor: getColor(2), // Color of the line
         backgroundColor: getColor(2),
@@ -1005,7 +1006,7 @@ class GraphService {
       },
       {
         // First dataset (Charge)
-        label: "Profit/MW ",
+        label: localization.profitMW,
         data: combinedProfit,
         borderColor: getColor(0), // Color of the line
         backgroundColor: getColor(0),
@@ -1016,7 +1017,7 @@ class GraphService {
       },
       {
         // First dataset (Charge)
-        label: "(Revenue - TC)/MW",
+        label: localization.revenueTCMW,
         data: combinedRevenueNotc,
         borderColor: getColor(7), // Color of the line
         backgroundColor: getColor(7),
@@ -1081,7 +1082,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1109,7 +1110,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Relative revenue/MW",
+            text: localization.relativeRevenueMW,
             font: {
               size: 16,
               weight: "bold",
@@ -1154,7 +1155,7 @@ class GraphService {
     let datasets = [
       {
         // First dataset (Charge)
-        label: "Revenue/MW ",
+        label: localization.revenueMW,
         data: revenueList,
         borderColor: getColor(2), // Color of the line
         backgroundColor: getColor(2),
@@ -1165,7 +1166,7 @@ class GraphService {
       },
       {
         // First dataset (Charge)
-        label: "Profit/MW ",
+        label: localization.profitMW,
         data: profitList,
         borderColor: getColor(0), // Color of the line
         backgroundColor: getColor(0),
@@ -1176,7 +1177,7 @@ class GraphService {
       },
       {
         // First dataset (Charge)
-        label: "(Revenue - TC)/MW",
+        label: localization.revenueTCMW,
         data: revenueList_notc,
         borderColor: getColor(7), // Color of the line
         backgroundColor: getColor(7),
@@ -1242,7 +1243,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "Revenue kEUR/MW",
+              text: localization.revenueMWCompUnit,
               align: "end",
             },
             ticks: {
@@ -1255,7 +1256,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1283,7 +1284,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Relative revenue/MW",
+            text: localization.relativeRevenueMW,
             font: {
               size: 16,
               weight: "bold",
@@ -1321,7 +1322,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Revenue",
+            label: localization.revenue,
             data: revenueList,
             borderColor: getColor(2), // Color of the line
             backgroundColor: getColor(2),
@@ -1330,7 +1331,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "Profit",
+            label: localization.profit,
             data: profitList,
             borderColor: getColor(0), // Color of the line
             backgroundColor: getColor(0),
@@ -1339,7 +1340,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "(Revenue - TC)",
+            label: localization.revenueTC,
             data: sortedRevenueListMinusTransport,
             borderColor: getColor(7), // Color of the line
             backgroundColor: getColor(7),
@@ -1354,7 +1355,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "Revenue kEUR", // Set the y-axis label here
+              text: localization.revenueCompUnit, // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -1367,7 +1368,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1391,7 +1392,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Absolute revenue",
+            text: localization.absRevenueTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -1432,7 +1433,7 @@ class GraphService {
         labels: newxAxisList,
         datasets: [
           {
-            label: "Rate of Change of Revenue",
+            label: localization.ROCRevenue,
             data: revenueRateList,
             borderColor: getColor(2),
             backgroundColor: getColor(2),
@@ -1440,7 +1441,7 @@ class GraphService {
             pointRadius: 4,
           },
           {
-            label: "Rate of Change of Profit",
+            label: localization.ROCProfit,
             data: profitRateList,
             borderColor: getColor(0),
             backgroundColor: getColor(0),
@@ -1449,7 +1450,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "Rate of Change of (Revenue - TC)",
+            label: localization.ROCTC,
             data: sortedRevenueListMinusTransportRate,
             borderColor: getColor(7), // Color of the line
             backgroundColor: getColor(7),
@@ -1464,7 +1465,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "Rate of Change (kEUR/MW^2)",
+              text: localization.ROCUnit,
               align: "end",
             },
             ticks: {
@@ -1477,7 +1478,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1500,7 +1501,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Rate of Change of Revenue and Profit",
+            text: localization.ROCTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -1534,7 +1535,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Charge peak (MW)",
+            label: localization.chargePeak,
             data: peak,
             borderColor: getColor(5), // Color of the line
             backgroundColor: getColor(5),
@@ -1562,7 +1563,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "Charge peak (MW)", // Set the y-axis label here
+              text: localization.chargePeak, // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -1575,7 +1576,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1598,7 +1599,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Optimized Yearly charge Peak (MW)",
+            text: localization.yearlyPeakTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -1632,7 +1633,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Share Max TC",
+            label: localization.shareTCLabel,
             data: shareTC,
             borderColor: getColor(8), // Color of the line
             backgroundColor: getColor(8),
@@ -1659,7 +1660,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1682,7 +1683,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Share Max possible Transport costs",
+            text: localization.shareTCTitle,
             font: {
               size: 16,
               weight: "bold",
@@ -1716,7 +1717,7 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: "Cycles",
+            label: localization.cycles,
             data: cycles,
             borderColor: getColor(1), // Color of the line
             backgroundColor: getColor(1),
@@ -1726,7 +1727,7 @@ class GraphService {
           },
           {
             // First dataset (Charge)
-            label: "Lifetime",
+            label: localization.lifetime,
             data: lifetime,
             borderColor: getColor(3), // Color of the line
             backgroundColor: getColor(3),
@@ -1755,7 +1756,7 @@ class GraphService {
             position: "right",
             title: {
               display: true,
-              text: "years",
+              text: localization.years,
               align: "end",
             },
             grid: {
@@ -1771,7 +1772,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: "Installed Battery (" + unit + ")", // Set the x-axis label here
+              text: localization.installedBattery + unit + ")", // Set the x-axis label here
               align: "end",
             },
             grid: {
@@ -1794,7 +1795,7 @@ class GraphService {
           },
           title: {
             display: true,
-            text: "Cycles and Lifetime",
+            text: localization.cyclesAndLifetime,
             font: {
               size: 16,
               weight: "bold",
@@ -1859,7 +1860,7 @@ class GraphService {
             type: "linear",
             title: {
               display: true,
-              text: `Installed Battery (${unit})`,
+              text: localization.installedBattery + unit + ")",
               align: "end",
             },
             grid: {

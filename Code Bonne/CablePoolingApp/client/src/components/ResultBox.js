@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Bar, Line } from "react-chartjs-2";
+import { localization } from "../localization/localization";
 import { formatNumbers } from "../utils";
 import GraphService from "./GraphService";
 
@@ -74,20 +75,20 @@ function ResultBox({
     <div className="content-box large">
       <div className="tabs-container">
         <button className={`tab ${activeTab === "tab1" ? "active" : ""}`} id="tab1" onClick={() => setActiveTab("tab1")}>
-          Input dataset
+          {localization.inputDataset}
         </button>
         <button className={`tab ${activeTab === "tab2" ? "active" : ""}`} id="tab2" onClick={() => setActiveTab("tab2")}>
-          Expenses
+          {localization.expenses}
         </button>
         <button className={`tab ${activeTab === "tab3" ? "active" : ""}`} id="tab3" onClick={() => setActiveTab("tab3")}>
-          Transport costs
+          {localization.transportCosts}
         </button>
         {Object.keys(inputSolver).length > 0 &&
           Object.values(inputSolver).some(
             (input) => input.power_output !== inputSolver[Object.keys(inputSolver)[0]].power_output && input.power_output !== 1
           ) && (
             <button className={`tab ${activeTab === "tab4" ? "active" : ""}`} id="tab4" onClick={() => setActiveTab("tab4")}>
-              Battery power comparison
+              {localization.batteryPowerComparison}
             </button>
           )}
         {Object.keys(inputSolver).length > 0 &&
@@ -95,7 +96,7 @@ function ResultBox({
             (input) => input.Bess_value !== inputSolver[Object.keys(inputSolver)[0]].Bess_value && input.power_output !== 1
           ) && (
             <button className={`tab ${activeTab === "tab5" ? "active" : ""}`} id="tab5" onClick={() => setActiveTab("tab5")}>
-              Battery depth comparison
+              {localization.batteryDepthComparison}
             </button>
           )}
         <div className="label_input corner-string">
@@ -107,7 +108,7 @@ function ResultBox({
         <div className="result-container">
           <div className="table-content">
             <div className="table-content-box">
-              <label className="subtitle-label">Markets & Renewables</label>
+              <label className="subtitle-label">{localization.inputDataset}</label>
 
               <div className="tabs-container">
                 {Object.keys(inputSolver).length > 1 &&
@@ -148,7 +149,7 @@ function ResultBox({
                             setActiveTaskID(field);
                           }}
                         >
-                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"}
                         </button>
                       );
                     })}
@@ -156,7 +157,7 @@ function ResultBox({
 
               {dataset[activeTaskID] && (
                 <div className="field-container">
-                  <label className="label_input">Day of year selector: </label>
+                  <label className="label_input">{localization.dayOfYearSelector}</label>
                   <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
                     -
                   </button>
@@ -170,54 +171,59 @@ function ResultBox({
               <hr />
 
               <label className="table-label">
-                <strong>Imbalance market</strong>
+                <strong>{localization.imbalanceMarket}</strong>
               </label>
 
               <label className="table-label">
-                Maximum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 0)}</strong>
+                {localization.maximum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 0)}</strong>
               </label>
               <label className="table-label">
-                Minimum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 1)}</strong>
-              </label>
-
-              <hr />
-
-              <label className="table-label">
-                <strong>Congestion market</strong>
-              </label>
-
-              <label className="table-label">
-                Maximum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 0)}</strong>
-              </label>
-              <label className="table-label">
-                Minimum (€): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 1)}</strong>
-              </label>
-              <label className="table-label">
-                Occurrence (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 2)}</strong>
+                {localization.minimum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 1)}</strong>
               </label>
 
               <hr />
 
               <label className="table-label">
-                <strong>Renewable generation</strong>
+                <strong>{localization.congestionMarket}</strong>
+              </label>
+
+              <label className="table-label">
+                {localization.maximum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 0)}</strong>
+              </label>
+              <label className="table-label">
+                {localization.minimum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 1)}</strong>
+              </label>
+              <label className="table-label">
+                {localization.occurence} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 2)}</strong>
+              </label>
+
+              <hr />
+
+              <label className="table-label">
+                <strong>{localization.renewableGeneration}</strong>
               </label>
 
               {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && dataset[activeTaskID].wind_generation && (
                 <div className="cost_container">
                   <label className="table-label">
-                    Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
+                    {localization.maxOdn}
+                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
                   </label>
                   <label className="table-label">
-                    Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
+                    {localization.minLdn}
+                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
                   </label>
                   <label className="table-label">
-                    Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
+                    {localization.average}
+                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
                   </label>
                   <label className="table-label">
-                    Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
+                    {localization.occurenceGenerating}
+                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
                   </label>
                   <label className="table-label">
-                    Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
+                    {localization.vollasturen}
+                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
                   </label>
                 </div>
               )}
@@ -225,23 +231,28 @@ function ResultBox({
               {dataset[activeTaskID] && dataset[activeTaskID].wind_generation && (
                 <>
                   <label className="table-label">
-                    <strong>Wind</strong>
+                    <strong>{localization.WindCheckbox}</strong>
                   </label>
                   <div className="cost_container">
                     <label className="table-label">
-                      Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 0)}</strong>
+                      {localization.maxOdn}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 0)}</strong>
                     </label>
                     <label className="table-label">
-                      Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 1)}</strong>
+                      {localization.minLdn}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 1)}</strong>
                     </label>
                     <label className="table-label">
-                      Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 2)}</strong>
+                      {localization.average}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 2)}</strong>
                     </label>
                     <label className="table-label">
-                      Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 3)}</strong>
+                      {localization.occurenceGenerating}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 3)}</strong>
                     </label>
                     <label className="table-label">
-                      Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 4)}</strong>
+                      {localization.vollasturen}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "windGenDetails", 4)}</strong>
                     </label>
                   </div>
                 </>
@@ -250,24 +261,25 @@ function ResultBox({
               {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && (
                 <>
                   <label className="table-label">
-                    <strong>Solar</strong>
+                    <strong>{localization.SolarCheckbox}</strong>
                   </label>
 
                   <div className="cost_container">
                     <label className="table-label">
-                      Maximum ~ODN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 0)}</strong>
+                      {localization.maxOdn} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 0)}</strong>
                     </label>
                     <label className="table-label">
-                      Minimum ~LDN (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 1)}</strong>
+                      {localization.minLdn} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 1)}</strong>
                     </label>
                     <label className="table-label">
-                      Average (MW): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 2)}</strong>
+                      {localization.average} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 2)}</strong>
                     </label>
                     <label className="table-label">
-                      Occurrence generating (%): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 3)}</strong>
+                      {localization.occurenceGenerating}{" "}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 3)}</strong>
                     </label>
                     <label className="table-label">
-                      Vollasturen (h): <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 4)}</strong>
+                      {localization.vollasturen} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "solarGenDetails", 4)}</strong>
                     </label>
                   </div>
                 </>
@@ -327,7 +339,7 @@ function ResultBox({
         <div className="result-container">
           <div className="table-content">
             <div className="table-content-box">
-              <label className="subtitle-label">Expenses</label>
+              <label className="subtitle-label">{localization.expenses}</label>
 
               <div className="tabs-container">
                 {Object.keys(inputSolver).length > 1 &&
@@ -376,7 +388,7 @@ function ResultBox({
 
               {calculatedExpensiveInfo[activeTaskID] && (
                 <div className="field-container">
-                  <label className="label_input">Day of year selector: </label>
+                  <label className="label_input">{localization.dayOfYearSelector} </label>
                   <button className="day-button" onClick={() => handleDayButtonClick(-1)}>
                     -
                   </button>
@@ -390,84 +402,85 @@ function ResultBox({
               <hr />
 
               <label className="table-label">
-                Total Revenue (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenue")}</strong>
+                {localization.totalRevenue} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenue")}</strong>
               </label>
 
               <label className="table-label">
-                Total Revenue (€/MW): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenueMW")}</strong>
+                {localization.totalRevenuePerMW} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotRevenueMW")}</strong>
               </label>
 
               <label className="table-label">
-                Total profits (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfits")}</strong>
+                {localization.totalProfits} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfits")}</strong>
               </label>
 
               <label className="table-label">
-                Total profits (€/MW): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfitsMW")}</strong>
+                {localization.totalProfitsPerMW} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotProfitsMW")}</strong>
               </label>
 
               <label className="table-label">
-                Total costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCosts")}</strong>
+                {localization.totalCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCosts")}</strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  Total charging costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCost")}</strong>
+                  {localization.totalChargingCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCost")}</strong>
                 </label>
                 <div className="cost_container">
                   <label className="table-label">
-                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
+                    {localization.imbalanceMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
                   </label>
                   <label className="table-label">
-                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
+                    {localization.congestionMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
                   </label>
                 </div>
                 <label className="table-label">
-                  Total discharging costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCost")}</strong>
+                  {localization.totalDischargingCosts}{" "}
+                  <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCost")}</strong>
                 </label>
                 <div className="cost_container">
                   <label className="table-label">
-                    Imbalance market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
+                    {localization.imbalanceMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
                   </label>
                   <label className="table-label">
-                    Congestion market (€): {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
+                    {localization.congestionMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
                   </label>
                 </div>
                 <label className="table-label">
-                  Total curtailment costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCurtailment")}</strong>
+                  {localization.totalCurtailmentCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCurtailment")}</strong>
                 </label>
                 <label className="table-label">
-                  Total transport costs (€): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
+                  {localization.totalTransportCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
                 </label>
               </div>
 
               <label className="table-label">
-                Bedrijfstijd, 600h norm (h): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "bedrijfstijd")}</strong>
+                {localization.operatingTime} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "bedrijfstijd")}</strong>
               </label>
 
               <label className="table-label">
-                Cycles: <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCycles")}</strong>
+                {localization.cycles} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCycles")}</strong>
               </label>
 
               <label className="table-label">
-                Lifespan (years): <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotLifespan")}</strong>
+                {localization.lifespan} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotLifespan")}</strong>
               </label>
 
               <hr />
 
               <label className="table-label">
-                Revenue Imbalance (€) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueImbalance")}</strong>
+                {localization.revenueImbalance} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueImbalance")}</strong>
               </label>
 
               <label className="table-label">
-                Revenue Congestion (€) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueCongestion")}</strong>
+                {localization.revenueCongestion} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "RevenueCongestion")}</strong>
               </label>
 
               <label className="table-label">
-                Power Imbalance (MW) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerImbalance")}</strong>
+                {localization.powerImbalance} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerImbalance")}</strong>
               </label>
 
               <label className="table-label">
-                Power Congestion (MW) <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerCongestion")}</strong>
+                {localization.powerCongestion} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "PowerCongestion")}</strong>
               </label>
             </div>
           </div>
@@ -586,7 +599,7 @@ function ResultBox({
         <div className="result-container">
           <div className="table-content">
             <div className="table-content-box">
-              <label className="subtitle-label">Transport costs</label>
+              <label className="subtitle-label">{localization.transportCosts}</label>
 
               <div className="tabs-container">
                 {Object.keys(inputSolver).length > 1 &&
@@ -634,37 +647,42 @@ function ResultBox({
               </div>
 
               <label className="table-label">
-                Realised charge peak (kW):
+                {localization.realisedChargePeak}
                 <br />
-                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak", null, null, " - of possible max peak")}</strong>
+                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "MaxPeak", null, null, localization.ofPossibleMaxPeak)}</strong>
               </label>
 
               <label className="table-label">
-                Realised transport costs (€):
+                {localization.realisedTransportCosts}
                 <br />
-                <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport", null, null, " - of possible max TCs")}</strong>
+                <strong>
+                  {safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotTransport", null, null, localization.ofPossibleMaxTCs)}
+                </strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  Realised KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWContract")}</strong>
+                  {localization.realisedChargePeak}
+                  <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWContract")}</strong>
                 </label>
 
                 <label className="table-label">
-                  Realised KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "totalKWMax")}</strong>{" "}
+                  {localization.realisedKWMax}
+                  <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "totalKWMax")}</strong>
                 </label>
+
                 <div className="table-style">
                   <table className="data-table">
                     <thead>
                       <tr>
                         <th className="cell-style">
-                          <span className="table-text">Weeks</span>
+                          <span className="table-text">{localization.weeks}</span>
                         </th>
                         <th className="cell-style">
-                          <span className="table-text">Chargepeak(kW)</span>
+                          <span className="table-text">{localization.chargePeak}</span>
                         </th>
                         <th className="cell-style">
-                          <span className="table-text">KWmax(€)</span>
+                          <span className="table-text">{localization.kwMaxCost}</span>
                         </th>
                       </tr>
                     </thead>
@@ -675,7 +693,9 @@ function ResultBox({
                         Array.from({ length: calculatedTransportCosts[activeTaskID].KWMax.length }).map((_, index) => (
                           <tr key={"transport" + index}>
                             <td className="cell-style">
-                              <span className="table-text">Week {index + 1}</span>
+                              <span className="table-text">
+                                {localization.week} {index + 1}
+                              </span>
                             </td>
                             <td className="cell-style">
                               <span className="table-text">
@@ -690,7 +710,7 @@ function ResultBox({
                       <tr className="cell-style thick-border-top">
                         <td className="cell-style">
                           <span className="table-text">
-                            <strong>Total</strong>
+                            <strong>{localization.total}</strong>
                           </span>
                         </td>
                         <td className="cell-style">
@@ -707,7 +727,7 @@ function ResultBox({
                       <tr className="cell-style thick-border-top">
                         <td className="cell-style">
                           <span className="table-text">
-                            <strong>Max</strong>
+                            <strong>{localization.max}</strong>
                           </span>
                         </td>
                         <td className="cell-style">
@@ -726,7 +746,7 @@ function ResultBox({
                 </div>
 
                 <label className="table-label">
-                  Vastrecht (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotVastrecht")}</strong>
+                  {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotVastrecht")}</strong>
                 </label>
               </div>
 
@@ -734,7 +754,7 @@ function ResultBox({
               <hr className="hr" />
 
               <label className="table-label">
-                Possible max transport costs [
+                {localization.possibleMaxTransportCosts} [
                 {Object.keys(inputSolver).length > 0
                   ? Math.min(parseFloat(inputSolver[activeTaskID].power_output), parseFloat(inputSolver[activeTaskID].grid_connection))
                   : ""}{" "}
@@ -743,31 +763,33 @@ function ResultBox({
 
               <div className="cost_container">
                 <label className="table-label">
-                  Possible max KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
+                  {localization.possibleMaxKWContract}{" "}
+                  <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  Possible max KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
+                  {localization.possibleMaxKWMax} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
                 </label>
               </div>
 
               <hr className="hr" />
 
               <label className="table-label">
-                Potential transport costs [{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialPeakSize")} MW] (€):{" "}
+                {localization.potentialTransportCosts} [{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialPeakSize")} MW] (€):{" "}
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialTotTransport")}</strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  Potential KWContract (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWContract")}</strong>
+                  {localization.potentialKWContract}{" "}
+                  <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  Potential KWMax (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWMax")}</strong>
+                  {localization.potentialKWMax} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWMax")}</strong>
                 </label>
               </div>
 
               <label className="table-label">
-                KWMax reduced due to weeks of lower grid charge (€): <br />
+                {localization.kwMaxReduced} <br />
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWMaxcostsreduceddueto")}</strong>
               </label>
             </div>
@@ -793,7 +815,9 @@ function ResultBox({
         <div className="result-container">
           <div className="table-content">
             <div className="table-content-box">
-              <label className="subtitle-label">{activeTab === "tab4" ? "Battery Power Comparison" : "Battery Depth Comparison"}</label>
+              <label className="subtitle-label">
+                {activeTab === "tab4" ? localization.batteryPowerComparison : localization.batteryDepthComparison}
+              </label>
 
               <div className="tabs-container">
                 {Object.keys(batteryComparisonGraphConfig).length > 0 &&
@@ -840,7 +864,7 @@ function ResultBox({
 
               {activeTab === "tab4" && activeBatteryYear !== yearComparisonName && (
                 <div className="field-container">
-                  <label className="label_input">Percentage threshold: </label>
+                  <label className="label_input">{localization.percentageThreshold}</label>
                   <button className="day-button" onClick={() => handleThresholdButtonClick(-1)}>
                     -
                   </button>
@@ -863,11 +887,11 @@ function ResultBox({
               {activeTab === "tab4" && activeBatteryYear !== yearComparisonName && (
                 <div className="cost_container">
                   <label className="table-label">
-                    Chosen battery size (MW): <strong>{safeRetrieveNested(batteryComparisonData[activeBatteryYear], "chosenBattery")}</strong>
+                    {localization.chosenBatterySize} <strong>{safeRetrieveNested(batteryComparisonData[activeBatteryYear], "chosenBattery")}</strong>
                   </label>
 
                   <label className="table-label">
-                    Respective Revenue/MW (kEUR/MW):{" "}
+                    {localization.respectiveRevenueMW}
                     <strong>{safeRetrieveNested(batteryComparisonData[activeBatteryYear], "chosenRevenueMW")}</strong>
                   </label>
                 </div>
@@ -876,17 +900,15 @@ function ResultBox({
               {activeTab === "tab5" && activeBatteryYear !== yearComparisonName && (
                 <>
                   <label className="table-label">
-                    <strong>C Ratios</strong>
+                    <strong>{localization.cratios}</strong>
                   </label>
 
                   <div className="cost_container">
                     {Object.entries(batteryComparisonData[activeBatteryYear].final_ratios).map(([key, ratio]) => (
                       <div key={key}>
-                        {" "}
                         <label className="table-label">
-                          <strong>{key}</strong>
+                          <strong>{key}: </strong> {localization.ratio} <strong>{formatNumbers(ratio)}</strong>
                         </label>
-                        <label className="table-label">Ratio: {formatNumbers(ratio)}</label>
                       </div>
                     ))}
                   </div>
