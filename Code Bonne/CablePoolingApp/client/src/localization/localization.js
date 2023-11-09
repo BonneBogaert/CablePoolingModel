@@ -1,6 +1,6 @@
 export const localization = {
   //--------------------HEADER LOCALES-------------------------
-  title: "Cable Pooling Model",
+  title: "Cable Pooling Dashboard",
   serverstatus: "Server status: ",
   VersionPre: "Version: ",
   Version: "1.5",
@@ -79,6 +79,7 @@ export const localization = {
   solveStatus4: "At least one Imbalance/Congestion must be checked",
   solveStatus5: "Server not online",
   solveStatus6: "Error: not allowed to solve, not all data is ready.",
+  solveStatus7: "No market data",
 
   //------RUN STATUS LOCALES------
   runStatus0: "Computation stopped.",

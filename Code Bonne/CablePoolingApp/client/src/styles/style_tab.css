@@ -20,7 +20,7 @@
   border: none;
   padding: var(--padding_small_h) var(--padding_small_w);
   border-radius: var(--padding_small_w);
-  background-color: var(--light_green);
+  background-color: rgba(255, 255, 255, 0.7);
   font-size: var(--font_text);
   color: black;
   cursor: pointer;
@@ -29,11 +29,11 @@
 }
 
 .tabscenario {
-  padding: var(--padding_small_h) var(--padding_small_w);
+  padding: var(--padding_scenario_h) var(--padding_tiny_w);
   border-radius: var(--padding_small_w);
   border: 1px solid darkgray;
   background-color: white;
-  font-size: var(--font_text);
+  font-size: var(--font_entry);
   color: black;
   cursor: pointer;
   transition: all 0.1s ease-in-out; /* Smoothens the transition */
@@ -66,10 +66,9 @@
 }
 
 .tab:hover {
-  background-color: var(--hover_green);
+  background-color: var(--light_green);
 }
 
 .tab.active {
-  background-color: white;
-  color: black;
+  background-color: var(--primary-light-green);
 }

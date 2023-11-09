@@ -913,7 +913,7 @@ function InputBox({
 
         {scenarios.map((scenario, scenarioIndex) =>
           activeTabInput === scenario ? (
-            <div key={scenario} className="scenario-box-color">
+            <div key={scenario} className="scenario-box">
               <div className="subtitle-label-wrapper">
                 <label className="subtitle-label">{scenario}</label>
                 {scenarios.length >= 2 && (
@@ -1022,8 +1022,6 @@ function InputBox({
                 </div>
               ))}
 
-              <hr />
-
               <div className="button-container">
                 <label className="button-label">{localization.renewableData}</label>
                 <input
@@ -1111,7 +1109,18 @@ function InputBox({
                       newIsYearMenuOpen[scenarioIndex] = !newIsYearMenuOpen[scenarioIndex];
                       setIsYearDataMenuOpen(newIsYearMenuOpen);
                     }}
-                    className={`dropdown-button`}
+                    className={`dropdown-button ${
+                      (!inputValuesList[scenarioIndex].imbalanceCongestionChecked[0] ||
+                        (inputValuesList[scenarioIndex].imbalanceCongestionChecked[0] &&
+                          inputValuesList[scenarioIndex].dataset.price_i_take &&
+                          inputValuesList[scenarioIndex].dataset.price_i_feed)) &&
+                      (!inputValuesList[scenarioIndex].imbalanceCongestionChecked[1] ||
+                        (inputValuesList[scenarioIndex].imbalanceCongestionChecked[1] &&
+                          inputValuesList[scenarioIndex].dataset.price_c &&
+                          inputValuesList[scenarioIndex].dataset.volume_c))
+                        ? ""
+                        : "action-needed-button"
+                    }`}
                   >
                     {selectedYearData[scenarioIndex]}
                   </button>
@@ -1150,11 +1159,7 @@ function InputBox({
                   </div>
                 </div>
                 <button
-                  className={`button ${
-                    inputValuesList[scenarioIndex].dataset.price_i_take && inputValuesList[scenarioIndex].dataset.price_i_feed
-                      ? ""
-                      : "action-needed-button"
-                  }`}
+                  className={`tabscenario`}
                   disabled={!inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]}
                   onClick={handleImportClick}
                 >
@@ -1184,9 +1189,7 @@ function InputBox({
                   </div>
                 </div>
                 <button
-                  className={`button ${
-                    inputValuesList[scenarioIndex].dataset.price_c && inputValuesList[scenarioIndex].dataset.volume_c ? "" : "action-needed-button"
-                  }`}
+                  className={`tabscenario`}
                   disabled={!inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]}
                   onClick={handleImportClick}
                 >

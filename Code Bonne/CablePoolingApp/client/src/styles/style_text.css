@@ -4,9 +4,9 @@
 }
 
 .entry_input_field {
-  width: 15%;
+  width: 12%;
   padding: var(--padding_tiny_h) var(--padding_tiny_w);
-  border: none;
+  border: 1px solid var(--darker_white);
   border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
   font-size: var(--font_entry);
   outline: none; /* This will remove the browser default outline on focus */

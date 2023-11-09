@@ -2,21 +2,22 @@
 
 :root {
   --primary-light-green: #a8e6cf;
-  --light_green: rgba(168, 230, 207, 0.4);
+  --light_green: rgba(168, 230, 207, 0.2);
   --primary-border-focus: 1px solid var(--primary-light-green);
-  --slider_dark_green: #54ad84;
+  --slider_dark_green: rgb(99, 189, 147);
 
-  --hover_green: #8bc4a9;
-  --light_green_box: rgba(168, 230, 207, 0.3);
+  --hover_green: #9de0c2;
+  --light_green_box: rgba(168, 230, 207, 0.25);
 
-  --cancel: rgba(255, 0, 0, 0.6);
-  --cancel_hover: rgba(255, 0, 0, 0.3);
-  --error: rgba(255, 69, 0, 0.6);
-  --error_hover: rgba(255, 69, 0, 0.3);
-  --action: rgba(255, 240, 108, 0.7);
-  --action_hover: rgba(255, 240, 108, 0.3);
-  --darker_white: #bbb;
+  --cancel: rgba(255, 77, 77, 0.6); /* Slightly darker red for better visibility */
+  --cancel_hover: rgba(255, 77, 77, 0.3);
+  --error: rgba(255, 105, 97, 0.6); /* A shade of red with a hint of orange for errors */
+  --error_hover: rgba(255, 105, 97, 0.3);
+  --action: rgba(255, 223, 186, 0.7); /* A softer, warmer yellow */
+  --action_hover: rgba(255, 223, 186, 0.3);
+  --darker_white: #c2c2c2; /* A slightly darker shade for contrast */
   --background: #f5f5f5;
+  --graph_background: rgba(168, 230, 207, 1);
 
   --padding_box_w: 2vw;
   --padding_large_w: 1.5vw;
@@ -34,6 +35,7 @@
   --padding_big_h: 1.2vh;
   --padding_medium_h: 0.9vh;
   --padding_small_h: 0.7vh;
+  --padding_scenario_h: 0.5vh;
   --padding_tiny_h: 0.3vh;
 
   --content_min_height: 90vh;
@@ -49,6 +51,8 @@
   --font_subtitle: 0.9vw;
   --font_text: 0.8vw;
   --font_entry: 0.7vw;
+
+  --min_graph_height: 200px;
 
   font-family: "Roboto", sans-serif;
 }
@@ -84,12 +88,12 @@ body {
 .content-box {
   padding: var(--padding_big_w);
   position: relative;
-  background-color: white;
 }
 
 .content-box.small {
   flex: 0 0 23%;
   overflow-y: hidden; /* Hide vertical scrollbar on the parent */
+  background-color: white;
 }
 
 .content-box.large {
@@ -146,9 +150,25 @@ body {
 }
 
 .graph-item.large {
-  width: 90%;
+  width: 100%;
+  height: 45vh; /* Adjust the height value as needed for your design */
+  min-height: var(--min_graph_height);
+  border: 1px solid var(--graph_background);
   box-sizing: border-box;
   position: relative;
+  padding: var(--padding_small_h);
+  margin-bottom: var(--padding_medium_w);
+}
+
+.graph-item.small {
+  width: 100%;
+  height: 35vh;
+  min-height: var(--min_graph_height);
+  border: 1px solid var(--graph_background);
+  box-sizing: border-box;
+  position: relative;
+  padding: var(--padding_small_h);
+  margin-bottom: var(--padding_medium_w);
 }
 
 .expand-icon {
@@ -183,7 +203,6 @@ body {
 }
 
 hr {
-  border: 1px solid var(--darker_white);
   margin-top: var(--padding_small_h);
   margin-bottom: var(--padding_small_h);
   margin-right: var(--padding_box_w);
@@ -214,11 +233,11 @@ hr {
   border-bottom: 1px solid darkgray;
 }
 
-.scenario-box-color {
+.scenario-box {
   padding: var(--padding_medium_w);
-  background-color: var(--light_green_box);
   border-bottom: 1px solid darkgray;
-  max-height: calc(67vh); /* Set maximum height */
+  border-top: 1px solid darkgray;
+  max-height: calc(69vh); /* Set maximum height */
   overflow-y: auto; /* Enable scrollbar when content overflows */
   box-sizing: border-box; /* Include padding and borders in the height calculation */
 }

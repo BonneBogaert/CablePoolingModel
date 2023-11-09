@@ -25,7 +25,6 @@ import { localization } from "./localization/localization";
 //5. Find one more good solver
 //6. Good cleanup of variables after server run
 //enter inputs when loading last results
-//font and size graphs, graph scaling when screen scales
 
 //NICE TO HAVE
 //Cancel button
@@ -34,6 +33,7 @@ import { localization } from "./localization/localization";
 //check status codes for api requests
 //Icon?
 //TODO: TCs in file so that people can change it
+//relative point
 
 // The main component for the web application
 function WebApp() {
@@ -133,11 +133,16 @@ function WebApp() {
       let incompleteParams = false;
       let atLeastOneImbalanceCongestionChecked = false;
       let notAllowedReason = "";
+      let atLeastOneMarket = false;
 
       newList.forEach((inputValues) => {
         allParamsValid = inputValues.batteryparams.every((param) => {
           return (!isNaN(parseFloat(param.value)) && isFinite(param.value)) || (!isNaN(parseFloat(param.placeholder)) && isFinite(param.placeholder));
         });
+
+        atLeastOneMarket =
+          (inputValues.dataset.price_i_take !== null && inputValues.dataset.price_i_feed !== null) ||
+          (inputValues.dataset.price_c !== null && inputValues.dataset.volume_c !== null);
 
         // Check if any params are incomplete
         incompleteParams = inputValues.batteryparams.some((param) => {
@@ -154,6 +159,11 @@ function WebApp() {
 
         if (!allParamsValid) {
           notAllowedReason = localization.solveStatus2;
+          return;
+        }
+
+        if (!atLeastOneMarket) {
+          notAllowedReason = localization.solveStatus7;
           return;
         }
       });
@@ -175,7 +185,15 @@ function WebApp() {
         notAllowedReason = localization.solveStatus5;
       }
 
-      if (areAllModelImported && solver && newIsServerRunning && allParamsValid && !incompleteParams && atLeastOneImbalanceCongestionChecked) {
+      if (
+        areAllModelImported &&
+        solver &&
+        newIsServerRunning &&
+        allParamsValid &&
+        !incompleteParams &&
+        atLeastOneImbalanceCongestionChecked &&
+        atLeastOneMarket
+      ) {
         //check if type of isSolving is a string
         if (typeof isSolving === "string") {
           setIsSolving(1);
@@ -1139,6 +1157,17 @@ function WebApp() {
       }
     }
   }, [calculatedExpensiveInfo, inputSolver, intersectionXByYear]);
+
+  useEffect(() => {
+    // Call this function to set the initial size and also on window resize
+    GraphService.updateChartJSFontSize();
+    window.addEventListener("resize", GraphService.updateChartJSFontSize);
+
+    // Cleanup the event listener when the component unmounts
+    return () => {
+      window.removeEventListener("resize", GraphService.updateChartJSFontSize);
+    };
+  }, []);
 
   //-------------------------------RENDER---------------------------------------
   return (

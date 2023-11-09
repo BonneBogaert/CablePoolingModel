@@ -31,8 +31,34 @@ ChartJS.register(
   ChartDataLabels,
   Annotation
 );
+ChartJS.defaults.font.family = '"Roboto", sans-serif'; // Set Roboto as the default font for all charts
+
+function calculateFontSize(chartContainer) {
+  const baseSize = 18; // Base font size at a standard width (e.g., 1024px)
+  return (chartContainer.offsetWidth / 1024) * baseSize; // Calculate the scaled font size
+}
+
+function calculateTitleFontSize(chartContainer) {
+  const baseTitleFontSize = 30; // Base font size for titles
+  return (chartContainer.offsetWidth / 1024) * baseTitleFontSize; // Adjusts the title size relative to the width of the container
+}
 
 class GraphService {
+  // A function to update global ChartJS font sizes
+  static updateChartJSFontSize() {
+    const chartContainer = document.querySelector(".graph-content"); // Replace with your actual chart container selector
+    if (chartContainer) {
+      console.log("Updating ChartJS font size...");
+      const fontSize = calculateFontSize(chartContainer);
+      ChartJS.defaults.font.size = fontSize;
+
+      ChartJS.defaults.plugins.datalabels.font.size = fontSize;
+
+      const titleFontSize = calculateTitleFontSize(chartContainer);
+      ChartJS.defaults.plugins.title.font.size = titleFontSize;
+    }
+  }
+
   // Method to get the configuration for the KWMax Bar Chart
   static ChargePeakBarChart(calculatedTransportCosts) {
     if (![calculatedTransportCosts].every(isNotNullOrUndefined) || Object.keys(calculatedTransportCosts).length === 0) {
@@ -72,6 +98,8 @@ class GraphService {
         datasets: allDatasets,
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -107,7 +135,6 @@ class GraphService {
             display: true,
             text: localization.chargePeakTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
           },
@@ -152,6 +179,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -190,7 +219,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + localization.imbalanceTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -236,6 +264,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           yLeft: {
             type: "linear",
@@ -285,7 +315,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + localization.congestionTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -355,6 +384,8 @@ class GraphService {
         datasets: datasetsGraph,
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -393,7 +424,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + localization.renGenTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -435,6 +465,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -474,7 +506,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + localization.socTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -527,6 +558,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -565,7 +598,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + localization.MarketResultsTitlePre + label + localization.MarketResultsTitlePost,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -657,6 +689,8 @@ class GraphService {
         datasets: datasetsGraph,
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -695,7 +729,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + ": Comparison charging source per PTU",
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -747,6 +780,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -785,7 +820,6 @@ class GraphService {
             display: true,
             text: dayOfYearToDate(day) + localization.revenueProfitTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -821,6 +855,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             title: {
@@ -858,7 +894,6 @@ class GraphService {
             display: true,
             text: localization.revenueTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
           },
@@ -899,6 +934,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -928,7 +965,6 @@ class GraphService {
             display: true,
             text: localization.revenuePowerTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
           },
@@ -1065,6 +1101,8 @@ class GraphService {
         datasets: data,
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1112,7 +1150,6 @@ class GraphService {
             display: true,
             text: localization.relativeRevenueMW,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1238,6 +1275,8 @@ class GraphService {
         datasets: datasets,
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1286,7 +1325,6 @@ class GraphService {
             display: true,
             text: localization.relativeRevenueMW,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1350,6 +1388,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1394,7 +1434,6 @@ class GraphService {
             display: true,
             text: localization.absRevenueTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1460,6 +1499,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1503,7 +1544,6 @@ class GraphService {
             display: true,
             text: localization.ROCTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1558,6 +1598,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1601,7 +1643,6 @@ class GraphService {
             display: true,
             text: localization.yearlyPeakTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1643,6 +1684,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1685,7 +1728,6 @@ class GraphService {
             display: true,
             text: localization.shareTCTitle,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1738,6 +1780,8 @@ class GraphService {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           yLeft: {
             type: "linear",
@@ -1797,7 +1841,6 @@ class GraphService {
             display: true,
             text: localization.cyclesAndLifetime,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1842,6 +1885,8 @@ class GraphService {
         datasets: data,
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
           y: {
             min: 0,
@@ -1882,7 +1927,6 @@ class GraphService {
             display: true,
             text: title,
             font: {
-              size: 16,
               weight: "bold",
             },
             position: "top",
@@ -1895,4 +1939,5 @@ class GraphService {
     };
   }
 }
+
 export default GraphService;

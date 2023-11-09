@@ -529,7 +529,7 @@ function ResultBox({
                 inputSolver[activeTaskID].imbalanceCongestionChecked[0] &&
                 expenseGraphConfigs[activeTaskID] &&
                 expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig && (
-                  <div className="graph-item large">
+                  <div className="graph-item small">
                     <Bar
                       data={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.data}
                       options={expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig.options}
@@ -546,7 +546,7 @@ function ResultBox({
                 inputSolver[activeTaskID].imbalanceCongestionChecked[1] &&
                 expenseGraphConfigs[activeTaskID] &&
                 expenseGraphConfigs[activeTaskID].CongestionChargingConfig && (
-                  <div className="graph-item large">
+                  <div className="graph-item small">
                     <Bar
                       data={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.data}
                       options={expenseGraphConfigs[activeTaskID].CongestionChargingConfig.options}
@@ -560,7 +560,7 @@ function ResultBox({
                   </div>
                 )}
               {expenseGraphConfigs[activeTaskID] && expenseGraphConfigs[activeTaskID].revenueprofit && (
-                <div className="graph-item large">
+                <div className="graph-item small">
                   <Bar
                     data={expenseGraphConfigs[activeTaskID].revenueprofit.data}
                     options={expenseGraphConfigs[activeTaskID].revenueprofit.options}
@@ -904,13 +904,14 @@ function ResultBox({
                   </label>
 
                   <div className="cost_container">
-                    {Object.entries(batteryComparisonData[activeBatteryYear].final_ratios).map(([key, ratio]) => (
-                      <div key={key}>
-                        <label className="table-label">
-                          <strong>{key}: </strong> {localization.ratio} <strong>{formatNumbers(ratio)}</strong>
-                        </label>
-                      </div>
-                    ))}
+                    {batteryComparisonData[activeBatteryYear].final_ratios &&
+                      Object.entries(batteryComparisonData[activeBatteryYear].final_ratios).map(([key, ratio]) => (
+                        <div key={key}>
+                          <label className="table-label">
+                            <strong>{key}: </strong> {localization.ratio} <strong>{formatNumbers(ratio)}</strong>
+                          </label>
+                        </div>
+                      ))}
                   </div>
                 </>
               )}
@@ -934,7 +935,7 @@ function ResultBox({
                 </div>
               )}
               {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice && (
-                <div className="graph-item large">
+                <div className="graph-item small">
                   <Bar
                     data={batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice.data}
                     options={batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice.options}
@@ -976,7 +977,7 @@ function ResultBox({
                 </div>
               )}
               {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation && (
-                <div className="graph-item large">
+                <div className="graph-item small">
                   <Line
                     data={batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation.data}
                     options={batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation.options}
@@ -990,7 +991,7 @@ function ResultBox({
                 </div>
               )}
               {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation && (
-                <div className="graph-item large">
+                <div className="graph-item small">
                   <Line
                     data={batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation.data}
                     options={batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation.options}
@@ -1004,7 +1005,7 @@ function ResultBox({
                 </div>
               )}
               {batteryComparisonGraphConfig[activeBatteryYear] && batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation && (
-                <div className="graph-item large">
+                <div className="graph-item small">
                   <Line
                     data={batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation.data}
                     options={batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation.options}

@@ -1,25 +1,28 @@
 .graph-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: white; /* semi-transparent white */
-    z-index: 9999; /* make sure it's on top */
-    display: flex;
-    flex-direction: column;
-    align-items: center;  /* center children horizontally */
-    justify-content: center; /* center children vertically */
-  }
-  
-  .expanded-graph {
-    width: 65%;
-  }
-  
-  .close-button {
-    position: absolute;
-    top: var(--expand_icon_width);
-    right: var(--expand_icon_width);
-    z-index: 10000;
-  }
-  
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: white; /* semi-transparent white */
+  z-index: 9999; /* make sure it's on top */
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* center children horizontally */
+  justify-content: center; /* center children vertically */
+}
+
+.expanded-graph {
+  width: 65%;
+  height: 65vh; /* Adjust the height value as needed for your design */
+  min-height: var(--min_graph_height);
+  box-sizing: border-box;
+  position: relative;
+}
+
+.close-button {
+  position: absolute;
+  top: var(--expand_icon_width);
+  right: var(--expand_icon_width);
+  z-index: 10000;
+}

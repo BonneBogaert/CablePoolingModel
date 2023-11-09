@@ -89,7 +89,7 @@ export function getColor(index) {
     "rgba(153, 102, 255, 0.5)", // Purple
     "rgba(255, 159, 64, 0.5)", // Orange
     "rgba(99, 132, 255, 0.5)", // Light Blue
-    "rgba(192, 192, 75, 0.5)", // Light Green
+    "rgba(118, 215, 196, 0.5)",
     "rgba(255, 102, 153, 0.5)", // Pink
     "rgba(128, 0, 0, 0.5)", // Maroon
   ];
