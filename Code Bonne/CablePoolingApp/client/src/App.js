@@ -22,18 +22,22 @@ import { localization } from "./localization/localization";
 //Shift + Alt + F
 
 //TODO: last weeks
-//5. Find one more good solver
+//5. Find one more good solver?
 //6. Good cleanup of variables after server run
 //enter inputs when loading last results
+//solving not possible when too much or no battery, retry after
 
 //NICE TO HAVE
 //Cancel button
 //run statii
-//logging inputs with ID to server
-//check status codes for api requests
+//logging inputs with ID to server with export file name - or better just import the whole doc
+//check status codes for api requests fetch and response
 //Icon?
-//TODO: TCs in file so that people can change it
-//relative point
+//TCs in file so that people can change it
+
+//FUTURE
+//niet realiseerbare revenues, 55% van optimizer MWH, toevoegen van lijn in grafiek factor 50 en 60 tov 2022
+//30% tussen 2021 en 2022 en daarvan 55%
 
 // The main component for the web application
 function WebApp() {
@@ -106,9 +110,6 @@ function WebApp() {
 
   //intersection points batterysize comparison
   const [intersectionSelector, setIntersectionSelector] = useState(90); // Selector for threshold value
-  // Initialize state variables to hold intersections per year
-  const [intersectionXByYear, setIntersectionXByYear] = useState({});
-  const [intersectionYByYear, setIntersectionYByYear] = useState({});
 
   //Battery power/depth comparison
   const [batteryComparisonData, setBatteryComparisonData] = useState({}); //Data for battery comparison graph
@@ -272,6 +273,7 @@ function WebApp() {
           setIsServerRunning(false);
           throw new Error(localization.serverStatus0);
         }
+        setIsServerRunning(true);
         return response.json();
       })
       .then((data) => {
@@ -515,6 +517,29 @@ function WebApp() {
         //charging source
         const renewableGeneration = dataset[taskId].renewable_generation;
 
+        const ChargingRenewable = taskResults.charge_i.map((val, index) => {
+          const chargeI = val || 0;
+          const chargeC = taskResults.charge_c[index] || 0;
+          const dischargeI = taskResults.discharge_i[index] || 0;
+          const dischargeC = taskResults.discharge_c[index] || 0;
+
+          if (chargeI === 0 && chargeC === 0) {
+            return 0;
+          }
+
+          let totalChargeNeed = chargeI + chargeC - dischargeI - dischargeC;
+
+          if (totalChargeNeed < 0 || renewableGeneration[index] < 0) {
+            totalChargeNeed = 0;
+          }
+
+          if (totalChargeNeed <= renewableGeneration[index]) {
+            return totalChargeNeed;
+          }
+
+          return renewableGeneration[index];
+        });
+
         const chargingGridtemp = taskResults.charge_i.map((val, index) => {
           const chargeI = val || 0;
           const chargeC = taskResults.charge_c[index] || 0;
@@ -540,29 +565,6 @@ function WebApp() {
 
           // If renewable generation is not sufficient, charge the remaining from the grid., negative
           return renewableGeneration[index] - totalChargeNeed;
-        });
-
-        const ChargingRenewable = taskResults.charge_i.map((val, index) => {
-          const chargeI = val || 0;
-          const chargeC = taskResults.charge_c[index] || 0;
-          const dischargeI = taskResults.discharge_i[index] || 0;
-          const dischargeC = taskResults.discharge_c[index] || 0;
-
-          if (chargeI === 0 && chargeC === 0) {
-            return 0;
-          }
-
-          let totalChargeNeed = chargeI + chargeC - dischargeI - dischargeC;
-
-          if (totalChargeNeed < 0) {
-            totalChargeNeed = 0;
-          }
-
-          if (totalChargeNeed <= renewableGeneration[index]) {
-            return totalChargeNeed;
-          }
-
-          return renewableGeneration[index];
         });
 
         let cumulativeRevenuePerMW = 0;
@@ -595,8 +597,7 @@ function WebApp() {
 
         let bedrijfstijd = 0;
         if (allTransportInfo[taskId].MaxPeak[0] !== 0) {
-          bedrijfstijd =
-            (sumIgnoreNull(taskResults.charge_i) + sumIgnoreNull(taskResults.charge_c)) / ((allTransportInfo[taskId].MaxPeak[0] / 1000) * 4);
+          bedrijfstijd = sumIgnoreNull(chargingGridtemp) / ((allTransportInfo[taskId].MaxPeak[0] / 1000) * 4);
         }
 
         computedResultsByTaskId[taskId] = {
@@ -645,7 +646,9 @@ function WebApp() {
 
     const revenueMWList = {};
     const absRevenueList = {};
-    let xAxisListAll;
+    let xAxisListAll = {};
+    let intersectionXByYear = {};
+    let intersectionYByYear = {};
 
     for (let taskId in inputSolver) {
       const year = inputSolver[taskId].yearDataset;
@@ -742,7 +745,25 @@ function WebApp() {
 
       revenueMWList[year] = sortedRevenueMWListMinusTransport;
       absRevenueList[year] = sortedRevenueListMinusTransport;
-      xAxisListAll = sortedxAxisList;
+      xAxisListAll[year] = sortedxAxisList;
+
+      const { RevenuePercentRelationConfig, intersectionX_temp } = GraphService.RevenuePercentRelation(
+        sortedRevenueMWList,
+        sortedProfitMWList,
+        sortedRevenueMWListMinusTransport,
+        sortedxAxisList,
+        intersectionSelector,
+        state
+      );
+
+      const { RevenueRelationConfig, intersectionY_temp } = GraphService.RevenueRelation(
+        sortedRevenueMWList,
+        sortedProfitMWList,
+        sortedRevenueMWListMinusTransport,
+        sortedxAxisList,
+        intersectionX_temp,
+        state
+      );
 
       // Now that the data for this year is sorted, you can generate graph configurations for this year
       graphConfigByYear[year] = {
@@ -755,38 +776,51 @@ function WebApp() {
           sortedxAxisList,
           state
         ),
-        revenuePercentRelation: GraphService.RevenuePercentRelation(
-          sortedRevenueMWList,
-          sortedProfitMWList,
-          sortedRevenueMWListMinusTransport,
-          sortedxAxisList,
-          setIntersectionXByYear,
-          year,
-          intersectionSelector,
-          state
-        ),
-        revenueRelation: GraphService.RevenueRelation(
-          sortedRevenueMWList,
-          sortedProfitMWList,
-          sortedRevenueMWListMinusTransport,
-          sortedxAxisList,
-          intersectionXByYear[year],
-          setIntersectionYByYear,
-          year,
-          state
-        ),
+        revenuePercentRelation: RevenuePercentRelationConfig,
+        revenueRelation: RevenueRelationConfig,
         yearlyPeakRelation: GraphService.YearlyPeakRelation(sortedYearlyPeakList, sortedxAxisList, state),
         ShareTCRelation: GraphService.ShareTCRelation(sortedShareTCList, sortedxAxisList, state),
         cyclesRelation: GraphService.CyclesGraph(sortedCycles, sortedLifetime, sortedxAxisList, state),
       };
+
+      intersectionXByYear[year] = intersectionX_temp;
+      intersectionYByYear[year] = intersectionY_temp;
     }
 
-    //if there are more than 1 years, add a graph for all years combined
+    const combinedXAxisList = Object.values(xAxisListAll)
+      .flat() // Flatten all year arrays into one
+      .filter((value, index, self) => self.indexOf(value) === index) // Filter out duplicates
+      .sort((a, b) => a - b); // Sort the list
+
+    const adjustRevenueLists = (revenueList) => {
+      Object.keys(revenueList).forEach((year) => {
+        const yearXValues = xAxisListAll[year];
+        const adjustedYearData = combinedXAxisList.map((xValue) =>
+          yearXValues.includes(xValue) ? revenueList[year][yearXValues.indexOf(xValue)] : null
+        );
+        revenueList[year] = adjustedYearData;
+      });
+    };
+
+    adjustRevenueLists(revenueMWList);
+    adjustRevenueLists(absRevenueList);
 
     if (Object.keys(graphConfigByYear).length > 1) {
       graphConfigByYear[localization.yearComparison] = {
-        revenueMW: GraphService.generateLineConfig(revenueMWList, xAxisListAll, state, localization.revenueMWComp, localization.revenueMWCompUnit),
-        revenueAbs: GraphService.generateLineConfig(absRevenueList, xAxisListAll, state, localization.absrevenueComp, localization.revenueCompUnit),
+        revenueMW: GraphService.generateLineConfig(
+          revenueMWList,
+          combinedXAxisList,
+          state,
+          localization.revenueMWComp,
+          localization.revenueMWCompUnit
+        ),
+        revenueAbs: GraphService.generateLineConfig(
+          absRevenueList,
+          combinedXAxisList,
+          state,
+          localization.absrevenueComp,
+          localization.revenueCompUnit
+        ),
       };
     }
 
@@ -1156,7 +1190,7 @@ function WebApp() {
         console.log("No battery comparison needed");
       }
     }
-  }, [calculatedExpensiveInfo, inputSolver, intersectionXByYear]);
+  }, [calculatedExpensiveInfo, inputSolver, intersectionSelector]);
 
   useEffect(() => {
     // Call this function to set the initial size and also on window resize

@@ -197,6 +197,7 @@ export const localization = {
   weeks: "Weeks",
   week: "Week",
   chargePeak: "Chargepeak(kW)",
+  chargepeakMW: "Chargepeak(MW)",
   kwMaxCost: "KWmax(€)",
   max: "Max",
   ofPossibleMaxTCs: " - of possible max TCs",
@@ -219,4 +220,6 @@ export const localization = {
   respectiveRevenueMW: "Respective Revenue/MW (kEUR/MW): ",
   cratios: "C ratios: ",
   ratio: "Ratio",
+  cyclesGraph: "Cycles",
+  lifetimeGraph: "Lifetime",
 };

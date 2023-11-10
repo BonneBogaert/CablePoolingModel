@@ -2,7 +2,7 @@
 
 :root {
   --primary-light-green: #a8e6cf;
-  --light_green: rgba(168, 230, 207, 0.2);
+  --light_green: rgba(168, 230, 207, 0.4);
   --primary-border-focus: 1px solid var(--primary-light-green);
   --slider_dark_green: rgb(99, 189, 147);
 

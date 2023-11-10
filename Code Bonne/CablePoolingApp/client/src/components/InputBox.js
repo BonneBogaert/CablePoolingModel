@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import States from "../States";
 import requestModel from "../model/requestModel";
@@ -61,8 +61,10 @@ function InputBox({
   const [scenarios, setScenarios] = useState([localization.mainScenario]);
   const [activeTabInput, setActiveTabInput] = useState(localization.mainScenario);
 
+  const containerRef = useRef(null);
+
   //-------------------------------HANDLERS---------------------------------------
-  const changeInputValues = (scenarioIndex, changes) => {
+  const changeInputValues = (scenarioIndex, changes, canbeNull = null) => {
     // Make a copy of the inputValuesList
     const newInputValuesList = [...inputValuesList];
 
@@ -74,7 +76,7 @@ function InputBox({
       // If 'dataset' changes are specified, update the nested properties
       for (const key in changes.dataset) {
         // Only update the property if the new value is not null
-        if (changes.dataset[key] !== null) {
+        if (changes.dataset[key] !== null || canbeNull) {
           scenario.dataset[key] = changes.dataset[key];
         }
       }
@@ -189,10 +191,12 @@ function InputBox({
         if (response.status === 200) {
           const contentType = response.headers.get("content-type");
           if (contentType && contentType.includes("application/json")) {
+            setIsServerRunning(true);
             return response.json();
           } else if (response.status === 500) {
             throw new Error(localization.serverStatus0);
           } else {
+            setIsServerRunning(false);
             throw new Error(localization.serverStatus4);
           }
         } else {
@@ -252,14 +256,15 @@ function InputBox({
         if (response.status === 200) {
           const contentType = response.headers.get("content-type");
           if (contentType && contentType.includes("application/json")) {
+            setIsServerRunning(true);
             return response.json();
           } else {
             throw new Error(localization.serverStatus4);
           }
         } else if (response.status === 500) {
-          //setIsServerRunning(false);
           throw new Error(localization.serverStatus0);
         } else {
+          setIsServerRunning(false);
           throw new Error(localization.serverStatus1);
         }
       })
@@ -501,10 +506,14 @@ function InputBox({
         .then((response) => {
           console.log("response", response);
           if (response.status === 500) {
-            setIsServerRunning(false);
             throw new Error(localization.serverStatus0);
-          } //TODO:more codes
+          } else if (response.status === 404) {
+            setIsServerRunning(false);
+            throw new Error(localization.serverStatus7);
+          }
+          //TODO:more codes
 
+          setIsServerRunning(true);
           return response.json(); // Return the Promise here
         })
         .then((data) => {
@@ -523,6 +532,7 @@ function InputBox({
               .then((response) => {
                 if (response.status === 404) {
                   console.log("Session not found. Stopping polling.");
+                  setIsServerRunning(false);
                   clearInterval(interval); // Stop polling
                   return Promise.reject(localization.serverStatus7);
                 } else if (response.status === 500) {
@@ -531,6 +541,7 @@ function InputBox({
                   setIsServerRunning(false);
                   return Promise.reject(localization.serverStatus0);
                 }
+                setIsServerRunning(true);
                 return response.json();
               })
               .then((Data) => {
@@ -683,23 +694,25 @@ function InputBox({
     newIsYearDataMenuOpen[scenarioIndex] = false;
     setIsYearDataMenuOpen(newIsYearDataMenuOpen);
 
-    changeInputValues(scenarioIndex, {
-      YearDataset: option,
-      dataset: {
-        price_i_take: null,
-        price_i_feed: null,
-        price_c: null,
-        volume_c: null,
+    changeInputValues(
+      scenarioIndex,
+      {
+        YearDataset: option,
+        dataset: {
+          price_i_take: null,
+          price_i_feed: null,
+          price_c: null,
+          volume_c: null,
+        },
       },
-    });
+      true
+    );
 
-    if (isServerRunning) {
-      if (inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]) {
-        handleENTSOEclick(scenarioIndex, option);
-      }
-      if (inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]) {
-        handleGOPACSclick(scenarioIndex, option);
-      }
+    if (inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]) {
+      handleENTSOEclick(scenarioIndex, option);
+    }
+    if (inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]) {
+      handleGOPACSclick(scenarioIndex, option);
     }
   };
 
@@ -891,11 +904,18 @@ function InputBox({
     event.target.value = null;
   };
 
+  useEffect(() => {
+    // This will scroll the container to the end whenever the scenarios array changes
+    if (containerRef.current) {
+      containerRef.current.scrollLeft = containerRef.current.scrollWidth;
+    }
+  }, [scenarios]); // Dependency array includes scenarios
+
   //-------------------------------RENDER---------------------------------------
   return (
     <div className="content-box small">
       <div className="box-content">
-        <div className="tabs-container">
+        <div className="tabs-container" ref={containerRef}>
           {scenarios.map((scenario, index) => (
             <button
               key={index}
@@ -1023,83 +1043,6 @@ function InputBox({
               ))}
 
               <div className="button-container">
-                <label className="button-label">{localization.renewableData}</label>
-                <input
-                  type="file"
-                  id="fileInput"
-                  style={{ display: "none" }}
-                  accept=".xlsx,.csv"
-                  onChange={(event) => handleFileChange(scenarioIndex, event)}
-                />
-                <button
-                  className={`button ${inputValuesList[scenarioIndex].dataset.renewable_generation ? "" : "action-needed-button"}`}
-                  onClick={handleImportClick}
-                >
-                  {buttonText[scenarioIndex]}
-                </button>
-              </div>
-
-              <div className="checkbox-group-container">
-                {inputValuesList[scenarioIndex].dataset.wind_generation && (
-                  <>
-                    <label className="label_input" htmlFor="customCheckboxWind">
-                      {localization.WindCheckbox}
-                    </label>
-                    <div className="checkbox-container">
-                      <input
-                        type="checkbox"
-                        id="customCheckboxWind"
-                        className="styled-checkbox"
-                        disabled={false}
-                        defaultChecked={inputValuesList[scenarioIndex].windSolarChecked[0]}
-                        onChange={checkBox(scenarioIndex, 0, true)}
-                      />
-                    </div>
-                  </>
-                )}
-
-                {inputValuesList[scenarioIndex].dataset.solar_generation && (
-                  <>
-                    <label className="label_input" htmlFor="customCheckboxSolar">
-                      {localization.SolarCheckbox}
-                    </label>
-                    <div className="checkbox-container">
-                      <input
-                        type="checkbox"
-                        id="customCheckboxSolar"
-                        className="styled-checkbox"
-                        disabled={false}
-                        defaultChecked={inputValuesList[scenarioIndex].windSolarChecked[1]}
-                        onChange={checkBox(scenarioIndex, 1, true)}
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className={`field-container`}>
-                <label className="label_input">{inputValuesList[scenarioIndex].batteryparams[9].label}</label>
-                <input
-                  className="entry_input_field"
-                  type="number"
-                  id={`input9`}
-                  placeholder={inputValuesList[scenarioIndex].batteryparams[9].placeholder}
-                  value={inputValuesList[scenarioIndex].batteryparams[9].value}
-                  onChange={(event) => handleInputChange(scenarioIndex, 9, event)}
-                  onInput={(event) => {
-                    const value = event.target.value;
-                    if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
-                      event.target.setCustomValidity("Only decimal numbers are allowed.");
-                    } else {
-                      event.target.setCustomValidity("");
-                    }
-                  }}
-                  pattern="^[0-9]*[.,]?[0-9]*$"
-                  title="Only decimal numbers are allowed"
-                />
-              </div>
-
-              <div className="button-container">
                 <label className="button-label">{localization.year}</label>
 
                 <div className="dropdown-menu">
@@ -1195,6 +1138,83 @@ function InputBox({
                 >
                   {localization.import}
                 </button>
+              </div>
+
+              <div className="button-container">
+                <label className="button-label">{localization.renewableData}</label>
+                <input
+                  type="file"
+                  id="fileInput"
+                  style={{ display: "none" }}
+                  accept=".xlsx,.csv"
+                  onChange={(event) => handleFileChange(scenarioIndex, event)}
+                />
+                <button
+                  className={`button ${inputValuesList[scenarioIndex].dataset.renewable_generation ? "" : "action-needed-button"}`}
+                  onClick={handleImportClick}
+                >
+                  {buttonText[scenarioIndex]}
+                </button>
+              </div>
+
+              <div className="checkbox-group-container">
+                {inputValuesList[scenarioIndex].dataset.wind_generation && (
+                  <>
+                    <label className="label_input" htmlFor="customCheckboxWind">
+                      {localization.WindCheckbox}
+                    </label>
+                    <div className="checkbox-container">
+                      <input
+                        type="checkbox"
+                        id="customCheckboxWind"
+                        className="styled-checkbox"
+                        disabled={false}
+                        defaultChecked={inputValuesList[scenarioIndex].windSolarChecked[0]}
+                        onChange={checkBox(scenarioIndex, 0, true)}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {inputValuesList[scenarioIndex].dataset.solar_generation && (
+                  <>
+                    <label className="label_input" htmlFor="customCheckboxSolar">
+                      {localization.SolarCheckbox}
+                    </label>
+                    <div className="checkbox-container">
+                      <input
+                        type="checkbox"
+                        id="customCheckboxSolar"
+                        className="styled-checkbox"
+                        disabled={false}
+                        defaultChecked={inputValuesList[scenarioIndex].windSolarChecked[1]}
+                        onChange={checkBox(scenarioIndex, 1, true)}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className={`field-container`}>
+                <label className="label_input">{inputValuesList[scenarioIndex].batteryparams[9].label}</label>
+                <input
+                  className="entry_input_field"
+                  type="number"
+                  id={`input9`}
+                  placeholder={inputValuesList[scenarioIndex].batteryparams[9].placeholder}
+                  value={inputValuesList[scenarioIndex].batteryparams[9].value}
+                  onChange={(event) => handleInputChange(scenarioIndex, 9, event)}
+                  onInput={(event) => {
+                    const value = event.target.value;
+                    if (value && !/^[\d]*\.?[\d]*$/.test(value)) {
+                      event.target.setCustomValidity("Only decimal numbers are allowed.");
+                    } else {
+                      event.target.setCustomValidity("");
+                    }
+                  }}
+                  pattern="^[0-9]*[.,]?[0-9]*$"
+                  title="Only decimal numbers are allowed"
+                />
               </div>
             </div>
           ) : null

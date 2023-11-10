@@ -973,7 +973,7 @@ class GraphService {
     };
   }
 
-  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, setIntersectionXByYear, year, intersectionSelector, state) {
+  static RevenuePercentRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionSelector, state) {
     if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
@@ -1004,11 +1004,6 @@ class GraphService {
         }
       }
 
-      setIntersectionXByYear((prevState) => ({
-        ...prevState,
-        [year]: intersectionX_temp,
-      }));
-
       annotations.push({
         type: "line",
         mode: "horizontal",
@@ -1034,7 +1029,7 @@ class GraphService {
         label: localization.revenueMW,
         data: combinedRevenue,
         borderColor: getColor(2), // Color of the line
-        backgroundColor: getColor(2),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4,
         pointHoverRadius: 7,
@@ -1045,7 +1040,7 @@ class GraphService {
         label: localization.profitMW,
         data: combinedProfit,
         borderColor: getColor(0), // Color of the line
-        backgroundColor: getColor(0),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4,
         pointHoverRadius: 7,
@@ -1056,7 +1051,7 @@ class GraphService {
         label: localization.revenueTCMW,
         data: combinedRevenueNotc,
         borderColor: getColor(7), // Color of the line
-        backgroundColor: getColor(7),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4,
         pointHoverRadius: 7,
@@ -1095,78 +1090,81 @@ class GraphService {
     }
 
     return {
-      type: "line",
-      data: {
-        labels: xAxisList,
-        datasets: data,
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            min: 0,
-            max: 110,
-            ticks: {
-              stepSize: 10,
-              callback: function (value) {
-                if (value <= 100) {
-                  return `${value} %`; // Only label up to 100%
-                }
+      RevenuePercentRelationConfig: {
+        type: "line",
+        data: {
+          labels: xAxisList,
+          datasets: data,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              min: 0,
+              max: 110,
+              ticks: {
+                stepSize: 10,
+                callback: function (value) {
+                  if (value <= 100) {
+                    return `${value} %`; // Only label up to 100%
+                  }
+                },
+              },
+            },
+            x: {
+              type: "linear",
+              title: {
+                display: true,
+                text: localization.installedBattery + unit + ")", // Set the x-axis label here
+                align: "end",
+              },
+              grid: {
+                drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+              },
+              ticks: {
+                maxRotation: 0, // Prevents ticks from rotating
+                minRotation: 0, // Prevents ticks from rotating
+                autoSkip: false, // Disable auto-skipping
+                callback: function (value) {
+                  return value; // Always label the x-axis values in newPowerList
+                },
               },
             },
           },
-          x: {
-            type: "linear",
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+              labels: {
+                filter: function (item, chart) {
+                  return item.text !== "IntersectionX";
+                },
+              },
+            },
             title: {
               display: true,
-              text: localization.installedBattery + unit + ")", // Set the x-axis label here
-              align: "end",
-            },
-            grid: {
-              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
-            },
-            ticks: {
-              maxRotation: 0, // Prevents ticks from rotating
-              minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false, // Disable auto-skipping
-              callback: function (value) {
-                return value; // Always label the x-axis values in newPowerList
+              text: localization.relativeRevenueMW,
+              font: {
+                weight: "bold",
               },
+              position: "top",
             },
-          },
-        },
-        plugins: {
-          legend: {
-            display: true,
-            position: "top",
-            labels: {
-              filter: function (item, chart) {
-                return item.text !== "IntersectionX";
-              },
+            datalabels: {
+              display: false,
             },
-          },
-          title: {
-            display: true,
-            text: localization.relativeRevenueMW,
-            font: {
-              weight: "bold",
+            annotation: {
+              drawTime: "beforeDatasetsDraw",
+              annotations: annotations,
             },
-            position: "top",
-          },
-          datalabels: {
-            display: false,
-          },
-          annotation: {
-            drawTime: "beforeDatasetsDraw",
-            annotations: annotations,
           },
         },
       },
+      intersectionX_temp: intersectionX_temp,
     };
   }
 
-  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, setIntersectionYByYear, year, state) {
+  static RevenueRelation(revenueList, profitList, revenueList_notc, xAxisList, intersectionX, state) {
     if (![revenueList, profitList, revenueList_notc, xAxisList].every(isNotNullOrUndefined)) {
       return null;
     }
@@ -1179,13 +1177,15 @@ class GraphService {
     }
 
     let intersectionY = null;
-    for (let i = 0; i < xAxisList.length - 1; i++) {
-      if (xAxisList[i] <= intersectionX && xAxisList[i + 1] >= intersectionX) {
-        // Simple linear interpolation to find y-value
-        intersectionY =
-          revenueList_notc[i] +
-          (revenueList_notc[i + 1] - revenueList_notc[i]) * ((intersectionX - xAxisList[i]) / (xAxisList[i + 1] - xAxisList[i]));
-        break;
+    if (intersectionX) {
+      for (let i = 0; i < xAxisList.length - 1; i++) {
+        if (xAxisList[i] <= intersectionX && xAxisList[i + 1] >= intersectionX) {
+          // Simple linear interpolation to find y-value
+          intersectionY =
+            revenueList_notc[i] +
+            (revenueList_notc[i + 1] - revenueList_notc[i]) * ((intersectionX - xAxisList[i]) / (xAxisList[i + 1] - xAxisList[i]));
+          break;
+        }
       }
     }
 
@@ -1195,7 +1195,7 @@ class GraphService {
         label: localization.revenueMW,
         data: revenueList,
         borderColor: getColor(2), // Color of the line
-        backgroundColor: getColor(2),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4,
         pointHoverRadius: 7,
@@ -1206,7 +1206,7 @@ class GraphService {
         label: localization.profitMW,
         data: profitList,
         borderColor: getColor(0), // Color of the line
-        backgroundColor: getColor(0),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4,
         pointHoverRadius: 7,
@@ -1217,7 +1217,7 @@ class GraphService {
         label: localization.revenueTCMW,
         data: revenueList_notc,
         borderColor: getColor(7), // Color of the line
-        backgroundColor: getColor(7),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false, // Ensure the area below the line is filled
         pointRadius: 4,
         pointHoverRadius: 7,
@@ -1263,81 +1263,79 @@ class GraphService {
       );
     }
 
-    setIntersectionYByYear((prevState) => ({
-      ...prevState,
-      [year]: intersectionY,
-    }));
-
     return {
-      type: "line",
-      data: {
-        labels: xAxisList,
-        datasets: datasets,
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            min: 0,
-            title: {
-              display: true,
-              text: localization.revenueMWCompUnit,
-              align: "end",
+      RevenueRelationConfig: {
+        type: "line",
+        data: {
+          labels: xAxisList,
+          datasets: datasets,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              min: 0,
+              title: {
+                display: true,
+                text: localization.revenueMWCompUnit,
+                align: "end",
+              },
+              ticks: {
+                callback: function (value) {
+                  return value / 1000; // Only label up to 100%
+                },
+              },
             },
-            ticks: {
-              callback: function (value) {
-                return value / 1000; // Only label up to 100%
+            x: {
+              type: "linear",
+              title: {
+                display: true,
+                text: localization.installedBattery + unit + ")", // Set the x-axis label here
+                align: "end",
+              },
+              grid: {
+                drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+              },
+              ticks: {
+                maxRotation: 0, // Prevents ticks from rotating
+                minRotation: 0, // Prevents ticks from rotating
+                autoSkip: false, // Disable auto-skipping
+                callback: function (value) {
+                  return value; // Always label the x-axis values in newPowerList
+                },
               },
             },
           },
-          x: {
-            type: "linear",
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+              labels: {
+                filter: function (item, chart) {
+                  return item.text !== "IntersectionY";
+                },
+              },
+            },
             title: {
               display: true,
-              text: localization.installedBattery + unit + ")", // Set the x-axis label here
-              align: "end",
-            },
-            grid: {
-              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
-            },
-            ticks: {
-              maxRotation: 0, // Prevents ticks from rotating
-              minRotation: 0, // Prevents ticks from rotating
-              autoSkip: false, // Disable auto-skipping
-              callback: function (value) {
-                return value; // Always label the x-axis values in newPowerList
+              text: localization.relativeRevenueMW,
+              font: {
+                weight: "bold",
               },
+              position: "top",
+            },
+            datalabels: {
+              display: false,
+            },
+            annotation: {
+              drawTime: "beforeDatasetsDraw",
+              annotations: annotations,
             },
           },
         },
-        plugins: {
-          legend: {
-            display: true,
-            position: "top",
-            labels: {
-              filter: function (item, chart) {
-                return item.text !== "IntersectionY";
-              },
-            },
-          },
-          title: {
-            display: true,
-            text: localization.relativeRevenueMW,
-            font: {
-              weight: "bold",
-            },
-            position: "top",
-          },
-          datalabels: {
-            display: false,
-          },
-          annotation: {
-            drawTime: "beforeDatasetsDraw",
-            annotations: annotations,
-          },
-        },
       },
+      intersectionY_temp: intersectionY,
     };
   }
 
@@ -1363,7 +1361,7 @@ class GraphService {
             label: localization.revenue,
             data: revenueList,
             borderColor: getColor(2), // Color of the line
-            backgroundColor: getColor(2),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
@@ -1372,7 +1370,7 @@ class GraphService {
             label: localization.profit,
             data: profitList,
             borderColor: getColor(0), // Color of the line
-            backgroundColor: getColor(0),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
@@ -1381,7 +1379,7 @@ class GraphService {
             label: localization.revenueTC,
             data: sortedRevenueListMinusTransport,
             borderColor: getColor(7), // Color of the line
-            backgroundColor: getColor(7),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
@@ -1575,10 +1573,10 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: localization.chargePeak,
+            label: localization.chargepeakMW,
             data: peak,
             borderColor: getColor(5), // Color of the line
-            backgroundColor: getColor(5),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
 
@@ -1605,7 +1603,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: localization.chargePeak, // Set the y-axis label here
+              text: localization.chargepeakMW, // Set the y-axis label here
               align: "end",
             },
             ticks: {
@@ -1677,7 +1675,7 @@ class GraphService {
             label: localization.shareTCLabel,
             data: shareTC,
             borderColor: getColor(8), // Color of the line
-            backgroundColor: getColor(8),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
           },
@@ -1759,20 +1757,20 @@ class GraphService {
         datasets: [
           {
             // First dataset (Charge)
-            label: localization.cycles,
+            label: localization.cyclesGraph,
             data: cycles,
             borderColor: getColor(1), // Color of the line
-            backgroundColor: getColor(1),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
             yAxisID: "yLeft",
           },
           {
             // First dataset (Charge)
-            label: localization.lifetime,
+            label: localization.lifetimeGraph,
             data: lifetime,
             borderColor: getColor(3), // Color of the line
-            backgroundColor: getColor(3),
+            backgroundColor: "rgba(255,255,255,1)",
             fill: false, // Ensure the area below the line is filled
             pointRadius: 4,
             yAxisID: "yRight",
@@ -1867,11 +1865,11 @@ class GraphService {
         label: label,
         data: xAxisList.map((x, index) => ({ x, y: dataList[index] })),
         borderColor: getColor(colorIndex),
-        backgroundColor: getColor(colorIndex),
+        backgroundColor: "rgba(255,255,255,1)",
         fill: false,
-        pointRadius: 4,
+        pointRadius: 5,
         pointHoverRadius: 7,
-        skipNull: true,
+        spanGaps: true,
       };
     };
 
@@ -1892,7 +1890,7 @@ class GraphService {
             min: 0,
             title: {
               display: true,
-              text: "yAxisLabel",
+              text: yAxisLabel,
               align: "end",
             },
             ticks: {

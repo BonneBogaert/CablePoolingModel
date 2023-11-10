@@ -242,7 +242,7 @@ def scrape_congestion_data(year):
     print(">>>Getting Congestion data for year", year)
 
     # Fetch data from sheet file
-    
+
     # Construct the path to the 'market_data' folder
     market_data_folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'market_data')
     congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
@@ -372,7 +372,14 @@ def threaded_compute_session(task_ids, session_id, data_array):
     task_data_map = list(zip(task_ids, data_array))
     tasks = []
     success = 1
-    oneMWAdded = False
+    oneMWAddedForYear = []
+
+    add1MW = False
+    # check if powerOuput are different between scenarios in data_array, if so set add1MW to true
+    for i in range(len(data_array)-1):
+        if data_array[i].get('power_output') != data_array[i+1].get('power_output'):
+            add1MW = True
+            break
 
     for task_id, data in task_data_map:
         # Use list comprehension with the utility function.
@@ -476,19 +483,20 @@ def threaded_compute_session(task_ids, session_id, data_array):
                           imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
                           renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label))
 
-    # If tasks length is greater or equal to 2, and there is a difference in power_output between the two tasks, add a third task with a power_output of 1 and make this the first one to solve/in the list
-    if oneMWAdded == False and len(tasks) >= 2 and tasks[0][4] != tasks[1][4]:
-        oneMWAdded = True
-        # make a new taskID
-        newTaskID = str(uuid.uuid4())
+        if yearDataset not in oneMWAddedForYear and add1MW:
+            oneMWAddedForYear.append(yearDataset)
+            # make a new taskID
+            newTaskID = str(uuid.uuid4())
 
-        # add the new task to the tasks list
-        print(">>>Adding 1MW/0.25C scenario")
-        tasks.insert(0, (newTaskID, tasks[0][1], "0.25C/1MW", tasks[0][3], 1, tasks[0][5],
-                         tasks[0][6], tasks[0][7], tasks[0][8], tasks[0][9], tasks[0][10],
-                         tasks[0][11], tasks[0][12], tasks[0][13], tasks[0][14], tasks[0][15], tasks[0][16],
-                         tasks[0][17], tasks[0][18], tasks[0][19], tasks[0][20], tasks[0][21], tasks[0][22],
-                         tasks[0][23], tasks[0][24], tasks[0][25], tasks[0][26], tasks[0][27], tasks[0][28]))
+            # add the new task to the tasks list
+            C_value = tasks[0][5]
+            name = f"1MW/{C_value}C-{yearDataset}"
+            print(f">>>Adding {name} scenario for year {yearDataset}")
+            tasks.insert(0, (newTaskID, session_id, name, efficiency, 1, C_value,
+                             charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
+                             vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
+                             imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
+                             renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, session_label))
 
     if success == 1:
         print(f"Successfully created {len(tasks)} tasks.")

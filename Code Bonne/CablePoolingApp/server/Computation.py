@@ -245,7 +245,7 @@ class Computation:
             # Set the number of threads to utilize (adjust based on your CPU cores)
             # solver.options['Threads'] = 1
             # solver.options['NodeMethod'] = 2  # Node method: 2 for concurrent, 1 for barrier (experiment with this)
-            solver.options['TimeLimit'] = 300  # Set a time limit in seconds for the solver to terminate (adjust as needed)
+            # solver.options['TimeLimit'] = 300  # Set a time limit in seconds for the solver to terminate (adjust as needed)
             # solver.options['Presolve'] = 2  # Presolve level: 2 for aggressive presolve (can reduce problem size)
             # solver.options['Cuts'] = 3  # Cut generation: 3 for aggressive cut generation (can help in finding solutions faster)
             # solver.options['Heuristics'] = 0.8  # Heuristic optimization: 0.8 for moderate use of heuristics
