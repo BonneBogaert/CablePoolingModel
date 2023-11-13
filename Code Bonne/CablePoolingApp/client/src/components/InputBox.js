@@ -42,7 +42,7 @@ function InputBox({
   const kw_max = [0.84, 0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760];
 
-  const allowedSliderValues = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const allowedBessRatios = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
   const solverOptions = [localization.defaultsolver, localization.secondSolver];
 
@@ -58,7 +58,7 @@ function InputBox({
   const [selectedYearData, setSelectedYearData] = useState([selectedYearText]);
   const [buttonText, setButtonText] = useState([localization.importText]);
 
-  const [scenarios, setScenarios] = useState([localization.mainScenario]);
+  const [labelScenarios, setLabelScenarios] = useState([localization.mainScenario]);
   const [activeTabInput, setActiveTabInput] = useState(localization.mainScenario);
 
   const containerRef = useRef(null);
@@ -96,7 +96,7 @@ function InputBox({
     // Update the state with the modified inputValuesList
     setInputValuesList(newInputValuesList);
 
-    checkIfAllowedToSolve(isServerRunning, newInputValuesList);
+    checkIfAllowedToSolve(isServerRunning, newInputValuesList, solver);
   };
 
   // Handle the change of user inputs
@@ -482,9 +482,9 @@ function InputBox({
           return {
             ...inputValues.dataset,
             finalEntries: batteryParameters,
-            bess_cvalue: parseFloat(inputValues.sliderValue),
+            bess_ratio: parseFloat(inputValues.bess_ratio),
             solver: solver,
-            scenarios: scenarios[index],
+            label_scenario: labelScenarios[index],
             YearDataset: inputValues.YearDataset,
             windSolarChecked: JSON.stringify(inputValues.windSolarChecked),
             imbalanceCongestionChecked: JSON.stringify(inputValues.imbalanceCongestionChecked),
@@ -737,18 +737,18 @@ function InputBox({
   };
 
   const removeScenario = (scenarioId, index) => {
-    if (scenarios.length <= 1) {
+    if (labelScenarios.length <= 1) {
       return;
     }
 
-    const updatedScenarios = scenarios.filter((scenario) => scenario !== scenarioId);
+    const updatedScenarios = labelScenarios.filter((scenario) => scenario !== scenarioId);
 
     // Renaming scenarios
     for (let i = 0; i < updatedScenarios.length; i++) {
       updatedScenarios[i] = `Scenario ${i + 1}`;
     }
 
-    setScenarios(updatedScenarios);
+    setLabelScenarios(updatedScenarios);
 
     if (activeTabInput === scenarioId) {
       setActiveTabInput(updatedScenarios.length > 0 ? updatedScenarios[0] : "");
@@ -761,13 +761,13 @@ function InputBox({
     inputValuesList.splice(index, 1);
     isModelImported.splice(index, 1);
     buttonText.splice(index, 1);
-    scenarios.splice(index, 1);
+    labelScenarios.splice(index, 1);
   };
 
   // Function to add a new scenario.
   const addScenario = () => {
-    const newScenarioId = `Scenario ${scenarios.length + 1}`;
-    setScenarios([...scenarios, newScenarioId]);
+    const newScenarioId = `Scenario ${labelScenarios.length + 1}`;
+    setLabelScenarios([...labelScenarios, newScenarioId]);
 
     //set focus on newly added tab scenario
     setActiveTabInput(newScenarioId);
@@ -909,14 +909,14 @@ function InputBox({
     if (containerRef.current) {
       containerRef.current.scrollLeft = containerRef.current.scrollWidth;
     }
-  }, [scenarios]); // Dependency array includes scenarios
+  }, [labelScenarios]); // Dependency array includes labelScenarios
 
   //-------------------------------RENDER---------------------------------------
   return (
     <div className="content-box small">
       <div className="box-content">
         <div className="tabs-container" ref={containerRef}>
-          {scenarios.map((scenario, index) => (
+          {labelScenarios.map((scenario, index) => (
             <button
               key={index}
               className={`tabscenario ${activeTabInput === scenario ? "active" : ""}`}
@@ -931,12 +931,12 @@ function InputBox({
           </button>
         </div>
 
-        {scenarios.map((scenario, scenarioIndex) =>
+        {labelScenarios.map((scenario, scenarioIndex) =>
           activeTabInput === scenario ? (
             <div key={scenario} className="scenario-box">
               <div className="subtitle-label-wrapper">
                 <label className="subtitle-label">{scenario}</label>
-                {scenarios.length >= 2 && (
+                {labelScenarios.length >= 2 && (
                   <span className="remove-icon" onClick={() => removeScenario(scenario, scenarioIndex)}>
                     {localization.removeScenario}
                   </span>
@@ -950,18 +950,18 @@ function InputBox({
                       <div className="slider-container">
                         <label className="slider-label" htmlFor="bess-slider">
                           {localization.sliderName}
-                          {inputValuesList[scenarioIndex].sliderValue} C
+                          {inputValuesList[scenarioIndex].bess_ratio} C
                         </label>
                         <input
                           type="range"
                           id="bess-slider"
                           name="bess-slider"
                           min="0"
-                          max={allowedSliderValues.length - 1}
+                          max={allowedBessRatios.length - 1}
                           step="1"
-                          value={allowedSliderValues.indexOf(inputValuesList[scenarioIndex].sliderValue)}
+                          value={allowedBessRatios.indexOf(inputValuesList[scenarioIndex].bess_ratio)}
                           onChange={(e) => {
-                            changeInputValues(scenarioIndex, { sliderValue: allowedSliderValues[e.target.value] });
+                            changeInputValues(scenarioIndex, { bess_ratio: allowedBessRatios[e.target.value] });
                           }}
                         />
                       </div>
@@ -969,8 +969,8 @@ function InputBox({
                       <label className="table-label extra-spacing">
                         {localization.maxSocName}
                         <strong>
-                          {inputValuesList[scenarioIndex].sliderValue && getParamValue(scenarioIndex, 1)
-                            ? formatNumbers(parseFloat(getParamValue(scenarioIndex, 1)) / parseFloat(inputValuesList[scenarioIndex].sliderValue))
+                          {inputValuesList[scenarioIndex].bess_ratio && getParamValue(scenarioIndex, 1)
+                            ? formatNumbers(parseFloat(getParamValue(scenarioIndex, 1)) / parseFloat(inputValuesList[scenarioIndex].bess_ratio))
                             : null}
                         </strong>
                       </label>
@@ -1240,6 +1240,7 @@ function InputBox({
                       setSelectedSolver(option);
                       setIsSolverMenuOpen(false);
                       setSolver(option);
+                      checkIfAllowedToSolve(isServerRunning, inputValuesList, option);
                     }}
                     className="dropdown-option"
                   >

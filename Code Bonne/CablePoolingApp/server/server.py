@@ -303,7 +303,7 @@ def scrape_congestion_data(year):
     }), 500
 
 
-def single_scenario_computation(stop_event, computations, task_id, session_id, label, efficiency, power_output, Bess_value,
+def single_scenario_computation(stop_event, computations, task_id, session_id, label_scenario, efficiency, power_output, bess_ratio,
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                                 vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                                 imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
@@ -329,7 +329,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
     try:
         computation_results = comp.start_computation(
             solver, timesteps, price_i_take, price_i_feed, price_c, volume_c, renewable_generation,
-            solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, Bess_value, charge_cost, discharge_cost,
+            solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, charge_cost, discharge_cost,
             curtailment_cost, weekly_intervals_int, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, task_id)
 
         if computation_results is None:
@@ -347,7 +347,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
 
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
                                           windSolarChecked, imbalanceCongestionChecked, price_c, price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
-                                          grid_connection, Bess_value, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, session_label)
+                                          grid_connection, bess_ratio, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label)
             if result_object is not None:
                 result = result_object.to_dict()
                 result["status"] = States.COMPLETED.serialize()
@@ -377,13 +377,18 @@ def threaded_compute_session(task_ids, session_id, data_array):
     add1MW = False
     # check if powerOuput are different between scenarios in data_array, if so set add1MW to true
     for i in range(len(data_array)-1):
-        if data_array[i].get('power_output') != data_array[i+1].get('power_output'):
-            add1MW = True
-            break
+        power_output1 = data_array[i].get('power_output')
+        power_output2 = data_array[i+1].get('power_output')
+        if power_output1 is not None and power_output2 is not None:
+            if power_output1 != power_output2:
+                add1MW = True
+                break
 
     for task_id, data in task_data_map:
         # Use list comprehension with the utility function.
-        timesteps = [safe_float_convert(step) for step in data.get('timesteps', [])]
+        timesteps = data.get('timesteps')
+        if timesteps is not None:
+            timesteps = [safe_float_convert(step) for step in timesteps]
 
         price_i_take = data.get('price_i_take')
         if price_i_take is not None:
@@ -409,14 +414,20 @@ def threaded_compute_session(task_ids, session_id, data_array):
         if wind_generation is not None:
             wind_generation = [safe_float_convert(val) for val in wind_generation]
 
-        renewable_generation = [safe_float_convert(val) for val in data.get('renewable_generation', [])]
+        renewable_generation = data.get('renewable_generation')
+        if wind_generation is not None:
+            renewable_generation = [safe_float_convert(val) for val in renewable_generation]
 
-        weekly_intervals_int = [[safe_float_convert(item) for item in sublist] for sublist in data.get('weekly_intervals_int', [])]
-        weekly_intervals_count = len(weekly_intervals_int)
+        weekly_intervals = data.get('weekly_intervals_int')
+        weekly_intervals_count = None
+        weekly_intervals_int = None
+        if weekly_intervals is not None:
+            weekly_intervals_int = [[safe_float_convert(item) for item in sublist] for sublist in weekly_intervals]
+            weekly_intervals_count = len(weekly_intervals_int)
 
         # For singular float values, use the utility function directly.
         efficiency = safe_float_convert(data.get('efficiency'))
-        Bess_value = safe_float_convert(data.get('bess_cvalue'))
+        bess_ratio = safe_float_convert(data.get('bess_ratio'))
         power_output = safe_float_convert(data.get('power_output'))
         charge_cost = safe_float_convert(data.get('charge_cost'))
         discharge_cost = safe_float_convert(data.get('discharge_cost'))
@@ -429,7 +440,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
         yearDataset = data.get('yearDataset')
 
-        label = data.get('scenarios')
+        label_scenario = data.get('label_scenario')
         solver = data.get('solver')
 
         windSolarChecked_str = data.get('windSolarChecked')
@@ -452,7 +463,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
         single_values_to_check = {
             'efficiency': efficiency,
             'power_output': power_output,
-            'Bess_value': Bess_value,
+            'bess_ratio': bess_ratio,
             'charge_cost': charge_cost,
             'discharge_cost': discharge_cost,
             'curtailment_cost': curtailment_cost,
@@ -464,10 +475,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
             'solver': solver,
             'windSolarChecked': windSolarChecked,
             'imbalanceCongestionChecked': imbalanceCongestionChecked,
-
-            'timesteps': timesteps,
-            'renewable_generation': renewable_generation,
-            'weekly_intervals_int': weekly_intervals_int,
+            'weekly_intervals_count': weekly_intervals_count
         }
 
         for name, single_val in single_values_to_check.items():
@@ -477,7 +485,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                 break
 
         if success == 1:
-            tasks.append((task_id, session_id, label, efficiency, power_output, Bess_value,
+            tasks.append((task_id, session_id, label_scenario, efficiency, power_output, bess_ratio,
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                           vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                           imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,

@@ -178,7 +178,7 @@ export const getButtonText = (isSolving) => {
     case 2:
       return "Cancel";
     case 3:
-      return "Solved!";
+      return "Completed";
     case 4:
       return "Error! Try Again";
     case 5:
@@ -186,4 +186,38 @@ export const getButtonText = (isSolving) => {
     default:
       return "Solve";
   }
+};
+
+export async function checkInternetConnection() {
+  try {
+    const response = await fetch("https://www.google.com", { method: "HEAD" });
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+}
+
+export const isAValidFloat = (value) => {
+  // Check for null or undefined first
+  if (value === null || value === undefined) {
+    return false;
+  }
+
+  // Convert value to a string for consistent processing
+  const valueStr = String(value).trim();
+
+  // Return false for empty strings
+  if (valueStr === "") {
+    return false;
+  }
+
+  // Check if value is a valid number using regex
+  const regex = /^-?\d*\.?\d+$/; // This regex matches integers and floats, negative or positive
+  if (!regex.test(valueStr)) {
+    return false;
+  }
+
+  // Additional check using parseFloat to catch edge cases like "123abc"
+  const parsedValue = parseFloat(valueStr);
+  return !isNaN(parsedValue) && isFinite(parsedValue);
 };

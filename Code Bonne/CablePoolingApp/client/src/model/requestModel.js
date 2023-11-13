@@ -2,8 +2,10 @@
 
 class requestModel {
   constructor(data) {
+    //year of the dataset
     this.yearDataset = data.YearDataset;
 
+    //market and renewable data lists
     this.timesteps = data.timesteps;
     this.price_i_take = data.price_i_take;
     this.price_i_feed = data.price_i_feed;
@@ -14,6 +16,7 @@ class requestModel {
     this.wind_generation = data.wind_generation;
     this.weekly_intervals_int = data.weekly_intervals_int;
 
+    //Battery params
     this.efficiency = data.finalEntries[0];
     this.power_output = data.finalEntries[1];
     this.charge_cost = data.finalEntries[2];
@@ -25,9 +28,9 @@ class requestModel {
     this.tot_cycles = data.finalEntries[8];
     this.grid_connection = data.finalEntries[9];
 
-    this.bess_cvalue = data.bess_cvalue;
+    this.bess_ratio = data.bess_ratio;
     this.solver = data.solver;
-    this.scenarios = data.scenarios;
+    this.label_scenario = data.label_scenario;
     this.windSolarChecked = data.windSolarChecked;
     this.imbalanceCongestionChecked = data.imbalanceCongestionChecked;
   }

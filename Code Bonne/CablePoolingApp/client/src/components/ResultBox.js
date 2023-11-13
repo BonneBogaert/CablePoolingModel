@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Bar, Line } from "react-chartjs-2";
 import { localization } from "../localization/localization";
 import { formatNumbers } from "../utils";
-import GraphService from "./GraphService";
 
 function ResultBox({
   inputSolver,
@@ -29,9 +28,10 @@ function ResultBox({
   handleThresholdSelectChange,
   activeBatteryYear,
   setActiveBatteryYear,
-  yearComparisonName,
+  transportCostsGraphConfig,
 }) {
   const [activeBatteryYearTab, setActiveBatteryYearTab] = useState("tabyear1"); // Track active graph tab, default is first one
+  const yearComparisonName = localization.yearComparison;
 
   //-------------------------------FUNCTIONS---------------------------------------
   const safeRetrieveNested = (obj, firstKey, secondKey = null, index = null, extra_text = null) => {
@@ -55,8 +55,6 @@ function ResultBox({
     }
     return "";
   };
-
-  const chargePeakConfig = useMemo(() => GraphService.ChargePeakBarChart(calculatedTransportCosts), [calculatedTransportCosts]);
 
   const allListsAreEqual = (lists) => {
     //inside the lists there are task ids, compare every dataset from every taskid against eachother and return true if they are all equal
@@ -123,13 +121,13 @@ function ResultBox({
                       const objB = inputSolver[b];
 
                       // Check and perform match
-                      if (objA && objA.label && typeof objA.label === "string") {
-                        const matchA = objA.label.match(/\d+/);
+                      if (objA && objA.label_scenario && typeof objA.label_scenario === "string") {
+                        const matchA = objA.label_scenario.match(/\d+/);
                         numA = matchA ? parseFloat(matchA[0]) : 0;
                       }
 
-                      if (objB && objB.label && typeof objB.label === "string") {
-                        const matchB = objB.label.match(/\d+/);
+                      if (objB && objB.label_scenario && typeof objB.label_scenario === "string") {
+                        const matchB = objB.label_scenario.match(/\d+/);
                         numB = matchB ? parseFloat(matchB[0]) : 0;
                       }
 
@@ -149,7 +147,7 @@ function ResultBox({
                             setActiveTaskID(field);
                           }}
                         >
-                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"}
+                          {inputSolver[field] && inputSolver[field].label_scenario ? inputSolver[field].label_scenario : "Unnamed"}
                         </button>
                       );
                     })}
@@ -170,65 +168,88 @@ function ResultBox({
 
               <hr />
 
-              <label className="table-label">
-                <strong>{localization.imbalanceMarket}</strong>
-              </label>
+              {dataset[activeTaskID] &&
+                dataset[activeTaskID].price_i_take &&
+                dataset[activeTaskID].price_i_feed &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[0] && (
+                  <>
+                    <label className="table-label">
+                      <strong>{localization.imbalanceMarket}</strong>
+                    </label>
 
-              <label className="table-label">
-                {localization.maximum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 0)}</strong>
-              </label>
-              <label className="table-label">
-                {localization.minimum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 1)}</strong>
-              </label>
+                    <div className="cost_container">
+                      <label className="table-label">
+                        {localization.maximum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 0)}</strong>
+                      </label>
+                      <label className="table-label">
+                        {localization.minimum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "imbalanceDetails", 1)}</strong>
+                      </label>
+                    </div>
 
-              <hr />
+                    <hr />
+                  </>
+                )}
 
-              <label className="table-label">
-                <strong>{localization.congestionMarket}</strong>
-              </label>
+              {dataset[activeTaskID] &&
+                dataset[activeTaskID].price_c &&
+                dataset[activeTaskID].volume_c &&
+                inputSolver[activeTaskID].imbalanceCongestionChecked[1] && (
+                  <>
+                    <label className="table-label">
+                      <strong>{localization.congestionMarket}</strong>
+                    </label>
 
-              <label className="table-label">
-                {localization.maximum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 0)}</strong>
-              </label>
-              <label className="table-label">
-                {localization.minimum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 1)}</strong>
-              </label>
-              <label className="table-label">
-                {localization.occurence} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 2)}</strong>
-              </label>
+                    <div className="cost_container">
+                      <label className="table-label">
+                        {localization.maximum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 0)}</strong>
+                      </label>
+                      <label className="table-label">
+                        {localization.minimum} <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 1)}</strong>
+                      </label>
+                      <label className="table-label">
+                        {localization.occurence}{" "}
+                        <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "congestionDetails", 2)}</strong>
+                      </label>
+                    </div>
 
-              <hr />
+                    <hr />
+                  </>
+                )}
 
               <label className="table-label">
                 <strong>{localization.renewableGeneration}</strong>
               </label>
 
-              {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && dataset[activeTaskID].wind_generation && (
-                <div className="cost_container">
-                  <label className="table-label">
-                    {localization.maxOdn}
-                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
-                  </label>
-                  <label className="table-label">
-                    {localization.minLdn}
-                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
-                  </label>
-                  <label className="table-label">
-                    {localization.average}
-                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
-                  </label>
-                  <label className="table-label">
-                    {localization.occurenceGenerating}
-                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
-                  </label>
-                  <label className="table-label">
-                    {localization.vollasturen}
-                    <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
-                  </label>
-                </div>
-              )}
+              {dataset[activeTaskID] &&
+                dataset[activeTaskID].solar_generation &&
+                dataset[activeTaskID].wind_generation &&
+                inputSolver[activeTaskID].windSolarChecked[0] &&
+                inputSolver[activeTaskID].windSolarChecked[1] && (
+                  <div className="cost_container">
+                    <label className="table-label">
+                      {localization.maxOdn}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 0)}</strong>
+                    </label>
+                    <label className="table-label">
+                      {localization.minLdn}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 1)}</strong>
+                    </label>
+                    <label className="table-label">
+                      {localization.average}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 2)}</strong>
+                    </label>
+                    <label className="table-label">
+                      {localization.occurenceGenerating}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 3)}</strong>
+                    </label>
+                    <label className="table-label">
+                      {localization.vollasturen}
+                      <strong>{safeRetrieveNested(calculatedMarketRenewables[activeTaskID], "renGenDetails", 4)}</strong>
+                    </label>
+                  </div>
+                )}
 
-              {dataset[activeTaskID] && dataset[activeTaskID].wind_generation && (
+              {dataset[activeTaskID] && dataset[activeTaskID].wind_generation && inputSolver[activeTaskID].windSolarChecked[0] && (
                 <>
                   <label className="table-label">
                     <strong>{localization.WindCheckbox}</strong>
@@ -258,7 +279,7 @@ function ResultBox({
                 </>
               )}
 
-              {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && (
+              {dataset[activeTaskID] && dataset[activeTaskID].solar_generation && inputSolver[activeTaskID].windSolarChecked[1] && (
                 <>
                   <label className="table-label">
                     <strong>{localization.SolarCheckbox}</strong>
@@ -354,13 +375,13 @@ function ResultBox({
                       const objB = inputSolver[b];
 
                       // Check and perform match
-                      if (objA && objA.label && typeof objA.label === "string") {
-                        const matchA = objA.label.match(/\d+/);
+                      if (objA && objA.label_scenario && typeof objA.label_scenario === "string") {
+                        const matchA = objA.label_scenario.match(/\d+/);
                         numA = matchA ? parseFloat(matchA[0]) : 0;
                       }
 
-                      if (objB && objB.label && typeof objB.label === "string") {
-                        const matchB = objB.label.match(/\d+/);
+                      if (objB && objB.label_scenario && typeof objB.label_scenario === "string") {
+                        const matchB = objB.label_scenario.match(/\d+/);
                         numB = matchB ? parseFloat(matchB[0]) : 0;
                       }
 
@@ -380,7 +401,8 @@ function ResultBox({
                             setActiveTaskID(field);
                           }}
                         >
-                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                          {inputSolver[field] && inputSolver[field].label_scenario ? inputSolver[field].label_scenario : "Unnamed"}{" "}
+                          {/* Added a fallback */}
                         </button>
                       );
                     })}
@@ -423,33 +445,35 @@ function ResultBox({
 
               <div className="cost_container">
                 <label className="table-label">
-                  {localization.totalChargingCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCost")}</strong>
+                  • {localization.totalChargingCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCost")}</strong>
                 </label>
                 <div className="cost_container">
                   <label className="table-label">
-                    {localization.imbalanceMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
+                    - {localization.imbalanceMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingICost")}
                   </label>
                   <label className="table-label">
-                    {localization.congestionMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
+                    - {localization.congestionMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotChargingCCost")}
                   </label>
                 </div>
                 <label className="table-label">
-                  {localization.totalDischargingCosts}{" "}
+                  • {localization.totalDischargingCosts}{" "}
                   <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCost")}</strong>
                 </label>
                 <div className="cost_container">
                   <label className="table-label">
-                    {localization.imbalanceMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
+                    - {localization.imbalanceMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingICost")}
                   </label>
                   <label className="table-label">
-                    {localization.congestionMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
+                    - {localization.congestionMarketCost} {safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotDischargingCCost")}
                   </label>
                 </div>
                 <label className="table-label">
-                  {localization.totalCurtailmentCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCurtailment")}</strong>
+                  • {localization.totalCurtailmentCosts}{" "}
+                  <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCurtailment")}</strong>
                 </label>
                 <label className="table-label">
-                  {localization.totalTransportCosts} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
+                  • {localization.totalTransportCosts}{" "}
+                  <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotTransportCost")}</strong>
                 </label>
               </div>
 
@@ -614,13 +638,13 @@ function ResultBox({
                       const objB = inputSolver[b];
 
                       // Check and perform match
-                      if (objA && objA.label && typeof objA.label === "string") {
-                        const matchA = objA.label.match(/\d+/);
+                      if (objA && objA.label_scenario && typeof objA.label_scenario === "string") {
+                        const matchA = objA.label_scenario.match(/\d+/);
                         numA = matchA ? parseFloat(matchA[0]) : 0;
                       }
 
-                      if (objB && objB.label && typeof objB.label === "string") {
-                        const matchB = objB.label.match(/\d+/);
+                      if (objB && objB.label_scenario && typeof objB.label_scenario === "string") {
+                        const matchB = objB.label_scenario.match(/\d+/);
                         numB = matchB ? parseFloat(matchB[0]) : 0;
                       }
 
@@ -640,7 +664,8 @@ function ResultBox({
                             setActiveTaskID(field);
                           }}
                         >
-                          {inputSolver[field] && inputSolver[field].label ? inputSolver[field].label : "Unnamed"} {/* Added a fallback */}
+                          {inputSolver[field] && inputSolver[field].label_scenario ? inputSolver[field].label_scenario : "Unnamed"}{" "}
+                          {/* Added a fallback */}
                         </button>
                       );
                     })}
@@ -796,14 +821,14 @@ function ResultBox({
           </div>
           <div className="graph-content">
             <div className="graph-content-box">
-              {chargePeakConfig && (
+              {transportCostsGraphConfig && transportCostsGraphConfig.charge_peak && (
                 <div className="graph-item large">
-                  <Bar data={chargePeakConfig.data} options={chargePeakConfig.options} />
+                  <Bar data={transportCostsGraphConfig.charge_peak.data} options={transportCostsGraphConfig.charge_peak.options} />
                   <img
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(chargePeakConfig, "Bar")}
+                    onClick={() => expandGraph(transportCostsGraphConfig.charge_peak, "Bar")}
                   />
                 </div>
               )}

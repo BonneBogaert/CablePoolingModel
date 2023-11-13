@@ -75,11 +75,12 @@ export const localization = {
   solveStatus0: "Ïnput incomplete",
   solveStatus1: "Incomplete battery parameters",
   solveStatus2: "Invalid battery parameters",
-  solveStatus3: "Model not imported",
+  solveStatus3: "Renewable data not imported",
   solveStatus4: "At least one Imbalance/Congestion must be checked",
   solveStatus5: "Server not online",
   solveStatus6: "Error: not allowed to solve, not all data is ready.",
   solveStatus7: "No market data",
+  solveStatus8: "For selected solver, an internet connection is required.",
 
   //------RUN STATUS LOCALES------
   runStatus0: "Computation stopped.",
@@ -97,11 +98,11 @@ export const localization = {
   total: "Total",
 
   chargePeakTitle: "Charge peak per week",
-  chargePeakaxis: "Charge peak (kW)",
+  chargePeakaxis: "Charge peak (MW)",
 
   imbalanceTitle: ": Imbalance market prices per PTU",
-  imbalanceLabel1: "Charging Price",
-  imbalanceLabel2: "Discharging Price",
+  imbalanceLabel1: "Take Price",
+  imbalanceLabel2: "Feed Price",
 
   congestionTitle: ": Congestion market prices and volume per hour",
   congestionLabel1: "Price",
@@ -122,7 +123,7 @@ export const localization = {
   revenueTC: "(Revenue - TC)",
   revenueProfitTitle: ": Revenue and profit per PTU",
 
-  revenueTitle: "Revenue/MW per Week",
+  revenueTitle: "Revenue/MW per week",
   cumulRevenueMW: "Cumulative Revenue/MW",
   revenueMW: "Revenue/MW",
   profitMW: "Profit/MW",
@@ -151,9 +152,9 @@ export const localization = {
 
   //------INPUT DATASET LOCALES------
   inputDataset: "Input Dataset",
-  imbalanceMarket: "Imbalance Market",
-  congestionMarket: "Congestion Market",
-  renewableGeneration: "Renewable Generation",
+  imbalanceMarket: "Imbalance Market:",
+  congestionMarket: "Congestion Market:",
+  renewableGeneration: "Renewable Generation:",
   maximum: "Maximum (€): ",
   minimum: "Minimum (€): ",
   occurence: "Occurence (%): ",

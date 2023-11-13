@@ -48,7 +48,6 @@ class GraphService {
   static updateChartJSFontSize() {
     const chartContainer = document.querySelector(".graph-content"); // Replace with your actual chart container selector
     if (chartContainer) {
-      console.log("Updating ChartJS font size...");
       const fontSize = calculateFontSize(chartContainer);
       ChartJS.defaults.font.size = fontSize;
 
@@ -109,7 +108,7 @@ class GraphService {
             },
             ticks: {
               callback: function (value) {
-                return formatNumbers(value); // No need for '€' prefix here, since it's set as y-axis label
+                return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
               },
             },
             beginAtZero: true,
@@ -436,11 +435,52 @@ class GraphService {
     };
   }
 
-  static SoCChart(soc, day) {
-    if (![soc].every(isNotNullOrUndefined)) {
+  static SoCChart(soc, nettoCharging, nettoDischarging, day) {
+    if (![soc, nettoCharging].every(isNotNullOrUndefined)) {
       return null;
     }
     const daySoc = soc.slice(96 * (day - 1), 96 * day);
+    const dayNettoCharging = nettoCharging.slice(96 * (day - 1), 96 * day);
+    const dayNettoDischarging = nettoDischarging.slice(96 * (day - 1), 96 * day);
+
+    const datasetsSOC = [
+      {
+        // First dataset (Charge)
+        label: localization.socLabel,
+        data: daySoc,
+        borderColor: getColor(7), // Color of the line
+        backgroundColor: getColor(7), // Fill color beneath the line
+        fill: true, // Ensure the area below the line is filled
+        pointRadius: 2, // Hide the points
+        //yAxisID: "yLeft",
+      },
+    ];
+
+    const chargingSOC = {
+      // First dataset (Charge)
+      label: "charging",
+      data: dayNettoCharging,
+      borderColor: getColor(5), // Color of the line
+      backgroundColor: getColor(5), // Fill color beneath the line
+      fill: false, // Ensure the area below the line is filled
+      pointRadius: 2, // Hide the points
+      //yAxisID: "yRight",
+      hidden: true,
+    };
+    //datasetsSOC.push(chargingSOC);
+
+    const dischargingSOC = {
+      // First dataset (Charge)
+      label: "discharging",
+      data: dayNettoDischarging,
+      borderColor: getColor(5), // Color of the line
+      backgroundColor: getColor(5), // Fill color beneath the line
+      fill: false, // Ensure the area below the line is filled
+      pointRadius: 2, // Hide the points
+      //yAxisID: "yRight",
+      hidden: true,
+    };
+    //datasetsSOC.push(dischargingSOC);
 
     return {
       type: "line",
@@ -452,23 +492,16 @@ class GraphService {
           }
           return ""; // for other items, return an empty string so no label is shown
         }),
-        datasets: [
-          {
-            // First dataset (Charge)
-            label: localization.socLabel,
-            data: daySoc,
-            borderColor: getColor(7), // Color of the line
-            backgroundColor: getColor(7), // Fill color beneath the line
-            fill: true, // Ensure the area below the line is filled
-            pointRadius: 2, // Hide the points
-          },
-        ],
+        datasets: datasetsSOC,
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
           y: {
+            type: "linear",
+            display: true,
+            //position: "left",
             title: {
               display: true,
               text: "MWh", // Set the y-axis label here
@@ -481,6 +514,20 @@ class GraphService {
             },
             beginAtZero: true,
           },
+          /*yRight: {
+            //set max two times, the max value of the lsit
+            max: Math.max(...dayNettoCharging) * 2,
+            min: Math.min(...dayNettoDischarging) * 2,
+            position: "right",
+            title: {
+              display: true,
+              text: "MW",
+              align: "end",
+            },
+            grid: {
+              drawOnChartArea: false,
+            },
+          },*/
           x: {
             title: {
               display: true,

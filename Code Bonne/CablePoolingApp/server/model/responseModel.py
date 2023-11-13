@@ -4,7 +4,7 @@ from Utils import validValue
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
                  price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
-                 sliderValue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label, session_label):
+                 bess_ratio, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
 
         self.solver_status = solver_results.status
 
@@ -23,11 +23,11 @@ class responseModel:
             "KWmax_costs": KWmax_costs,
             "vastrecht": vastrecht,
             "grid_connection": grid_connection,
-            "Bess_value": sliderValue,
+            "bess_ratio": bess_ratio,
             "tot_cycles": tot_cycles,
 
             "yearDataset": yearDataset,
-            "label": label,
+            "label_scenario": label_scenario,
             "windSolarChecked": windSolarChecked,
             "imbalanceCongestionChecked": imbalanceCongestionChecked,
             "session_label": session_label,
