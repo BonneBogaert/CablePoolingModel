@@ -182,7 +182,8 @@ function WebApp() {
       }
 
       //If all the rest is good, then check if there is an internet connection for the cbc solver
-      if (
+      //TODO: fix for gijs
+      /*if (
         newSolver === localization.secondSolver &&
         solver &&
         newIsServerRunning &&
@@ -195,7 +196,7 @@ function WebApp() {
         solverValid = internetConnection;
 
         notAllowedReason = localization.solveStatus8;
-      }
+      }*/
 
       //If all is good, enable button, else set error message
       if (
