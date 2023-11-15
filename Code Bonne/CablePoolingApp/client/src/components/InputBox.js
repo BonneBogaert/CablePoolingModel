@@ -38,6 +38,8 @@ function InputBox({
   //For voltage 110kV and 150kV, Tennet
   //TODO: sheet in backend
   const yearOptions = [2021, 2022, 2023, 2024, 2025, 2026];
+  const yearMarketOptions = [2021, 2022];
+
   const kw_contract = [12.38, 13.62, 20.51, 37.94, 43.64, 50.18];
   const kw_max = [0.84, 0.97, 1.46, 2.7, 3.11, 3.57];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760];
@@ -1070,7 +1072,7 @@ function InputBox({
 
                   {isYearDataMenuOpen[scenarioIndex] && (
                     <div className="dropdown-options">
-                      {yearOptions.map((option, index) => (
+                      {yearMarketOptions.map((option, index) => (
                         <div key={index + "  yeardropdown"} onClick={handleYearDataClick(scenarioIndex, option)} className="dropdown-option">
                           {option}
                         </div>
