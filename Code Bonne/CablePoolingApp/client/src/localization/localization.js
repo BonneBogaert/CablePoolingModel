@@ -123,7 +123,7 @@ export const localization = {
   revenueTC: "(Revenue - TC)",
   revenueProfitTitle: ": Revenue and profit per PTU",
 
-  revenueTitle: "Revenue/MW per week",
+  revenueTitle: "Expenses/MW per week",
   cumulRevenueMW: "Cumulative Revenue/MW",
   revenueMW: "Revenue/MW",
   profitMW: "Profit/MW",
@@ -133,15 +133,15 @@ export const localization = {
 
   installedBattery: "Installed Battery (",
 
-  relativeRevenueMW: "Relative revenue/MW",
+  relativeRevenueMW: "Relative expenses/MW",
 
-  absRevenueTitle: "Absolute revenue",
+  absRevenueTitle: "Absolute expenses",
 
   ROCRevenue: "ROC of Revenue",
   ROCProfit: "ROC of Profit",
   ROCTC: "ROC of (Revenue - TC)",
   ROCUnit: "Rate of Change (kEUR/MW^2)",
-  ROCTitle: "Rate of Change of Revenue and Profit",
+  ROCTitle: "Rate of Change of Expenses",
 
   yearlyPeakTitle: "Optimized Yearly charge Peak (MW)",
 
@@ -213,8 +213,8 @@ export const localization = {
   kwMaxReduced: "KWMax reduced due to weeks of lower grid charge (€): ",
 
   //------BATTERY COMPARISON LOCALES------
-  batteryPowerComparison: "Battery Power Comparison",
-  batteryDepthComparison: "Battery Depth Comparison",
+  batteryPowerComparison: "Battery power comparison",
+  batteryDepthComparison: "Battery depth comparison",
 
   percentageThreshold: "Percentage threshold: ",
   chosenBatterySize: "Chosen battery size (MW): ",

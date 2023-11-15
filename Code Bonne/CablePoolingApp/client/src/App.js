@@ -28,6 +28,7 @@ import { localization } from "./localization/localization";
 //solving not possible when too much or no battery, retry after
 //should be able to solve without renewables, so weekly count from market if possible
 //discharging on congestion when there is none??
+//Yearly charge peak and share TC in transport costs tab, more fitting?
 
 //NICE TO HAVE
 //Cancel button
@@ -1301,62 +1302,64 @@ function WebApp() {
         </div>
       </header>
 
-      <div className="content-container">
-        <InputBox
-          inputValuesList={inputValuesList}
-          setInputValuesList={setInputValuesList}
-          isModelImported={isModelImported}
-          setIsModelImported={setIsModelImported}
-          isSolving={isSolving}
-          setIsSolving={setIsSolving}
-          runStatus={runStatus}
-          setRunStatus={setRunStatus}
-          sessionId={sessionId}
-          setSessionId={setSessionId}
-          handleResults={handleResults}
-          checkIfAllowedToSolve={checkIfAllowedToSolve}
-          isServerRunning={isServerRunning}
-          resetAll={resetAll}
-          handleSaveClick={handleSaveClick}
-          fetchData={fetchData}
-          setFetchData={setFetchData}
-          setDataset={setDataset}
-          setSolver={setSolver}
-          solver={solver}
-          resultSolver={resultsSolver}
-          setActiveTaskID={setActiveTaskID}
-          setInputSolver={setInputSolver}
-          setIsServerRunning={setIsServerRunning}
-        />
+      <body>
+        <div className="content-container">
+          <InputBox
+            inputValuesList={inputValuesList}
+            setInputValuesList={setInputValuesList}
+            isModelImported={isModelImported}
+            setIsModelImported={setIsModelImported}
+            isSolving={isSolving}
+            setIsSolving={setIsSolving}
+            runStatus={runStatus}
+            setRunStatus={setRunStatus}
+            sessionId={sessionId}
+            setSessionId={setSessionId}
+            handleResults={handleResults}
+            checkIfAllowedToSolve={checkIfAllowedToSolve}
+            isServerRunning={isServerRunning}
+            resetAll={resetAll}
+            handleSaveClick={handleSaveClick}
+            fetchData={fetchData}
+            setFetchData={setFetchData}
+            setDataset={setDataset}
+            setSolver={setSolver}
+            solver={solver}
+            resultSolver={resultsSolver}
+            setActiveTaskID={setActiveTaskID}
+            setInputSolver={setInputSolver}
+            setIsServerRunning={setIsServerRunning}
+          />
 
-        <ResultBox
-          inputSolver={inputSolver}
-          calculatedMarketRenewables={calculatedMarketRenewables}
-          marketGraphConfigs={marketGraphConfigs}
-          calculatedTransportCosts={calculatedTransportCosts}
-          calculatedExpensiveInfo={calculatedExpensiveInfo}
-          expenseGraphConfigs={expenseGraphConfigs}
-          daySelect={daySelect}
-          setActiveResultsTab={setActiveResultsTab}
-          activeResultsTab={activeResultsTab}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          setActiveTaskID={setActiveTaskID}
-          activeTaskID={activeTaskID}
-          expandGraph={expandGraph}
-          handleDayButtonClick={handleDayButtonClick}
-          handleDaySelectChange={handleDaySelectChange}
-          batteryComparisonGraphConfig={batteryComparisonGraphConfig}
-          batteryComparisonData={batteryComparisonData}
-          dataset={dataset}
-          intersectionSelector={intersectionSelector}
-          handleThresholdButtonClick={handleThresholdButtonClick}
-          handleThresholdSelectChange={handleThresholdSelectChange}
-          setActiveBatteryYear={setActiveBatteryYear}
-          activeBatteryYear={activeBatteryYear}
-          transportCostsGraphConfig={transportCostsGraphConfig}
-        />
-      </div>
+          <ResultBox
+            inputSolver={inputSolver}
+            calculatedMarketRenewables={calculatedMarketRenewables}
+            marketGraphConfigs={marketGraphConfigs}
+            calculatedTransportCosts={calculatedTransportCosts}
+            calculatedExpensiveInfo={calculatedExpensiveInfo}
+            expenseGraphConfigs={expenseGraphConfigs}
+            daySelect={daySelect}
+            setActiveResultsTab={setActiveResultsTab}
+            activeResultsTab={activeResultsTab}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            setActiveTaskID={setActiveTaskID}
+            activeTaskID={activeTaskID}
+            expandGraph={expandGraph}
+            handleDayButtonClick={handleDayButtonClick}
+            handleDaySelectChange={handleDaySelectChange}
+            batteryComparisonGraphConfig={batteryComparisonGraphConfig}
+            batteryComparisonData={batteryComparisonData}
+            dataset={dataset}
+            intersectionSelector={intersectionSelector}
+            handleThresholdButtonClick={handleThresholdButtonClick}
+            handleThresholdSelectChange={handleThresholdSelectChange}
+            setActiveBatteryYear={setActiveBatteryYear}
+            activeBatteryYear={activeBatteryYear}
+            transportCostsGraphConfig={transportCostsGraphConfig}
+          />
+        </div>
+      </body>
     </div>
   );
 }
