@@ -13,7 +13,7 @@ First, clone the project repository from Azure devops to your local machine usin
 
 ### For Front end
 
-1. Install Node.js (preferably the latest LTS version)
+1. Install Node.js (preferably the latest LTS version) (you probably need to call Accent/Arcus)
 2. open a terminal and navigate to the project client folder inside Code Bonne
 3. use this command inside the client folder, this will create the package.json folder and the node_modules
     >npm install
