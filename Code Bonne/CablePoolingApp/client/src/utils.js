@@ -221,3 +221,20 @@ export const isAValidFloat = (value) => {
   const parsedValue = parseFloat(valueStr);
   return !isNaN(parsedValue) && isFinite(parsedValue);
 };
+
+export function getDataSize(jsonData) {
+  const serializedData = JSON.stringify(jsonData);
+  let dataSize = new TextEncoder().encode(serializedData).length;
+
+  // Convert to KB or MB for readability
+  let sizeStr;
+  if (dataSize < 1024) {
+    sizeStr = dataSize + " bytes";
+  } else if (dataSize < 1024 * 1024) {
+    sizeStr = (dataSize / 1024).toFixed(2) + " KB";
+  } else {
+    sizeStr = (dataSize / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  return sizeStr;
+}

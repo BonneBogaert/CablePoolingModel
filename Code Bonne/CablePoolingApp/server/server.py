@@ -38,7 +38,8 @@ headers = {
 def create_sheet_for_year(target_year, volumeC, priceC):
     # Create all quarters for the year
     start_time_for_year = datetime(int(target_year), 1, 1)
-    quarter_timings = [start_time_for_year + timedelta(minutes=15 * i) for i in range(4 * 24 * 365)]
+    quarter_timings = [start_time_for_year +
+                       timedelta(minutes=15 * i) for i in range(4 * 24 * 365)]
 
     # Create an empty DataFrame with the quarter timings
     df = pd.DataFrame({
@@ -54,19 +55,25 @@ def create_sheet_for_year(target_year, volumeC, priceC):
         'type': [None] * len(quarter_timings),
     })
 
-    for item in reversed(volumeC):  # read backwards so the newer items override the older ones
+    # read backwards so the newer items override the older ones
+    for item in reversed(volumeC):
         problem_period = item.get('problemPeriod', {})
-        remaining_problem_profile = [-value for value in item.get('remainingProblemProfileInMW', [])]
+        remaining_problem_profile = [
+            -value for value in item.get('remainingProblemProfileInMW', [])]
 
         if problem_period and remaining_problem_profile:
-            start_time = datetime.utcfromtimestamp(problem_period['startTime'] / 1000)
-            end_time = datetime.utcfromtimestamp(problem_period['endTime'] / 1000)
+            start_time = datetime.utcfromtimestamp(
+                problem_period['startTime'] / 1000)
+            end_time = datetime.utcfromtimestamp(
+                problem_period['endTime'] / 1000)
             month = start_time.month
             corresponding_price = priceC[month - 1]
 
             # Find the indices in the DataFrame for the start and end time
-            start_index = int(((start_time - start_time_for_year).total_seconds() / (15 * 60)) + 4)
-            end_index = int(((end_time - start_time_for_year).total_seconds() / (15 * 60)) + 4)
+            start_index = int(
+                ((start_time - start_time_for_year).total_seconds() / (15 * 60)) + 4)
+            end_index = int(
+                ((end_time - start_time_for_year).total_seconds() / (15 * 60)) + 4)
 
             # Ensure indices don't exceed DataFrame boundaries
             start_index = min(max(0, start_index), len(df) - 1)
@@ -79,7 +86,8 @@ def create_sheet_for_year(target_year, volumeC, priceC):
                 continue
 
             # Fill in the values
-            df.iloc[start_index:end_index, 1] = pd.Series(remaining_problem_profile)
+            df.iloc[start_index:end_index, 1] = pd.Series(
+                remaining_problem_profile)
             df.iloc[start_index:end_index, 2] = corresponding_price
             df.iloc[start_index, 3:10] = pd.Series([
                 item.get('message', {}),
@@ -94,7 +102,8 @@ def create_sheet_for_year(target_year, volumeC, priceC):
     # save to xlsx
     # try catch for permission denied error
     try:
-        df.to_excel(f"Code Bonne/CablePoolingApp/server/market_data/Congestion_{target_year}.xlsx", index=False)
+        df.to_excel(
+            f"Code Bonne/CablePoolingApp/server/market_data/Congestion_{target_year}.xlsx", index=False)
         return df.to_dict(orient='list')
     except PermissionError:
         print(">>>Permission denied error, file is open in Excel, cannot save!")
@@ -106,11 +115,14 @@ def fetch_volumec(target_year):
     page = 0
 
     while True:
-        response = requests.get(BASE_URL_VOLUMEC + ENDPOINT_VOLUMEC.format(page=page), headers=headers, timeout=10)
+        response = requests.get(
+            BASE_URL_VOLUMEC + ENDPOINT_VOLUMEC.format(page=page), headers=headers, timeout=10)
 
         if response.status_code != 200:
-            print(f"Failed to fetch data for page {page} with status code: {response.status_code}")
-            print(f"Response content: {response.text}")  # Print the actual content
+            print(
+                f"Failed to fetch data for page {page} with status code: {response.status_code}")
+            # Print the actual content
+            print(f"Response content: {response.text}")
             break
 
         try:
@@ -124,15 +136,19 @@ def fetch_volumec(target_year):
                 problem_period = item.get('problemPeriod', {})
 
                 if problem_period:  # bottom content are free requests, no problem period, is null
-                    end_time = datetime.utcfromtimestamp(problem_period.get('endTime', 0) / 1000).year
+                    end_time = datetime.utcfromtimestamp(
+                        problem_period.get('endTime', 0) / 1000).year
 
                     if int(end_time) == int(target_year):
-                        filtered_content.append(item)  # Add the item to the temporary list
+                        # Add the item to the temporary list
+                        filtered_content.append(item)
 
-            all_data.extend(filtered_content)  # Extend all_data with the filtered content
+            # Extend all_data with the filtered content
+            all_data.extend(filtered_content)
 
         except json.JSONDecodeError:
-            print(f"Failed to decode JSON for page {page}. Response content: {response.text}")
+            print(
+                f"Failed to decode JSON for page {page}. Response content: {response.text}")
             break
 
         if data_json.get('last', True):  # Default to True in case 'last' key doesn't exist
@@ -157,13 +173,16 @@ def fetch_pricec(target_year):
             expenses = data_json.get('expenses', [])
 
             for item in expenses:
-                expensesPerOrganisation = item.get('expensesPerOrganisation', {})
+                expensesPerOrganisation = item.get(
+                    'expensesPerOrganisation', {})
                 volumesPerOrganisation = item.get('volumesPerOrganisation', {})
                 yearData = item.get('year', 0)
 
                 if int(yearData) == int(target_year):
-                    totalExpenses = sum(expensesPerOrganisation.values(), 0)  # Simplified
-                    totalVolumes = sum(volumesPerOrganisation.values(), 0)  # Simplified
+                    totalExpenses = sum(
+                        expensesPerOrganisation.values(), 0)  # Simplified
+                    totalVolumes = sum(
+                        volumesPerOrganisation.values(), 0)  # Simplified
 
                     pricePerMonth.append(totalExpenses / totalVolumes)
         except requests.exceptions.Timeout:
@@ -185,7 +204,8 @@ def clean_and_extract_data(df, field, key):
 
     try:
         # Replace unwanted characters and convert to float
-        df[key] = df[key].astype(str).str.replace("€", "").str.replace(",", ".").str.replace(" ", "").str.strip()
+        df[key] = df[key].astype(str).str.replace("€", "").str.replace(
+            ",", ".").str.replace(" ", "").str.strip()
         df[key] = pd.to_numeric(df[key], errors='coerce')
 
         # Group by 'field' and convert each group to a list
@@ -216,8 +236,10 @@ def scrape_imbalance_data(year):
     else:
         try:
             print(">>>Data saved, sending data from file")
-            market_data_folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'market_data')
-            congestion_filepath = os.path.join(market_data_folder, f"Imbalance_{year}.xlsx")
+            market_data_folder = os.path.join(os.path.dirname(
+                os.path.abspath(__file__)), 'market_data')
+            congestion_filepath = os.path.join(
+                market_data_folder, f"Imbalance_{year}.xlsx")
             df = pd.read_excel(congestion_filepath, engine='openpyxl')
 
             df = df.replace({np.nan: None})
@@ -244,8 +266,10 @@ def scrape_congestion_data(year):
     # Fetch data from sheet file
 
     # Construct the path to the 'market_data' folder
-    market_data_folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'market_data')
-    congestion_filepath = os.path.join(market_data_folder, f"Congestion_{year}.xlsx")
+    market_data_folder = os.path.join(os.path.dirname(
+        os.path.abspath(__file__)), 'market_data')
+    congestion_filepath = os.path.join(
+        market_data_folder, f"Congestion_{year}.xlsx")
 
     # Check if year is current year
     if int(year) == datetime.now().year or not os.path.exists(congestion_filepath):
@@ -261,7 +285,8 @@ def scrape_congestion_data(year):
                 #    json.dump(volumec, file, ensure_ascii=False, indent=4)
 
                 # Call the function
-                congestion = create_sheet_for_year(year, volumec, pricec)  # fetched_data should be your fetched data list
+                # fetched_data should be your fetched data list
+                congestion = create_sheet_for_year(year, volumec, pricec)
 
                 return jsonify({
                     "state": States.SUCCESS.serialize(),
@@ -315,6 +340,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
         return {"status": States.STOPPED.serialize()}
 
     comp = Computation()  # Create a new computation object
+
     result = {}
     solver_results = None
     modelConstrained = None
@@ -322,7 +348,12 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
     if session_id not in computations:
         computations[session_id] = {}
 
-    computations[session_id][task_id] = comp  # Store the computation object for each task ID in the Session ID
+    # Store the computation object for each task ID in the Session ID
+    computations[session_id][task_id] = comp
+
+    print("comp object", comp)
+    print("computations list, why no comp here?", computations)
+    # print("computations11", computations[session_id][task_id])
 
     efficiency /= 100  # Convert to fit between 0 and 1
 
@@ -367,7 +398,8 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
 def threaded_compute_session(task_ids, session_id, data_array):
     print(">>>Starting computation for Session ID: ", session_id)
 
-    session_label = "Run_" + os.getlogin() + "_" + datetime.now().strftime("%d-%m-%Y_%H;%M;%S")
+    session_label = "Run_" + os.getlogin() + "_" + \
+        datetime.now().strftime("%d-%m-%Y_%H;%M;%S")
 
     task_data_map = list(zip(task_ids, data_array))
     tasks = []
@@ -408,21 +440,25 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
         solar_generation = data.get('solar_generation')
         if solar_generation is not None:
-            solar_generation = [safe_float_convert(val) for val in solar_generation]
+            solar_generation = [safe_float_convert(
+                val) for val in solar_generation]
 
         wind_generation = data.get('wind_generation')
         if wind_generation is not None:
-            wind_generation = [safe_float_convert(val) for val in wind_generation]
+            wind_generation = [safe_float_convert(
+                val) for val in wind_generation]
 
         renewable_generation = data.get('renewable_generation')
         if wind_generation is not None:
-            renewable_generation = [safe_float_convert(val) for val in renewable_generation]
+            renewable_generation = [safe_float_convert(
+                val) for val in renewable_generation]
 
         weekly_intervals = data.get('weekly_intervals_int')
         weekly_intervals_count = None
         weekly_intervals_int = None
         if weekly_intervals is not None:
-            weekly_intervals_int = [[safe_float_convert(item) for item in sublist] for sublist in weekly_intervals]
+            weekly_intervals_int = [
+                [safe_float_convert(item) for item in sublist] for sublist in weekly_intervals]
             weekly_intervals_count = len(weekly_intervals_int)
 
         # For singular float values, use the utility function directly.
@@ -452,10 +488,12 @@ def threaded_compute_session(task_ids, session_id, data_array):
             print("Invalid JSON received for windSolarChecked")
 
         imbalanceCongestionChecked_str = data.get('imbalanceCongestionChecked')
-        imbalanceCongestionChecked = [True, True]  # Initialize with a default value
+        # Initialize with a default value
+        imbalanceCongestionChecked = [True, True]
         try:
             if imbalanceCongestionChecked_str:
-                imbalanceCongestionChecked = json.loads(imbalanceCongestionChecked_str)
+                imbalanceCongestionChecked = json.loads(
+                    imbalanceCongestionChecked_str)
         except json.JSONDecodeError:
             print("Invalid JSON received for imbalanceCongestionChecked")
 
@@ -498,8 +536,8 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
             # add the new task to the tasks list
             C_value = tasks[0][5]
-            name = f"1MW/{C_value}C-{yearDataset}"
-            print(f">>>Adding {name} scenario for year {yearDataset}")
+            name = f"1MW_{C_value}C-{yearDataset}"
+            print(f">>>Adding {name} scenario")
             tasks.insert(0, (newTaskID, session_id, name, efficiency, 1, C_value,
                              charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                              vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
@@ -511,14 +549,17 @@ def threaded_compute_session(task_ids, session_id, data_array):
         if len(tasks) >= 3:
             print(">>>Starting computation with ProcessPoolExecutor")
 
+            max_workers = 40
             num_cores = os.cpu_count() or 8
             max_workers = num_cores - 1
             print(f"Found {num_cores} Cores, using {max_workers}")
+            # with ProcessPoolExecutor(max_workers=max_workers) as executor:
 
-            with ProcessPoolExecutor(max_workers=max_workers) as executor:
+            with ProcessPoolExecutor() as executor:
                 future_to_task = None
                 try:
-                    future_to_task = {executor.submit(single_scenario_computation, stop_event, computations, *task): task[0] for task in tasks}
+                    future_to_task = {executor.submit(
+                        single_scenario_computation, stop_event, computations, *task): task[0] for task in tasks}
                     running_futures[session_id] = future_to_task.keys()
                 except Exception as e:
                     print(f"Exception encountered: {e}")
@@ -537,13 +578,15 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
                             results[session_id][task_id] = result
                         except Exception as e:
-                            print(f"Task {task_id} generated an exception: {e}")
+                            print(
+                                f"Task {task_id} generated an exception: {e}")
                             traceback.print_exc()
         else:
             for task in tasks:
                 try:
                     print(f"Running task {task[0]} without parallelism.")
-                    result = single_scenario_computation(stop_event, computations, *task)
+                    result = single_scenario_computation(
+                        stop_event, computations, *task)
                     if session_id not in results:
                         results[session_id] = {}
 
@@ -569,9 +612,14 @@ def threaded_compute_session(task_ids, session_id, data_array):
 def compute_model():
     print(">>>API-POST: /compute_model")
     data = request.json  # Get the input data from the front end
-    session_id = str(uuid.uuid4())  # Generate a unique session ID for your device
+    # Generate a unique session ID for your device
+    session_id = str(uuid.uuid4())
     print(">>>Generated Session ID:", session_id)
     if data is not None:
+        # get size of data
+        payload_size = get_data_size(data)
+        print(">>>Payload size:", payload_size)
+
         # Generate a unique task ID for each scenario
         task_ids = []
         if len(data) > 0:
@@ -580,10 +628,12 @@ def compute_model():
 
         print(">>>Generated Task IDs:", task_ids)
 
-        session_statuses[session_id] = States.PENDING.serialize()  # Set the initial status as pending for your device
+        # Set the initial status as pending for your device
+        session_statuses[session_id] = States.PENDING.serialize()
 
         # Spin off the heavy work to a separate thread.
-        thread_compute_session = Thread(target=threaded_compute_session, args=(task_ids, session_id, data))
+        thread_compute_session = Thread(
+            target=threaded_compute_session, args=(task_ids, session_id, data))
         thread_compute_session.start()
 
         return jsonify({"session_id": session_id, "task_ids": task_ids}), 202
@@ -618,13 +668,15 @@ def compute_status(session_id):
                     run_status[session_id] = []
 
                 required_length = len(computations[session_id])
-                run_status[session_id].extend([None] * (required_length - len(run_status[session_id])))
+                run_status[session_id].extend(
+                    [None] * (required_length - len(run_status[session_id])))
 
                 for idx, (task_id, comp) in enumerate(reversed(list(computations[session_id].items()))):
 
                     if comp is not None:
                         run_status_value = comp.get_run_status()
-                        run_status[session_id][-idx-1] = run_status_value if run_status_value is not None else "No run status found"
+                        run_status[session_id][-idx -
+                                               1] = run_status_value if run_status_value is not None else "No run status found"
                     else:
                         run_status[session_id][-idx-1] = "No computation found"
 
@@ -655,15 +707,21 @@ def get_last_results():
         return jsonify({"error": "No results available"})
 
 
-@app.route('/cablepooling/compute_model/stop/<session_id>', methods=['POST'])
+@app.route('/cablepooling/compute_model/stop/<session_id>', methods=['GET'])
 def stop_compute_model(session_id):
     # Signal all processes to stop
+
+    print(f">>>Stopping request for session ID: {session_id}")
     stop_event.set()
 
+    print("computations", computations)
+
     if session_id in computations:
+        print(f"Found {len(computations[session_id])} computations")
         for task_id, comp in computations[session_id].items():
             if comp is not None:
-                print(f">>>Stopping computation for session ID: {session_id}, task ID: {task_id}")
+                print(
+                    f">>>Stopping computation for session ID: {session_id}, task ID: {task_id}")
                 comp.stop()
             else:
                 print(">>>Computation object is None")
@@ -704,7 +762,8 @@ def export_results(results):
 
                     sheet_name = 'Main' if idx == 0 else f'Scenario {idx}'
                     if output_df is not None:
-                        output_df.to_excel(writer, sheet_name=sheet_name, index=False)
+                        output_df.to_excel(
+                            writer, sheet_name=sheet_name, index=False)
                         sheet_count += 1
                 else:
                     print(f">>>No model variables for task_id: {task_id}")
@@ -719,12 +778,12 @@ def export_results(results):
 if __name__ == '__main__':
     global manager, stop_event, computations
 
-    os.environ['GRB_LICENSE_FILE'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gurobi.lic')
+    os.environ['GRB_LICENSE_FILE'] = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), 'gurobi.lic')
     os.environ['NEOS_EMAIL'] = 'bonne.bogaert@gmail.com'
 
     manager = Manager()
     stop_event = manager.Event()
-
     computations = manager.dict()
 
     print(">>>Starting server...")

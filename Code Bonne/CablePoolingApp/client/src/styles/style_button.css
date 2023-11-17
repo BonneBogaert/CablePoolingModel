@@ -10,6 +10,7 @@
   align-items: center;
   margin-top: var(--padding_medium_h);
   gap: var(--padding_medium_w);
+  justify-content: space-between;
 }
 
 .center-container {
@@ -30,6 +31,14 @@
   transition: background-color 0.3s;
   font-size: var(--font_text);
   border-radius: var(--padding_small_w);
+}
+
+.overflow_text {
+  max-width: 55%;
+
+  white-space: nowrap; /* Prevents the text from wrapping to a new line */
+  overflow: hidden; /* Hides text that overflows the button's width */
+  text-overflow: ellipsis;
 }
 
 .button:hover {

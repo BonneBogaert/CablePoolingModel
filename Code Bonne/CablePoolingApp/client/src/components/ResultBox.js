@@ -17,7 +17,7 @@ function ResultBox({
   setActiveTab,
   setActiveTaskID,
   activeTaskID,
-  expandGraph,
+  handleExpandGraph,
   handleDayButtonClick,
   handleDaySelectChange,
   batteryComparisonGraphConfig,
@@ -91,12 +91,13 @@ function ResultBox({
           )}
         {Object.keys(inputSolver).length > 0 &&
           Object.values(inputSolver).some(
-            (input) => input.Bess_value !== inputSolver[Object.keys(inputSolver)[0]].Bess_value && input.power_output !== 1
+            (input) => input.bess_ratio !== inputSolver[Object.keys(inputSolver)[0]].bess_ratio && input.power_output !== 1
           ) && (
             <button className={`tab ${activeTab === "tab5" ? "active" : ""}`} id="tab5" onClick={() => setActiveTab("tab5")}>
               {localization.batteryDepthComparison}
             </button>
           )}
+
         <div className="label_input corner-string">
           {Object.keys(inputSolver).length > 0 && inputSolver[activeTaskID].session_label ? inputSolver[activeTaskID].session_label : ""}
         </div>
@@ -319,7 +320,7 @@ function ResultBox({
                       src="/cablepooling/img/expand-graph.png"
                       alt="Expand"
                       className="expand-icon"
-                      onClick={() => expandGraph(marketGraphConfigs[activeTaskID].priceIconfig, "Bar")}
+                      onClick={() => handleExpandGraph(marketGraphConfigs[activeTaskID].priceIconfig, "Bar")}
                     />
                   </div>
                 )}
@@ -336,7 +337,7 @@ function ResultBox({
                       src="/cablepooling/img/expand-graph.png"
                       alt="Expand"
                       className="expand-icon"
-                      onClick={() => expandGraph(marketGraphConfigs[activeTaskID].congestionConfig, "Bar")}
+                      onClick={() => handleExpandGraph(marketGraphConfigs[activeTaskID].congestionConfig, "Bar")}
                     />
                   </div>
                 )}
@@ -348,7 +349,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(marketGraphConfigs[activeTaskID].renGenConfig, "Line")}
+                    onClick={() => handleExpandGraph(marketGraphConfigs[activeTaskID].renGenConfig, "Line")}
                   />
                 </div>
               )}
@@ -520,7 +521,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].cumulRevenueConfig, "Bar")}
+                    onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].cumulRevenueConfig, "Bar")}
                   />
                 </div>
               )}
@@ -534,7 +535,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")}
+                    onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].chargingGridRenConfig, "Line")}
                   />
                 </div>
               )}
@@ -545,7 +546,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].socConfig, "Line")}
+                    onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].socConfig, "Line")}
                   />
                 </div>
               )}
@@ -562,7 +563,7 @@ function ResultBox({
                       src="/cablepooling/img/expand-graph.png"
                       alt="Expand"
                       className="expand-icon"
-                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")}
+                      onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].ImbalanceChargingConfig, "Bar")}
                     />
                   </div>
                 )}
@@ -579,7 +580,7 @@ function ResultBox({
                       src="/cablepooling/img/expand-graph.png"
                       alt="Expand"
                       className="expand-icon"
-                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
+                      onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].CongestionChargingConfig, "Bar")}
                     />
                   </div>
                 )}
@@ -593,7 +594,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenueprofit, "Bar")}
+                    onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].revenueprofit, "Bar")}
                   />
                 </div>
               )}
@@ -611,7 +612,7 @@ function ResultBox({
                       src="/cablepooling/img/expand-graph.png"
                       alt="Expand"
                       className="expand-icon"
-                      onClick={() => expandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")}
+                      onClick={() => handleExpandGraph(expenseGraphConfigs[activeTaskID].revenuePowerMarkets, "Bar")}
                     />
                   </div>
                 )}
@@ -687,12 +688,12 @@ function ResultBox({
 
               <div className="cost_container">
                 <label className="table-label">
-                  {localization.realisedChargePeak}
+                  • {localization.realisedKWContract}
                   <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "KWContract")}</strong>
                 </label>
 
                 <label className="table-label">
-                  {localization.realisedKWMax}
+                  • {localization.realisedKWMax}
                   <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "totalKWMax")}</strong>
                 </label>
 
@@ -771,7 +772,7 @@ function ResultBox({
                 </div>
 
                 <label className="table-label">
-                  {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotVastrecht")}</strong>
+                  • {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotVastrecht")}</strong>
                 </label>
               </div>
 
@@ -783,33 +784,39 @@ function ResultBox({
                 {Object.keys(inputSolver).length > 0
                   ? Math.min(parseFloat(inputSolver[activeTaskID].power_output), parseFloat(inputSolver[activeTaskID].grid_connection))
                   : ""}{" "}
-                MW] (€): <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleTotTransport")}</strong>
+                MW]: <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleTotTransport")}</strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  {localization.possibleMaxKWContract}{" "}
+                  • {localization.possibleMaxKWContract}{" "}
                   <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  {localization.possibleMaxKWMax} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
+                  • {localization.possibleMaxKWMax} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWMax")}</strong>
+                </label>
+                <label className="table-label">
+                  • {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleVastrecht")}</strong>
                 </label>
               </div>
 
               <hr className="hr" />
 
               <label className="table-label">
-                {localization.potentialTransportCosts} [{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialPeakSize")} MW] (€):{" "}
+                {localization.potentialTransportCosts} [{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialPeakSize")} MW]:{" "}
                 <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialTotTransport")}</strong>
               </label>
 
               <div className="cost_container">
                 <label className="table-label">
-                  {localization.potentialKWContract}{" "}
+                  • {localization.potentialKWContract}{" "}
                   <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWContract")}</strong>
                 </label>
                 <label className="table-label">
-                  {localization.potentialKWMax} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWMax")}</strong>
+                  • {localization.potentialKWMax} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWMax")}</strong>
+                </label>
+                <label className="table-label">
+                  • {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialVastrecht")}</strong>
                 </label>
               </div>
 
@@ -828,7 +835,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(transportCostsGraphConfig.charge_peak, "Bar")}
+                    onClick={() => handleExpandGraph(transportCostsGraphConfig.charge_peak, "Bar")}
                   />
                 </div>
               )}
@@ -955,7 +962,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].absolutePrice, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].absolutePrice, "Line")}
                   />
                 </div>
               )}
@@ -969,7 +976,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice, "Bar")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].ROCabsolutePrice, "Bar")}
                   />
                 </div>
               )}
@@ -983,7 +990,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenuePercentRelation, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenuePercentRelation, "Line")}
                   />
                 </div>
               )}
@@ -997,7 +1004,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueRelation, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueRelation, "Line")}
                   />
                 </div>
               )}
@@ -1011,7 +1018,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].yearlyPeakRelation, "Line")}
                   />
                 </div>
               )}
@@ -1025,7 +1032,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].ShareTCRelation, "Line")}
                   />
                 </div>
               )}
@@ -1039,7 +1046,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].cyclesRelation, "Line")}
                   />
                 </div>
               )}
@@ -1053,7 +1060,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueAbs, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueAbs, "Line")}
                   />
                 </div>
               )}
@@ -1067,7 +1074,7 @@ function ResultBox({
                     src="/cablepooling/img/expand-graph.png"
                     alt="Expand"
                     className="expand-icon"
-                    onClick={() => expandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueMW, "Line")}
+                    onClick={() => handleExpandGraph(batteryComparisonGraphConfig[activeBatteryYear].revenueMW, "Line")}
                   />
                 </div>
               )}

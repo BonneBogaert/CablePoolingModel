@@ -7,14 +7,14 @@
   width: 12%;
   padding: var(--padding_tiny_h) var(--padding_tiny_w);
   border: 1px solid var(--darker_white);
-  border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
+  border-radius: var(--padding_medium_w); /* This will round the corners of the input field */
   font-size: var(--font_entry);
   outline: none; /* This will remove the browser default outline on focus */
 }
 
 .entry_input_field_day {
   width: 8%;
-  border-radius: var(--padding_medium_h); /* This will round the corners of the input field */
+  border-radius: var(--padding_medium_w); /* This will round the corners of the input field */
   border: 1px solid var(--darker_white);
   font-size: var(--font_entry);
   outline: none; /* This will remove the browser default outline on focus */

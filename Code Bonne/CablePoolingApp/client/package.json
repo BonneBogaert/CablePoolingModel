@@ -5,7 +5,7 @@
     "printWidth": 150
   },
   "private": true,
-  "proxy": "http://127.0.0.1:5000",
+  "proxy": "http://127.0.0.1:5000/",
   "homepage": "http://127.0.0.1:5000/cablepooling",
   "dependencies": {
     "chart.js": "^4.4.0",

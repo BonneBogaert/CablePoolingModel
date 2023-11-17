@@ -1,9 +1,11 @@
 import sys
 from pandas import isna
+import json
 
 
 def get_data_size(json_data):
-    data_size = sys.getsizeof(json_data)
+    serialized_data = json.dumps(json_data)
+    data_size = len(serialized_data.encode('utf-8'))
 
     # Convert to KB or MB for readability
     if data_size < 1024:
@@ -70,7 +72,8 @@ def safe_float_convert(val):
 def create_output_df(model, pd):
     try:
         # Your DataFrame creation code here
-        max_length = len(model['timesteps'])  # Since model.timesteps has the longest length
+        # Since model.timesteps has the longest length
+        max_length = len(model['timesteps'])
         # Equalize list lengths
         model = equalize_list_lengths(model, max_length)
 

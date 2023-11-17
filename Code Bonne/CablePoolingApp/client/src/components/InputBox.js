@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import States from "../States";
 import requestModel from "../model/requestModel";
-import { cleanAndExtractData, convertToNull, formatNumbers, getButtonClassName, getButtonText, handleImportClick } from "../utils";
+import { cleanAndExtractData, convertToNull, formatNumbers, getButtonClassName, getButtonText, getDataSize, handleImportClick } from "../utils";
 
 import { localization } from "../localization/localization";
 import "../styles/style_dropdown.css";
@@ -55,7 +55,7 @@ function InputBox({
   const [isYearTCMenuOpen, setIsYearTCMenuOpen] = useState([false]);
   const [isYearDataMenuOpen, setIsYearDataMenuOpen] = useState([false]);
 
-  const [selectedSolver, setSelectedSolver] = useState([localization.defaultsolver]);
+  const [selectedSolver, setSelectedSolver] = useState([localization.secondSolver]);
   const [selectedYearTC, setSelectedYearTC] = useState([selectedYearText]);
   const [selectedYearData, setSelectedYearData] = useState([selectedYearText]);
   const [buttonText, setButtonText] = useState([localization.importText]);
@@ -227,11 +227,18 @@ function InputBox({
 
           const timestepsList = Array.from({ length: data.congestion.Price_C.length }, (_, index) => index.toString());
 
+          const weeklyIntervalsData = [];
+          const quartersInWeek = 672;
+          for (let i = 0; i < timestepsList.length; i += quartersInWeek) {
+            weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
+          }
+
           changeInputValues(scenarioIndex, {
             dataset: {
               timesteps: timestepsList,
               price_c: data.congestion.Price_C.map(convertToNull),
               volume_c: data.congestion.Volume_C.map(convertToNull),
+              weekly_intervals_int: weeklyIntervalsData,
             },
           });
 
@@ -264,6 +271,7 @@ function InputBox({
             throw new Error(localization.serverStatus4);
           }
         } else if (response.status === 500) {
+          setIsServerRunning(false);
           throw new Error(localization.serverStatus0);
         } else {
           setIsServerRunning(false);
@@ -292,11 +300,18 @@ function InputBox({
 
           const timestepsList = Array.from({ length: data.imbalance.Take.length }, (_, index) => index.toString());
 
+          const weeklyIntervalsData = [];
+          const quartersInWeek = 672;
+          for (let i = 0; i < timestepsList.length; i += quartersInWeek) {
+            weeklyIntervalsData.push(timestepsList.slice(i, i + quartersInWeek));
+          }
+
           changeInputValues(scenarioIndex, {
             dataset: {
               timesteps: timestepsList,
               price_i_take: data.imbalance.Take.map(convertToNull),
               price_i_feed: data.imbalance.Feed.map(convertToNull),
+              weekly_intervals_int: weeklyIntervalsData,
             },
           });
 
@@ -498,6 +513,8 @@ function InputBox({
 
       console.log("RequestModel payload: ", payload);
 
+      console.log("Payload size: ", getDataSize(payload));
+
       fetch("/cablepooling/compute_model", {
         method: "POST",
         headers: {
@@ -634,16 +651,12 @@ function InputBox({
       setIsSolving(5);
 
       //cancelling back end, waiting for cancel
-      fetch(
-        `/cablepooling/compute_model/stop/${sessionId}`,
-        {
-          method: "POST",
-        }.then((response) => {
-          clearInterval(interval);
+      fetch(`/cablepooling/compute_model/stop/${sessionId}`).then((response) => {
+        console.log("response", response);
+        clearInterval(interval);
 
-          setIsSolving(1);
-        })
-      );
+        setIsSolving(1);
+      });
     } else {
       console.error("Error: undefined solving state");
     }
@@ -1090,7 +1103,6 @@ function InputBox({
                       type="checkbox"
                       id="customCheckboxWind"
                       className="styled-checkbox"
-                      disabled={false}
                       defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[0]}
                       onChange={checkBox(scenarioIndex, 0, false)}
                     />
@@ -1113,14 +1125,13 @@ function InputBox({
               </div>
 
               <div className="button-container">
-                <div className="label-checkbox-wrapper">
+                <div className={`label-checkbox-wrapper ${!inputValuesList[scenarioIndex].imbalanceCongestionChecked[1] ? "disabled" : ""}`}>
                   <label className="button-label">{localization.congestion}</label>
                   <div className="checkbox-container">
                     <input
                       type="checkbox"
                       id="customCheckboxSolar"
                       className="styled-checkbox"
-                      disabled={false}
                       defaultChecked={inputValuesList[scenarioIndex].imbalanceCongestionChecked[1]}
                       onChange={checkBox(scenarioIndex, 1, false)}
                     />
@@ -1152,7 +1163,7 @@ function InputBox({
                   onChange={(event) => handleFileChange(scenarioIndex, event)}
                 />
                 <button
-                  className={`button ${inputValuesList[scenarioIndex].dataset.renewable_generation ? "" : "action-needed-button"}`}
+                  className={`button overflow_text ${inputValuesList[scenarioIndex].dataset.renewable_generation ? "" : "action-needed-button"}`}
                   onClick={handleImportClick}
                 >
                   {buttonText[scenarioIndex]}

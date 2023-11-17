@@ -39,7 +39,7 @@ function calculateFontSize(chartContainer) {
 }
 
 function calculateTitleFontSize(chartContainer) {
-  const baseTitleFontSize = 30; // Base font size for titles
+  const baseTitleFontSize = 28; // Base font size for titles
   return (chartContainer.offsetWidth / 1024) * baseTitleFontSize; // Adjusts the title size relative to the width of the container
 }
 
@@ -440,8 +440,8 @@ class GraphService {
       return null;
     }
     const daySoc = soc.slice(96 * (day - 1), 96 * day);
-    const dayNettoCharging = nettoCharging.slice(96 * (day - 1), 96 * day);
-    const dayNettoDischarging = nettoDischarging.slice(96 * (day - 1), 96 * day);
+    //const dayNettoCharging = nettoCharging.slice(96 * (day - 1), 96 * day);
+    //const dayNettoDischarging = nettoDischarging.slice(96 * (day - 1), 96 * day);
 
     const datasetsSOC = [
       {
@@ -456,7 +456,7 @@ class GraphService {
       },
     ];
 
-    const chargingSOC = {
+    /*const chargingSOC = {
       // First dataset (Charge)
       label: "charging",
       data: dayNettoCharging,
@@ -467,7 +467,7 @@ class GraphService {
       //yAxisID: "yRight",
       hidden: true,
     };
-    //datasetsSOC.push(chargingSOC);
+    datasetsSOC.push(chargingSOC);
 
     const dischargingSOC = {
       // First dataset (Charge)
@@ -480,7 +480,7 @@ class GraphService {
       //yAxisID: "yRight",
       hidden: true,
     };
-    //datasetsSOC.push(dischargingSOC);
+    datasetsSOC.push(dischargingSOC);*/
 
     return {
       type: "line",
@@ -684,7 +684,7 @@ class GraphService {
         pointRadius: 2, // Hide the points
       },
       {
-        label: "Renewable gen",
+        label: localization.renewableGeneration,
         data: dayRenGen,
         borderColor: getColor(2), // Color of the line
         backgroundColor: getColor(2), // Fill color beneath the line
@@ -1914,8 +1914,8 @@ class GraphService {
         borderColor: getColor(colorIndex),
         backgroundColor: "rgba(255,255,255,1)",
         fill: false,
-        pointRadius: 5,
-        pointHoverRadius: 7,
+        pointRadius: 4,
+        pointHoverRadius: 6,
         spanGaps: true,
       };
     };

@@ -1,6 +1,6 @@
 export const localization = {
   //--------------------HEADER LOCALES-------------------------
-  title: "Cable Pooling Dashboard",
+  title: "Cable pooling Dashboard",
   serverstatus: "Server status: ",
   VersionPre: "Version: ",
   Version: "1.5",
@@ -21,7 +21,7 @@ export const localization = {
   batteryparams10: "Grid connection (MW)",
 
   sliderName: "Bess ratio ",
-  maxSocName: "Maximal State of Charge (MWh): ",
+  maxSocName: "Maximal state of charge (MWh): ",
   transportCostTitle: "Transport costs",
 
   renewableData: "Renewable data",
@@ -32,8 +32,8 @@ export const localization = {
   exportTitle1: "Input Data",
   exportTitle2: "Dataset",
   exportTitle3: "Results",
-  exportTitle4: "Calculated Transport Costs",
-  exportTitle5: "Calculated Expenses",
+  exportTitle4: "Calculated transport costs",
+  exportTitle5: "Calculated expenses",
 
   //------SERVER STATUS LOCALES------
   serverStatus0: "Server error.",
@@ -41,8 +41,8 @@ export const localization = {
   serverStatus2: "Server is ONLINE!",
   serverStatus3: "Server is OFFLINE!",
   serverStatus4: "Server returned a non-JSON response.",
-  serverStatus5: "data lengths are not equal",
-  serverStatus6: "data is null",
+  serverStatus5: "Data lengths are not equal",
+  serverStatus6: "Data is null",
   serverStatus7: "Session not found",
 
   //------INPUT PARAMETERS LOCALES------
@@ -76,7 +76,7 @@ export const localization = {
   solveStatus1: "Incomplete battery parameters",
   solveStatus2: "Invalid battery parameters",
   solveStatus3: "Renewable data not imported",
-  solveStatus4: "At least one Imbalance/Congestion must be checked",
+  solveStatus4: "At least one imbalance/congestion must be checked",
   solveStatus5: "Server not online",
   solveStatus6: "Error: not allowed to solve, not all data is ready.",
   solveStatus7: "No market data",
@@ -87,9 +87,9 @@ export const localization = {
 
   //------RESULTS TAB LOCALES------------------------------------
   //------GRAPH LOCALES------
-  revenueMWComp: "Revenue/MW Comparison",
+  revenueMWComp: "Revenue/MW comparison",
   revenueMWCompUnit: "Revenue kEUR/MW",
-  absrevenueComp: "Absolute Revenue Comparison",
+  absrevenueComp: "Absolute revenue comparison",
   revenueCompUnit: "Revenue kEUR",
   imbalance: "Imbalance",
   congestion: "Congestion",
@@ -101,8 +101,8 @@ export const localization = {
   chargePeakaxis: "Charge peak (MW)",
 
   imbalanceTitle: ": Imbalance market prices per PTU",
-  imbalanceLabel1: "Take Price",
-  imbalanceLabel2: "Feed Price",
+  imbalanceLabel1: "Take price",
+  imbalanceLabel2: "Feed price",
 
   congestionTitle: ": Congestion market prices and volume per hour",
   congestionLabel1: "Price",
@@ -110,10 +110,10 @@ export const localization = {
 
   renGenTitle: ": Renewable generation per PTU",
 
-  socTitle: ": State of Charge per PTU",
-  socLabel: "State of Charge",
+  socTitle: ": State of charge per PTU",
+  socLabel: "State of charge",
 
-  MarketResultsTitlePre: ": Grid Charging and Discharging ",
+  MarketResultsTitlePre: ": Grid charging and discharging ",
   MarketResultsTitlePost: " market per PTU",
   MarketresultsCharging: "Charging",
   MarketresultsDischarging: "Discharging",
@@ -123,15 +123,15 @@ export const localization = {
   revenueTC: "(Revenue - TC)",
   revenueProfitTitle: ": Revenue and profit per PTU",
 
-  revenueTitle: "Expenses/MW per week",
-  cumulRevenueMW: "Cumulative Revenue/MW",
+  revenueTitle: "Revenue/MW per week",
+  cumulRevenueMW: "Cumulative revenue/MW",
   revenueMW: "Revenue/MW",
   profitMW: "Profit/MW",
   revenueTCMW: "(Revenue - TC)/MW",
 
-  revenuePowerTitle: "Revenue and Power per market",
+  revenuePowerTitle: "Revenue and power per market",
 
-  installedBattery: "Installed Battery (",
+  installedBattery: "Installed battery (",
 
   relativeRevenueMW: "Relative expenses/MW",
 
@@ -140,21 +140,21 @@ export const localization = {
   ROCRevenue: "ROC of Revenue",
   ROCProfit: "ROC of Profit",
   ROCTC: "ROC of (Revenue - TC)",
-  ROCUnit: "Rate of Change (kEUR/MW^2)",
-  ROCTitle: "Rate of Change of Expenses",
+  ROCUnit: "Rate of change (kEUR/MW^2)",
+  ROCTitle: "Rate of change of expenses",
 
   yearlyPeakTitle: "Optimized Yearly charge Peak (MW)",
 
   shareTCLabel: "Share Max TC",
-  shareTCTitle: "Share Max possible Transport costs",
+  shareTCTitle: "Share Max possible transport costs",
 
-  cyclesAndLifetime: "Cycles and Lifetime",
+  cyclesAndLifetime: "Cycles and lifetime",
 
   //------INPUT DATASET LOCALES------
-  inputDataset: "Input Dataset",
-  imbalanceMarket: "Imbalance Market:",
-  congestionMarket: "Congestion Market:",
-  renewableGeneration: "Renewable Generation:",
+  inputDataset: "Input dataset",
+  imbalanceMarket: "Imbalance market:",
+  congestionMarket: "Congestion market:",
+  renewableGeneration: "Renewable generation:",
   maximum: "Maximum (€): ",
   minimum: "Minimum (€): ",
   occurence: "Occurence (%): ",
@@ -168,8 +168,8 @@ export const localization = {
   //------EXPENSES LOCALES------
   expenses: "Expenses",
 
-  totalRevenue: "Total Revenue (€): ",
-  totalRevenuePerMW: "Total Revenue (€/MW): ",
+  totalRevenue: "Total revenue (€): ",
+  totalRevenuePerMW: "Total revenue (€/MW): ",
   totalProfits: "Total profits (€): ",
   totalProfitsPerMW: "Total profits (€/MW): ",
   totalCosts: "Total costs (€): ",
@@ -183,10 +183,10 @@ export const localization = {
   cycles: "Cycles: ",
   years: "Years",
   lifespan: "Lifespan (years): ",
-  revenueImbalance: "Revenue Imbalance (€): ",
-  revenueCongestion: "Revenue Congestion (€): ",
-  powerImbalance: "Power Imbalance (MW): ",
-  powerCongestion: "Power Congestion (MW): ",
+  revenueImbalance: "Revenue imbalance (€): ",
+  revenueCongestion: "Revenue congestion (€): ",
+  powerImbalance: "Power imbalance (MW): ",
+  powerCongestion: "Power congestion (MW): ",
 
   //------TRANSPORT COSTS LOCALES------
   transportCosts: "Transport Costs",
@@ -216,7 +216,7 @@ export const localization = {
   batteryPowerComparison: "Battery power comparison",
   batteryDepthComparison: "Battery depth comparison",
 
-  percentageThreshold: "Percentage threshold: ",
+  percentageThreshold: "Decision threshold (%): ",
   chosenBatterySize: "Chosen battery size (MW): ",
   respectiveRevenueMW: "Respective Revenue/MW (kEUR/MW): ",
   cratios: "C ratios: ",
