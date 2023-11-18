@@ -1,0 +1,4 @@
+# https://www.robotstxt.org/robotstxt.html
+# when google crawls website
+User-agent: *
+Disallow:

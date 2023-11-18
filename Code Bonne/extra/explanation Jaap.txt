@@ -1,0 +1,114 @@
+-------EXCEL------------
+
+dataset from internet, selfmade
+
+steps of 15 min 
+I is for imbalance market
+C is for congestion market
+
+Imbalance
+charge price, money for loading, paying for loading
+discharge price, money for discharging, getting money
+can be negative
+
+Congestion (happens sometimes)
+nagtive is discharging, positive is loading
+-97.97, is 97 MW loading to the net and getting 351 euros for it
+
+Renewable energy generation from ventolines, not larger than 50 (because not more than 200MW), if battery is added, it has to decide to curtail solar
+-- easier method to extract data from gopacs
+- no idea why difference between charge price and dicharge price
+
+Reneweable Energy generation Mwh/t
+-- improvement better in MW (not Mwh/t)
+-- people will not understand the 14 so times or divide by 4
+
+
+----------CODE---------------
+pyomo library: library for battery models and LP models
+first call solver, where is the solver
+
+--make everything inside code like excel and solvers
+-- use different solver (is free and is better, glpk, time is 5 to 6 times longer)
+
+efficiency is one way, ventolines
+only usabale state of charge 0-112 (from 4 to 116)
+-- 56MW gebruiken ipv 14 MWH/t /\ thinking step that we made already
+
+weekly interval, model needs to understand what a week is 672 quarters
+
+transport costs are KW contract costs and KW max costs
+tennet asks for money on two ways, loading peak week (KW max costs) and loading peak year (KWcontract)
+
+---decision variables
+never negative
+soc, is in bounds
+charge peak can not be nagtive
+max charge peak is connected to KWmax costs 
+
+--objective function
+optimising objective function, all income costs
+first - because in model its always negative, become positive when your are earning
+
+the other - are costs
+charge, discharge, curtailment and transport costs
+check for none if there are congestion values
+
+positives as large, negatives as small in objective function
+
+
+--constraints
+define all constraints
+- first one does not work because it can charge and discharge on to different markets
+
+-- fix this issue (first two constraints)
+he has tried binary variables(booleans), not able to run (1.5h), now its 30s
+
+4th constraint is cable pooling + renawable energy generation < 50 MWH/t
+5th is repaeted when there is no price_c, no discharge c
+
+6th and 7th 
+
+--soc rule
+soc is random and starts at 50 MW (maybe better at 0, else crash under 50)
+calculate new state of charge
+
+--calculate transport costs
+
+per year and per week
+vastrecht does not need to be used
+€/KW
+our model 56 MW loading, all out of net: 
+for 13.62, 13.62*56*1000 (for one peak)
+for 0.97, 0.97*56*1000*53
+together transport costs, KWConstract higher once per year, KW max per week higher in total, week is higher in total
+
+perform gurobi solver, glpk if installed is free
+
+
+
+14MW * 4 = 56MW
+13.62 * 14 * 4 (4 15min per hour) * 1000 
+
+costs =  revenue - profit (of ongekeerd)
+quite high because 2022 was very fluctuating
+30.000.000
+
+338 is wrong, loading and charging in two different markets
+easy fix? if/else pyomo is difficult
+
+940 also wrong because can only discharge on congestion markets
+
+4A and 4B is the same except the addition of the congestion market
+to remove it, put everything to zero
+
+
+-- only curtailed when there is solar and wind (new constraint)
+
+
+
+
+
+
+
+

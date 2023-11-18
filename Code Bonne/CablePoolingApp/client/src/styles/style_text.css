@@ -1,0 +1,98 @@
+.label_input {
+  font-size: var(--font_text);
+  flex: 1;
+}
+
+.entry_input_field {
+  width: 12%;
+  padding: var(--padding_tiny_h) var(--padding_tiny_w);
+  border: 1px solid var(--darker_white);
+  border-radius: var(--padding_medium_w); /* This will round the corners of the input field */
+  font-size: var(--font_entry);
+  outline: none; /* This will remove the browser default outline on focus */
+}
+
+.entry_input_field_day {
+  width: 8%;
+  border-radius: var(--padding_medium_w); /* This will round the corners of the input field */
+  border: 1px solid var(--darker_white);
+  font-size: var(--font_entry);
+  outline: none; /* This will remove the browser default outline on focus */
+  text-align: center;
+}
+
+.box-title {
+  font-size: var(--font_title_box);
+  margin-bottom: var(--padding_big_h);
+}
+
+.table-label {
+  font-size: var(--font_text);
+  margin: var(--padding_medium_h) 0;
+  display: block;
+}
+
+.title-container {
+  display: flex;
+  justify-content: center;
+  align-self: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--font_title);
+  font-weight: bold;
+}
+
+.table-text {
+  font-size: var(--font_entry);
+}
+
+.button-label {
+  font-weight: bold;
+  font-size: var(--font_text);
+}
+
+.subtitle-label {
+  font-weight: bold;
+  font-size: var(--font_subtitle);
+  margin-bottom: var(--padding_medium_h);
+}
+
+.info-label {
+  font-size: var(--font_text);
+  color: blue;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: none;
+}
+
+.extra-spacing {
+  padding-bottom: var(--padding_medium_h);
+}
+
+.status-container {
+  text-align: right;
+  flex: 1;
+}
+
+.server_input,
+.version {
+  font-size: var(--font_text);
+  margin-bottom: 5px;
+}
+
+.online {
+  color: green;
+}
+
+.offline {
+  color: red;
+}

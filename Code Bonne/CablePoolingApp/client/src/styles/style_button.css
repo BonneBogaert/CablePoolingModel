@@ -1,0 +1,172 @@
+.button-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--padding_small_h);
+}
+
+.solve-button-container {
+  display: flex;
+  align-items: center;
+  margin-top: var(--padding_medium_h);
+  gap: var(--padding_medium_w);
+  justify-content: space-between;
+}
+
+.center-container {
+  display: flex;
+  justify-content: center;
+  align-items: center; /* this will also vertically center it if you want that */
+  margin-top: var(--padding_small_h);
+  margin-bottom: var(--padding_small_h);
+}
+
+.button {
+  background-color: var(--primary-light-green);
+  border: none;
+  padding: var(--padding_small_h) var(--padding_small_w);
+  text-align: center;
+  display: inline-block;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  font-size: var(--font_text);
+  border-radius: var(--padding_small_w);
+}
+
+.overflow_text {
+  max-width: 55%;
+
+  white-space: nowrap; /* Prevents the text from wrapping to a new line */
+  overflow: hidden; /* Hides text that overflows the button's width */
+  text-overflow: ellipsis;
+}
+
+.button:hover {
+  background-color: var(--hover_green); /* Slightly darker shade for hover effect */
+}
+
+.cancel-button {
+  background-color: var(--cancel);
+}
+.cancel-button:hover {
+  background-color: var(--cancel_hover);
+}
+
+.error-button {
+  background-color: var(--error);
+}
+.error-button:hover {
+  background-color: var(--error_hover);
+}
+
+.day-button {
+  width: var(--padding_big_w);
+  height: var(--padding_big_w);
+  border-radius: 50%;
+  font-size: var(--font_entry);
+  background-color: var(--primary-light-green);
+  cursor: pointer;
+  outline: none;
+  border: none;
+  margin: 0 var(--padding_tiny_w);
+}
+
+.save-button {
+  flex: 1;
+  border-radius: 50%;
+  aspect-ratio: 1 / 1;
+  background-color: var(--primary-light-green);
+  outline: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.save-button:hover {
+  background-color: var(--hover_green);
+}
+
+.save-button img {
+  max-width: 60%;
+  max-height: 60%;
+}
+
+.day-button:hover {
+  background-color: var(--hover_green);
+}
+
+.checkbox-group-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center; /* Align items vertically in the center */
+  margin-top: var(--padding_small_h);
+}
+
+.checkbox-container {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--padding_medium_w);
+}
+
+.styled-checkbox {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border: 1px solid gray;
+  width: var(--expand_icon_width);
+  height: var(--expand_icon_width);
+  border-radius: 50%;
+}
+
+.styled-checkbox:checked {
+  background-color: var(--primary-light-green);
+  border: 1px solid var(--primary-light-green);
+  border-radius: 50%;
+  background-image: url("../../public/img/check.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 70%;
+}
+
+.styled-checkbox:disabled {
+  background-color: white;
+  border: 1px solid var(--primary-light-green);
+  border-radius: 50%;
+}
+
+.action-needed-button {
+  background-color: var(--action);
+}
+
+.action-needed-button:hover {
+  background-color: var(--action_hover);
+}
+
+.scenario_button {
+  margin-left: auto;
+  margin-right: auto;
+  display: block;
+  background-color: var(--primary-light-green);
+  border: none;
+  padding: var(--padding_small_h) calc(var(--padding_large_w) * 2);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  font-size: var(--font_text);
+  border-radius: var(--padding_small_w);
+}
+
+.scenario_button:hover {
+  background-color: var(--hover_green); /* Slightly darker shade for hover effect */
+}
+
+.reload-icon {
+  width: var(--expand_icon_width); /* Set the width of the icon */
+  height: var(--expand_icon_width); /* Set the height of the icon */
+  margin-right: var(--padding_tiny_w); /* Add some space between the icon and text */
+  vertical-align: bottom; /* Align the icon with the text */
+  opacity: 0.8; /* Set the opacity */
+}

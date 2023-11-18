@@ -1,0 +1,66 @@
+.dropdown-menu {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.dropdown-button {
+  background-color: var(--primary-light-green);
+  border: none;
+  border-radius: var(--padding_small_w);
+  padding: var(--padding_tiny_h) var(--padding_small_w);
+  cursor: pointer;
+  font-size: var(--font_text);
+  transition: background-color 0.3s;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+
+  padding-right: var(--padding_big_w);
+}
+
+.dropdown-button::after {
+  content: "\25BC"; /* Unicode downward arrow */
+  font-size: calc(var(--expand_icon_width) / 2); /* Sizing the arrow */
+  margin-left: var(--padding_small_w); /* Spacing between text and arrow */
+  position: absolute;
+  right: calc(var(--padding_tiny_w));
+  top: 50%;
+  transform: translateY(-50%); /* Vertically center the arrow */
+  opacity: 0.8;
+}
+.solver-padding {
+  padding: var(--padding_small_h) var(--padding_small_w);
+  padding-right: var(--padding_big_w);
+}
+
+.dropdown-button:hover {
+  background-color: var(--hover_green);
+}
+
+.dropdown-options {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 100%;
+  font-size: var(--font_text);
+  right: 0; /* This will align the right edge of the options with the button */
+  border: 1px solid #ccc;
+  background-color: #ffffff;
+  z-index: 1;
+  /* Take width from the parent (button) */
+  width: 100%;
+}
+
+.dropdown-option {
+  padding: var(--cell_padding);
+  cursor: pointer;
+  transition: background-color 0.2s;
+  /* Center text */
+  text-align: center;
+}
+
+.dropdown-option:hover {
+  background-color: var(--primary-light-green);
+}

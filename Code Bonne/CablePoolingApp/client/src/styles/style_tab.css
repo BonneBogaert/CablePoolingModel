@@ -1,0 +1,74 @@
+.tabs-container {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--padding_small_w);
+  margin-bottom: var(--padding_small_w);
+  margin-top: var(--padding_small_h);
+  overflow-x: auto; /* Enable horizontal scrolling */
+  max-width: 100%; /* Set maximum width */
+  white-space: nowrap; /* Ensure inline elements stay on the same line */
+  position: relative;
+}
+
+.corner-string {
+  position: absolute; /* Absolute positioning */
+  top: 0; /* Aligned to the top */
+  right: calc(4 * var(--padding_large_w)); /* Aligned to the right */
+}
+
+.tab {
+  border: none;
+  padding: var(--padding_small_h) var(--padding_small_w);
+  border-radius: var(--padding_small_w);
+  background-color: rgba(255, 255, 255, 0.7);
+  font-size: var(--font_text);
+  color: black;
+  cursor: pointer;
+  transition: all 0.1s ease-in-out; /* Smoothens the transition */
+  position: relative;
+}
+
+.tabscenario {
+  padding: var(--padding_scenario_h) var(--padding_tiny_w);
+  border-radius: var(--padding_small_w);
+  border: 1px solid darkgray;
+  background-color: white;
+  font-size: var(--font_entry);
+  color: black;
+  cursor: pointer;
+  transition: all 0.1s ease-in-out; /* Smoothens the transition */
+  position: relative;
+}
+
+.tabscenario:hover {
+  background-color: var(--light_green);
+}
+
+.tabscenario.active {
+  background-color: var(--primary-light-green);
+  color: black;
+  border: none;
+}
+
+.tab#tab1 {
+  margin-right: calc(var(--padding_tiny_w) / 2); /* Adjust this to space out Tab 1 and Tab 2 */
+}
+
+.tab#tab1:after {
+  content: "";
+  position: absolute;
+  right: calc(var(--padding_tiny_w) * -1); /* Adjust based on the desired spacing between the vertical line and Tab 1 */
+  top: 50%;
+  transform: translateY(-50%);
+  height: 60%; /* Adjust based on desired line height */
+  width: var(--thick_line);
+  background-color: var(--darker_white);
+}
+
+.tab:hover {
+  background-color: var(--light_green);
+}
+
+.tab.active {
+  background-color: var(--primary-light-green);
+}
