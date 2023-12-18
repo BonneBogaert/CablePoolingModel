@@ -5,8 +5,8 @@
     "printWidth": 150
   },
   "private": true,
-  "proxy": "http://127.0.0.1:5000/",
-  "homepage": "http://127.0.0.1:5000/cablepooling",
+  "proxy": "http://127.0.0.1:5001/",
+  "homepage": "http://127.0.0.1:5001/cablepooling",
   "dependencies": {
     "chart.js": "^4.4.0",
     "chartjs-plugin-annotation": "^3.0.1",
@@ -20,7 +20,7 @@
     "xlsx": "^0.18.5"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "PORT=3001 react-scripts start --disable-host-check",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
