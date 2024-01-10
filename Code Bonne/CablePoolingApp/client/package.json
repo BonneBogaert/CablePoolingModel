@@ -5,6 +5,7 @@
     "printWidth": 150
   },
   "private": true,
+  "allowedHosts": "all",
   "proxy": "http://127.0.0.1:5001/",
   "homepage": "http://127.0.0.1:5001/cablepooling",
   "dependencies": {
@@ -20,7 +21,7 @@
     "xlsx": "^0.18.5"
   },
   "scripts": {
-    "start": "set PORT=3001 && react-scripts start --disable-host-check",
+    "start": "set PORT=3001 && react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
