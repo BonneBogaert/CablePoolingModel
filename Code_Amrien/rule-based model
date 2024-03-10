@@ -1,1 +1,348 @@
 Placeholder file for Amrien's Rule-based model code
+
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+
+# Rule based Module battery system
+class BatteryTrader:
+    def __init__(self, soc=20, buy_threshold=30, sell_threshold=70, capacity=50, power=1):
+        self.soc = soc
+        self.buy_threshold = buy_threshold
+        self.sell_threshold = sell_threshold
+        self.capacity = capacity
+        self.power = power
+
+    def set_power(self, amount):
+        self.power = amount
+
+    def set_capacity(self, amount):
+        self.capacity = amount
+
+#Wind & Grid charging
+    def buy_energy(self, amount, efficiency, windpower):
+        if self.soc < self.capacity and self.soc + amount * efficiency <= self.capacity and windpower >= amount:
+            self.soc += (amount * efficiency)
+            return (amount * efficiency), 0
+            print(f"Bought {amount} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency <= self.capacity and windpower < amount:
+            delta_grid = amount-windpower
+            self.soc += (amount * efficiency)
+            return (windpower * efficiency), (delta_grid * efficiency)
+            print(f"Bought {amount} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency > self.capacity and windpower >= (self.capacity - self.soc):
+            delta_energy = self.capacity - self.soc
+            self.soc += delta_energy
+            return delta_energy, 0
+            print(f"Bought {delta_energy} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency > self.capacity and windpower < (self.capacity - self.soc):
+            delta_energy = self.capacity - self.soc
+            delta_grid = delta_energy - windpower
+            self.soc += delta_energy
+            return (windpower * efficiency), (delta_grid* efficiency)
+            print(f"Bought {delta_energy} units of energy. Current battery level: {self.soc}")
+        else:
+            return 0, 0
+            print("Cannot buy energy. battery is full or windpower not available")
+
+# Wind charging only
+    def buy_energy_wind(self, amount, efficiency, windpower):
+        if self.soc < self.capacity and self.soc + amount * efficiency <= self.capacity and windpower >= amount:
+            self.soc += (amount * efficiency)
+            return (amount * efficiency), 0
+            print(f"Bought {amount} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency <= self.capacity and windpower < amount:
+            delta_grid = 0
+            self.soc += (windpower * efficiency)
+            return (windpower * efficiency), (delta_grid * efficiency)
+            print(f"Bought {amount} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency > self.capacity and windpower >= (
+                self.capacity - self.soc):
+            delta_energy = self.capacity - self.soc
+            self.soc += delta_energy
+            return delta_energy, 0
+            print(f"Bought {delta_energy} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency > self.capacity and windpower < (
+                self.capacity - self.soc):
+            delta_energy = self.capacity - self.soc
+            delta_grid = 0
+            self.soc += (windpower * efficiency)
+            return windpower, delta_grid
+            print(f"Bought {delta_energy} units of energy. Current battery level: {self.soc}")
+        else:
+            return 0, 0
+            print("Cannot buy energy. battery is full or windpower not available")
+
+ # Grid only charge
+    def buy_energy_gridonly(self, amount, efficiency, windpower):
+        if self.soc < self.capacity and self.soc + amount * efficiency <= self.capacity:
+            self.soc += (amount * efficiency)
+            return (amount * efficiency)
+            print(f"Bought {amount} units of energy. Current battery level: {self.soc}")
+        elif self.soc < self.capacity and self.soc + amount * efficiency > self.capacity:
+            delta_energy = self.capacity - self.soc
+            self.soc += delta_energy
+            return delta_energy
+            print(f"Bought {delta_energy} units of energy. Current battery level: {self.soc}")
+        else:
+            return 0
+            print("Cannot buy energy, battery is full")
+
+    def sell_energy(self, amount, efficiency):
+        if self.soc > 0 and self.soc - (amount * efficiency) >= 0:
+            self.soc -= (amount * efficiency)
+            return (amount * efficiency)
+            print(f"Sold {amount} units of energy. Current battery level: {self.soc}")
+        elif self.soc > 0 and self.soc - amount * efficiency < 0:
+            delta_energy = self.soc
+            self.soc -= delta_energy
+            return delta_energy
+            print(f"Sold {delta_energy} units of energy. Current battery level: {self.soc}")
+        else:
+            return 0
+            print("Cannot sell energy. Battery is empty.")
+
+#wind & Grid
+    def make_decision(self, buyprice, sellprice, efficiency, windpower):
+        c = compare_from_into(buyprice, sellprice)
+        energy_wind = 0  # Default value
+        energy_grid = 0  # Default value
+        if buyprice < self.buy_threshold:
+            if c == 0 or c == -1:
+                energy_wind, energy_grid = self.buy_energy(self.power * 0.25, efficiency, windpower)
+                revenue_wind = -buyprice * energy_wind
+                revenue_grid = -buyprice * energy_grid
+                return revenue_wind, revenue_grid
+            elif c == 1:
+                if sellprice > self.sell_threshold and self.soc > 0:
+                    energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                    energy_grid = 0
+                    revenue_wind = sellprice * energy_wind
+                    revenue_grid = 0
+                    return revenue_wind, revenue_grid
+                else:
+                    energy_wind, energy_grid = self.buy_energy(self.power * 0.25, efficiency, windpower)
+                    revenue_wind = -buyprice * energy_wind
+                    revenue_grid = -buyprice * energy_wind
+                    return revenue_wind, revenue_grid
+        elif buyprice > self.buy_threshold and buyprice < self.sell_threshold:
+            if c == 1 and sellprice > self.sell_threshold:
+                energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                energy_grid = 0
+                revenue_wind = sellprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            else:
+                revenue_wind = 0
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+        elif buyprice > self.sell_threshold:
+            if c == 0 or c == 1:
+                energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                energy_grid = 0
+                revenue_wind = sellprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            elif c == -1 and sellprice > self.sell_threshold:
+                energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                energy_grid = 0
+                revenue_wind = sellprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            else:
+                revenue_wind = 0
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+        else:
+            revenue_wind = 0
+            revenue_grid = 0
+            return revenue_wind, revenue_grid
+
+#wind charge only
+    def make_decision_wind(self, buyprice, sellprice, efficiency, windpower):
+        c = compare_from_into(buyprice, sellprice)
+        energy_wind = 0  # Default value
+        energy_grid = 0  # Default value
+        if buyprice < self.buy_threshold:
+            if c == 0 or c == -1:
+                energy_wind, energy_grid = self.buy_energy_wind(self.power * 0.25, efficiency, windpower)
+                revenue_wind = -buyprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            elif c == 1:
+                if sellprice > self.sell_threshold and self.soc > 0:
+                    energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                    energy_grid = 0
+                    revenue_wind = sellprice * energy_wind
+                    revenue_grid = 0
+                    return revenue_wind, revenue_grid
+                else:
+                    energy_wind, energy_grid = self.buy_energy_wind(self.power * 0.25, efficiency, windpower)
+                    revenue_wind = -buyprice * energy_wind
+                    revenue_grid = 0
+                    return revenue_wind, revenue_grid
+        elif buyprice > self.buy_threshold and buyprice < self.sell_threshold:
+            if c == 1 and sellprice > self.sell_threshold:
+                energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                energy_grid = 0
+                revenue_wind = sellprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            else:
+                revenue_wind = 0
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+        elif buyprice > self.sell_threshold:
+            if c == 0 or c == 1:
+                energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                energy_grid = 0
+                revenue_wind = sellprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            elif c == -1 and sellprice > self.sell_threshold:
+                energy_wind = self.sell_energy(self.power * 0.25, efficiency)
+                energy_grid = 0
+                revenue_wind = sellprice * energy_wind
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+            else:
+                revenue_wind = 0
+                revenue_grid = 0
+                return revenue_wind, revenue_grid
+        else:
+            revenue_wind = 0
+            revenue_grid = 0
+            return revenue_wind, revenue_grid
+
+#set sell threshhold
+    def set_lower_threshold(self, amount):
+        self.buy_threshold = amount
+
+    def set_upper_threshold(self, amount):
+        self.sell_threshold = amount
+
+    def set_initial(self, amount):
+        self.soc = amount
+
+def import_griddata(excel_filepath):
+    excel_file_path = r'C:\Users\amrienhabiboella\Desktop\Ventolines\Scripts\Batterij model\marktdata\imbalance2022.csv'
+    df = pd.read_csv(excel_file_path, sep=';')
+    return df
+
+def import_winddata(excel_filepath):
+    excel_file_path = r'C:\Users\amrienhabiboella\Desktop\Ventolines\Scripts\Batterij model\winddata\GDGWind_2022_quarterly_337_complete.csv'
+    df = pd.read_csv(excel_file_path, sep=';')
+    return df
+
+def boxplot_thresholds(batterytraderclass,start_row, end_row, df):
+    bins = list(range(-400, 1000, 5))
+    bin_centers = [bins[i] + (bins[i + 1] - bins[i]) / 2 for i in range(len(bins) - 1)]
+    df['BinCenter'] = pd.cut(df['Fromsystemprice'], bins=bins, labels=bin_centers, include_lowest=True)
+    subset_df = df.iloc[start_row:end_row + 1]
+    q25 = subset_df['Fromsystemprice'].quantile(0.25)
+    q50 = subset_df['Fromsystemprice'].quantile(0.50)
+    q75 = subset_df['Fromsystemprice'].quantile(0.75)
+    interquartiel = q75 - q25
+    # Use the calculated quantiles for setting thresholds in batterytraderclass
+    batterytraderclass.set_lower_threshold(q25)
+    batterytraderclass.set_upper_threshold(q75)
+    #if interquartiel < opex_yearly
+     #   q75 = q25 + opex_yearly
+
+def compare_from_into(buyprice, sellprice):
+    if buyprice == sellprice:
+        c = 0
+        return c
+    elif buyprice < sellprice:
+        c = 1
+        return c
+    else:
+        c = -1
+        return c
+
+#__________________________________________________________________________________________________________
+
+# main script
+# first set intial battery settings:
+batterijtrader_class = BatteryTrader()
+initial_battery = 0
+capacity = 60
+power = 30
+effi = 0.96
+provider = 'tennet'
+
+#make case based upon initial settings
+batterijtrader_class.set_initial(initial_battery)
+batterijtrader_class.set_capacity(capacity)
+batterijtrader_class.set_power(power)
+
+#import grid and wind data
+time_delta = 672 #672 is weekly
+df_imbalance_data = import_griddata('griddata')
+df_wind_data = import_winddata('winddata')
+
+#Make series from dataframes
+beschikbareafnamemwh = df_wind_data['Power'].iloc[time_delta:] / 1000  # quality check input from sharepoint
+fromgridprice = df_imbalance_data['Fromsystemprice'].iloc[time_delta:]
+intogridprice = df_imbalance_data['Intosystemprice'].iloc[time_delta:]
+
+#Main trading script, make decision to buy/sell based upon actual prices w.r.t. set buy/sell thresholds
+for i, pricefromgrid in enumerate(fromgridprice):
+    row_number = time_delta + i
+    print(row_number)
+    boxplot_thresholds(batterijtrader_class, row_number - time_delta, row_number-1, df_imbalance_data) # different buy and sell data to be added as T data
+    df_imbalance_data.loc[row_number, 'c'] = compare_from_into(pricefromgrid, intogridprice[row_number]) # tijdelijk voor test
+    energywind, energygrid = batterijtrader_class.make_decision(pricefromgrid, intogridprice[row_number], effi, beschikbareafnamemwh[row_number] )
+    df_imbalance_data.loc[row_number, 'buy_threshold'] = batterijtrader_class.buy_threshold
+    df_imbalance_data.loc[row_number, 'sell_threshold'] = batterijtrader_class.sell_threshold
+    df_imbalance_data.loc[row_number, 'energywind'] = energywind
+    df_imbalance_data.loc[row_number, 'energygrid'] = energygrid
+    df_imbalance_data.loc[row_number, 'soc'] = batterijtrader_class.soc
+
+#Calculate Revenues
+#Sum the revenue of the wind & grid
+df_imbalance_data['revenue'] = df_imbalance_data['energywind'] + df_imbalance_data['energygrid']
+#take total sum of all revenues of time series
+sum_of_revenue = df_imbalance_data['revenue'].sum()
+#Set data with datetime in order to calculate weekly and monthly revenue
+df_imbalance_data['Datum'] = pd.to_datetime(df_imbalance_data['Datum'], format='%d-%m-%Y %H:%M')
+df_imbalance_data.set_index('Datum', inplace=True)
+#Calculate monthly and weekly sum
+monthly_sum = df_imbalance_data['revenue'].resample('M').sum()
+weekly_sum = df_imbalance_data['revenue'].resample('W').sum()
+
+# #Make columns with charged and discharge
+# # Shift the column by 1 position to get the next entry
+# next_entry = df_imbalance_data['soc'].shift(-1)
+# # Compare if each value is larger than the next entry
+# charged_result = df_imbalance_data['soc'] < next_entry
+# discharged_result = df_imbalance_data['soc'] > next_entry
+# count_true = charged_result.sum()
+# # Add the comparison result as a new column
+# df_imbalance_data['Charged']= df_imbalance_data['Charged'].shift(-1)
+# df_imbalance_data['Discharged']= df_imbalance_data['Discharged'].shift(-1)
+
+
+#calculate grid transport costs (in case this is necessary)
+if count_true > 2400:
+    #if provider = 'tennet':
+    kwcontract = 41.04 * 1000 * power * effi
+    kwmaxmaand = 4.21 * 1000 * power * effi  * 12
+    totalcost = kwcontract + kwmaxmaand
+else:
+    #if provider = 'tennet'
+    kwcontract = 20.51 * 1000 * power * effi
+    kwmaxweek = 1.46 * 1000 * power * effi  * 52
+    totalcost = kwcontract + kwmaxweek
+
+#plot thresholds vs time
+df_imbalance_data['delta_threshold'] = df_imbalance_data['sell_threshold'] - df_imbalance_data['buy_threshold']
+plt.plot(df_imbalance_data['delta_threshold'])
+# Add labels and title
+plt.xlabel('Index')
+plt.ylabel('Values')#plt.title('Plot of Column A')
+# Display the plot
+plt.show()
+
+
