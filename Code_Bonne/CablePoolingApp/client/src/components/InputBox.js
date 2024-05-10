@@ -37,12 +37,12 @@ function InputBox({
 
   //For voltage 110kV and 150kV, Tennet
   //TODO: sheet in backend
-  const yearOptions = [2021, 2022, 2023, 2024, '2024 ATR85', 2025, '2025 ATR85', 2026, '2026 ATR85', 'Grid charge impossible'];
+  const yearOptions = ['TenneT 2021', 'TenneT 2022', 'TenneT 2023', 'TenneT 2024', 'TenneT 2024 ATR85', 'TenneT 2025', 'TenneT 2025 ATR85', 'TenneT 2026', 'TenneT 2026 ATR85', 'Stedin MS 2024', 'Stedin TS 2024', 'Grid charge impossible'];
   const yearMarketOptions = [2020, 2021, 2022, 2023];
 
-  const kw_contract = [12.38, 13.62, 20.51, 36.76, 0, 42.27, 0, 48.62, 0, 1e6];
-  const kw_max = [0.84, 0.97, 1.46, 2.64, 2.64, 3.04, 3.04, 3.49, 3.49, 1e6];
-  const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760];
+  const kw_contract = [12.38, 13.62, 20.51, 36.76, 0, 36.02, 0, 35.30, 0, 23, 16.73, 1e6];
+  const kw_max = [0.84, 0.97, 1.46, 2.64, 2.64, 2.59, 2.59, 2.54, 2.54, 2.85, 1.34, 1e6];
+  const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 2760, 2760];
 
   const allowedBessRatios = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
