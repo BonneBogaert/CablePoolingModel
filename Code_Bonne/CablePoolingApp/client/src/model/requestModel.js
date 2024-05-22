@@ -28,6 +28,8 @@ class requestModel {
     this.tot_cycles = data.finalEntries[8];
     this.grid_connection = data.finalEntries[9];
 
+    this.transportCostType = data.transportCostType;
+
     this.bess_ratio = data.bess_ratio;
     this.solver = data.solver;
     this.label_scenario = data.label_scenario;

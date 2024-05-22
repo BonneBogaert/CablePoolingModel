@@ -41,6 +41,7 @@ function WebApp() {
     ],
     // Slider value for the battery ratio
     bess_ratio: 0.5,
+    transportCostType: "week",
     // Empty States for data fetched from the Excel file
     dataset: {
       timesteps: null,

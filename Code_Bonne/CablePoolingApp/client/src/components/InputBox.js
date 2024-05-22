@@ -40,8 +40,10 @@ function InputBox({
   const yearOptions = ['TenneT 2021', 'TenneT 2022', 'TenneT 2023', 'TenneT 2024', 'TenneT 2024 ATR85', 'TenneT 2025', 'TenneT 2025 ATR85', 'TenneT 2026', 'TenneT 2026 ATR85', 'Stedin MS 2024', 'Stedin TS 2024', 'Grid charge impossible'];
   const yearMarketOptions = [2020, 2021, 2022, 2023];
 
-  const kw_contract = [12.38, 13.62, 20.51, 36.76, 0, 36.02, 0, 35.30, 0, 23, 16.73, 1e6];
-  const kw_max = [0.84, 0.97, 1.46, 2.64, 2.64, 2.59, 2.59, 2.54, 2.54, 2.85, 1.34, 1e6];
+  const kw_contract_week = [12.38, 13.62, 20.51, 36.76, 0, 36.02, 0, 35.30, 0, 23, 16.73, 1e6];
+  const kw_max_week = [0.84, 0.97, 1.46, 2.64, 2.64, 2.59, 2.59, 2.54, 2.54, 2.85, 1.34, 1e6];
+  const kw_contract_month = [0, 62, 21, 3, 0, 42, 0, 1, 0, 1, 8, 1e6];
+  const kw_max_month = [0.84, 0.97, 1.46, 2.64, 2.64, 2.59, 5, 4, 2.54, 2.85, 1.34, 1e6];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 2760, 2760];
 
   const allowedBessRatios = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -500,6 +502,7 @@ function InputBox({
             ...inputValues.dataset,
             finalEntries: batteryParameters,
             bess_ratio: parseFloat(inputValues.bess_ratio),
+            transportCostType: inputValues.transportCostType,
             solver: solver,
             label_scenario: labelScenarios[index],
             YearDataset: inputValues.YearDataset,
@@ -688,9 +691,19 @@ function InputBox({
 
     const batteryParameters = inputValuesList[scenarioIndex].batteryparams.map((param, i) => {
       if (i === 5) {
-        return { ...param, placeholder: kw_contract[index] };
+        if (inputValuesList[scenarioIndex].transportCostType == 'week') {
+          return { ...param, placeholder: kw_contract_week[index] };
+        }
+        if (inputValuesList[scenarioIndex].transportCostType == 'month') {
+          return { ...param, placeholder: kw_contract_month[index] };
+        }
       } else if (i === 6) {
-        return { ...param, placeholder: kw_max[index] };
+        if (inputValuesList[scenarioIndex].transportCostType == 'week') {
+          return { ...param, placeholder: kw_max_week[index] };
+        }
+        if (inputValuesList[scenarioIndex].transportCostType == 'month') {
+          return { ...param, placeholder: kw_max_month[index] };
+        }
       } else if (i === 7) {
         return { ...param, placeholder: vastrecht[index] };
       }
@@ -1023,8 +1036,9 @@ function InputBox({
                   ) : null}
 
                   {index === 4 ? (
+                    <>
                     <div className="button-container">
-                      <label className="button-label">{localization.transportCostTitle}</label>
+                      <label className="button-label">{localization.transportCostTitle}</label>                      
 
                       <div className="dropdown-menu">
                         <button
@@ -1052,10 +1066,81 @@ function InputBox({
                           </div>
                         )}
                       </div>
+
+                      
                     </div>
+
+                      <div className="button-container">
+                        <label className="button-label">Weekly</label>
+
+                        <input
+                          type="checkbox"
+                          id="checkBoxtapeconductor"
+                          className="styled-checkbox"
+                          name="conductor.stranding"
+                          checked={inputValuesList[scenarioIndex].transportCostType === "week"}
+                          onChange={(event) => {
+                            const newInputValuesList = [...inputValuesList];
+
+                            // Get the scenario object at the specified index
+                            const scenario = newInputValuesList[scenarioIndex];
+
+                            scenario.transportCostType = "week"
+                            setInputValuesList(newInputValuesList)
+                            index = yearOptions.indexOf(selectedYearTC[scenarioIndex])
+                         
+                              const batteryParameters = inputValuesList[scenarioIndex].batteryparams.map((param, i) => {
+                                if (i === 5) {
+                                  return { ...param, placeholder: kw_contract_week[index] };
+                                } else if (i === 6) {
+                                  return { ...param, placeholder: kw_max_week[index] };
+                                } else if (i === 7) {
+                                  return { ...param, placeholder: vastrecht[index] };
+                                }
+                                return param; // Return unchanged for other params
+                              });
+                              scenario.batteryparams = batteryParameters
+                              setInputValuesList(newInputValuesList)
+                          
+                          }}
+                        />
+                        <label className="button-label">Monthly</label>
+                        <input
+                          type="checkbox"
+                          id="checkBoxtapeconductor"
+                          className="styled-checkbox"
+                          name="conductor.stranding"
+                          checked={inputValuesList[scenarioIndex].transportCostType === "month"}
+                          onChange={(event) => {
+                            const newInputValuesList = [...inputValuesList];
+
+                            // Get the scenario object at the specified index
+                            const scenario = newInputValuesList[scenarioIndex];
+
+                            scenario.transportCostType = "month"
+                            
+                            setInputValuesList(newInputValuesList)
+                            index = yearOptions.indexOf(selectedYearTC[scenarioIndex])
+
+                            const batteryParameters = inputValuesList[scenarioIndex].batteryparams.map((param, i) => {
+                              if (i === 5) {
+                                return { ...param, placeholder: kw_contract_month[index] };
+                              } else if (i === 6) {
+                                return { ...param, placeholder: kw_max_month[index] };
+                              } else if (i === 7) {
+                                return { ...param, placeholder: vastrecht[index] };
+                              }
+                              return param; // Return unchanged for other params
+                            });
+                            scenario.batteryparams = batteryParameters
+                            setInputValuesList(newInputValuesList)
+                          }}
+                        />
+                      </div>
+                    </>
                   ) : null}
                 </div>
-              ))}
+              ))}              
 
               <div className="button-container">
                 <label className="button-label">{localization.year}</label>
