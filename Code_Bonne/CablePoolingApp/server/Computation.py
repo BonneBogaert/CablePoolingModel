@@ -17,7 +17,9 @@ class Computation:
         self.run_status = "Starting computation"
         self.stop_flag = False
 
-    def define_model(self, timesteps, price_i_take, price_i_feed, price_c, volume_c, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection):
+    def define_model(self, timesteps, price_i_take, price_i_feed, price_c, volume_c, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc,
+                      transportCostType, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, monthly_intervals_count, KWcontract_costs, KWmax_costs, 
+                      vastrecht, grid_connection):
         try:
             print("---Defining model...")
             self.run_status = "Defining model"
@@ -33,9 +35,13 @@ class Computation:
             model.soc = pyo.Var(timesteps, within=pyo.NonNegativeReals, bounds=(0, max_soc))
             # The maximum amount of electricity charged from the grid at one PTU for the entire year.
             model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals, bounds=(0, min(power_output, grid_connection)))
-            # The maximum amount of electricity charged from the grid at one PTU every week.
-            model.grid_weekly_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals,
+            # The maximum amount of electricity charged from the grid at one PTU every week or every month.
+            if transportCostType == 'week':
+                model.grid_weekly_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals,
                                                     bounds=(0, min(power_output, grid_connection)))
+            elif transportCostType == 'month':
+                model.grid_monthly_charge_peak = pyo.Var(range(monthly_intervals_count), within=pyo.NonNegativeReals,
+                                                         bounds=(0, min(power_output, grid_connection)))
 
             if windSolarChecked[WIND] == False:
                 print(">>>No wind generation")
@@ -77,8 +83,12 @@ class Computation:
 
                 # Subtract transport costs
                 total -= model.grid_charge_peak * KWcontract_costs * MWTOKW_MULTIPLIER
-                total -= sum(model.grid_weekly_charge_peak[w] * KWmax_costs *
-                             MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
+                if transportCostType == 'week':
+                    total -= sum(model.grid_weekly_charge_peak[w] * KWmax_costs *
+                                 MWTOKW_MULTIPLIER for w in range(weekly_intervals_count))
+                elif transportCostType == 'month':
+                    total -= sum(model.grid_monthly_charge_peak[w] * KWmax_costs *
+                                 MWTOKW_MULTIPLIER for w in range(monthly_intervals_count))
                 total -= vastrecht
 
                 return total
@@ -96,7 +106,9 @@ class Computation:
             print(f"General exception: {e}")
             return None
 
-    def define_constraints(self, model, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, weekly_intervals, weekly_intervals_count, grid_connection):
+    def define_constraints(self, model, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation, wind_generation, windSolarChecked, 
+                           imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, weekly_intervals, weekly_intervals_count, 
+                           monthly_intervals, monthly_intervals_count, grid_connection):
         print("---Defining constraints...")
 
         self.run_status = "Defining constraints"
@@ -219,15 +231,27 @@ class Computation:
                     model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_charge_peak)
 
             # Maximum grid charge peak constraint for KWmax costs
-            model.grid_weekly_charge_peak_con = pyo.ConstraintList()
-            for w in range(weekly_intervals_count):
-                for t in weekly_intervals[w]:
-                    renewable_gen_temp = 0
-                    if validValue(renewable_generation, t):
-                        renewable_gen_temp = renewable_generation[t]
-                    # The charge peak can never cross the chosen charge peak
-                    model.grid_weekly_charge_peak_con.add(
-                        model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_weekly_charge_peak[w])
+            if transportCostType == 'week':
+                model.grid_weekly_charge_peak_con = pyo.ConstraintList()
+                for w in range(weekly_intervals_count):
+                    for t in weekly_intervals[w]:
+                        renewable_gen_temp = 0
+                        if validValue(renewable_generation, t):
+                            renewable_gen_temp = renewable_generation[t]
+                        # The charge peak can never cross the chosen charge peak
+                        model.grid_weekly_charge_peak_con.add(
+                            model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_weekly_charge_peak[w])
+                        
+            if transportCostType == 'month':
+                model.grid_monthly_charge_peak_con = pyo.ConstraintList()
+                for w in range(monthly_intervals_count):
+                    for t in monthly_intervals[w]:
+                        renewable_gen_temp = 0
+                        if validValue(renewable_generation, t):
+                            renewable_gen_temp = renewable_generation[t]
+                        # The charge peak can never cross the chosen charge peak
+                        model.grid_monthly_charge_peak_con.add(
+                            model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_monthly_charge_peak[w])
 
             return model
         except Exception as e:
@@ -296,9 +320,10 @@ class Computation:
                 self.run_status = "Solving not possible"
                 return None
 
-    def start_computation(self, solver, timesteps, price_i_take, price_i_feed, price_c, volume_c,
-                          renewable_generation, solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio,
-                          charge_cost, discharge_cost, curtailment_cost, weekly_intervals, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, taskId):
+    def start_computation(self, solver, timesteps, price_i_take, price_i_feed, price_c, volume_c, renewable_generation, solar_generation, wind_generation, 
+                          windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, charge_cost, discharge_cost, 
+                          curtailment_cost, weekly_intervals, weekly_intervals_count, monthly_intervals, monthly_intervals_count, KWcontract_costs, KWmax_costs, 
+                          vastrecht, grid_connection, taskId):
         print("//////////////////////////////////////////////////////////////////////////")
         print("---Starting computation for task: ", taskId)
         self.run_status = "Starting computation"
@@ -310,16 +335,16 @@ class Computation:
 
         modelDefined = self.define_model(
             timesteps, price_i_take, price_i_feed, price_c, volume_c,
-            windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection)
+            windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, charge_cost, discharge_cost,
+            curtailment_cost, weekly_intervals_count, monthly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection)
 
         if self.stop_flag:
             return None
 
         modelConstrained = self.define_constraints(
             modelDefined, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation,
-            wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc,
-            weekly_intervals, weekly_intervals_count, grid_connection)
+            wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType,
+            weekly_intervals, weekly_intervals_count, monthly_intervals, monthly_intervals_count, grid_connection)
 
         if self.stop_flag:
             return None
