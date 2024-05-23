@@ -519,20 +519,45 @@ function WebApp() {
           return -(totalNeed - Math.max(0, renewableGeneration[index]));
         });
 
-        let cumulativeRevenuePerMW = 0;
-        const cumulativeRevenuePerWeek = [];
-        const TotWeeklyRevenue = [];
-        for (let i = 0; i < taskResults.Revenue.length; i += 672) {
-          const chunk = taskResults.Revenue.slice(i, i + 672);
-          const weeklyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
+        if (taskInput.transportCostType == 'week') {
+          let cumulativeRevenuePerMW = 0;
+          const cumulativeRevenuePerWeek = [];
+          const TotWeeklyRevenue = [];
+          for (let i = 0; i < taskResults.Revenue.length; i += 672) {
+            const chunk = taskResults.Revenue.slice(i, i + 672);
+            const weeklyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
 
-          const weeklyRevenuetemp = weeklyRevenue / taskInput.power_output;
+            const weeklyRevenuetemp = weeklyRevenue / taskInput.power_output;
 
-          TotWeeklyRevenue.push(weeklyRevenuetemp);
-          cumulativeRevenuePerMW += weeklyRevenuetemp;
+            TotWeeklyRevenue.push(weeklyRevenuetemp);
+            cumulativeRevenuePerMW += weeklyRevenuetemp;
 
-          cumulativeRevenuePerWeek.push(cumulativeRevenuePerMW);
+            cumulativeRevenuePerWeek.push(cumulativeRevenuePerMW);
+          }
         }
+
+        if (taskInput.transportCostType == 'month') {
+          let cumulativeRevenuePerMW = 0;
+          const cumulativeRevenuePerMonth = [];
+          const TotMonthlyRevenue = [];
+          if (taskInput.yearDataset % 4 === 0) {
+            const monthLength = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
+          }
+          else {
+            const monthLength = [2976, 2784, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
+          }
+          for (let i = 0; i < taskResults.Revenue.length; i += 672) {
+            const chunk = taskResults.Revenue.slice(i, i + 672);
+            const weeklyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
+
+            const weeklyRevenuetemp = weeklyRevenue / taskInput.power_output;
+
+            TotWeeklyRevenue.push(weeklyRevenuetemp);
+            cumulativeRevenuePerMW += weeklyRevenuetemp;
+
+            cumulativeRevenuePerWeek.push(cumulativeRevenuePerMW);
+        }
+        
 
         const chargingCosttemp = ((sumIgnoreNull(taskResults.charge_i) + sumIgnoreNull(taskResults.charge_c)) * taskInput.charge_cost) / 4;
         const chargingICosttemp = (sumIgnoreNull(taskResults.charge_i) * taskInput.charge_cost) / 4;
