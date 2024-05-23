@@ -481,7 +481,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
         yearDataset = data.get('yearDataset')
 
         monthly_intervals = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976]
-        if yearDataset % 4:
+        if yearDataset % 4 == 0:
             monthly_intervals[2] = 2784
         monthly_intervals_count = len(monthly_intervals)
 
