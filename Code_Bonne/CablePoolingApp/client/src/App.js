@@ -519,10 +519,13 @@ function WebApp() {
           return -(totalNeed - Math.max(0, renewableGeneration[index]));
         });
 
-        if (taskInput.transportCostType == 'week') {
+        const cumulativeRevenuePerWeek = [];
+        const TotWeeklyRevenue = [];
+
+        if (taskInput.transportCostType === 'week') {
           let cumulativeRevenuePerMW = 0;
-          const cumulativeRevenuePerWeek = [];
-          const TotWeeklyRevenue = [];
+          // const cumulativeRevenuePerWeek = [];
+          // const TotWeeklyRevenue = [];
           for (let i = 0; i < taskResults.Revenue.length; i += 672) {
             const chunk = taskResults.Revenue.slice(i, i + 672);
             const weeklyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
@@ -536,28 +539,34 @@ function WebApp() {
           }
         }
 
-        if (taskInput.transportCostType == 'month') {
+        const cumulativeRevenuePerMonth = [];
+        const TotMonthlyRevenue = [];
+
+        if (taskInput.transportCostType === 'month') {
           let cumulativeRevenuePerMW = 0;
-          const cumulativeRevenuePerMonth = [];
-          const TotMonthlyRevenue = [];
+          // const cumulativeRevenuePerMonth = [];
+          // const TotMonthlyRevenue = [];
+          let monthLength;
           if (taskInput.yearDataset % 4 === 0) {
-            const monthLength = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
+            monthLength = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
           }
           else {
-            const monthLength = [2976, 2784, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
+            monthLength = [2976, 2784, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
           }
-          for (let i = 0; i < taskResults.Revenue.length; i += 672) {
-            const chunk = taskResults.Revenue.slice(i, i + 672);
-            const weeklyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
+          for (let j = 0; j < monthLength.length; j++) {
+            for (let i = 0; i < taskResults.Revenue.length; i += monthLength[j]) {
+              const chunk = taskResults.Revenue.slice(i, i + monthLength[j]);
+              const monthlyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
 
-            const weeklyRevenuetemp = weeklyRevenue / taskInput.power_output;
+              const monthlyRevenuetemp = monthlyRevenue / taskInput.power_output;
 
-            TotWeeklyRevenue.push(weeklyRevenuetemp);
-            cumulativeRevenuePerMW += weeklyRevenuetemp;
+              TotMonthlyRevenue.push(monthlyRevenuetemp);
+              cumulativeRevenuePerMW += monthlyRevenuetemp;
 
-            cumulativeRevenuePerWeek.push(cumulativeRevenuePerMW);
+              cumulativeRevenuePerMonth.push(cumulativeRevenuePerMW);
+            }
+          }
         }
-        
 
         const chargingCosttemp = ((sumIgnoreNull(taskResults.charge_i) + sumIgnoreNull(taskResults.charge_c)) * taskInput.charge_cost) / 4;
         const chargingICosttemp = (sumIgnoreNull(taskResults.charge_i) * taskInput.charge_cost) / 4;
@@ -578,40 +587,78 @@ function WebApp() {
         }
 
         //left box computations expenses
-        computedResultsByTaskId[taskId] = {
-          TotRevenue: total_revenue_temp,
-          TotRevenueMW: total_revenue_MW_temp,
-          TotProfits: [total_profits_temp, computeShare(total_profits_temp, total_revenue_temp)],
-          TotProfitsMW: total_profit_MW_temp,
-          TotCosts: [total_costs_temp, computeShare(total_costs_temp, total_revenue_temp)],
+        if (taskInput.transportCostType === 'week') {
+          computedResultsByTaskId[taskId] = {
+            TotRevenue: total_revenue_temp,
+            TotRevenueMW: total_revenue_MW_temp,
+            TotProfits: [total_profits_temp, computeShare(total_profits_temp, total_revenue_temp)],
+            TotProfitsMW: total_profit_MW_temp,
+            TotCosts: [total_costs_temp, computeShare(total_costs_temp, total_revenue_temp)],
 
-          TotCurtailment: [curtailmentCosttemp, computeShare(curtailmentCosttemp, total_costs_temp)],
-          TotChargingCost: [chargingCosttemp, computeShare(chargingCosttemp, total_costs_temp)],
-          TotChargingICost: [chargingICosttemp, computeShare(chargingICosttemp, chargingCosttemp)],
-          TotChargingCCost: [chargingCCosttemp, computeShare(chargingCCosttemp, chargingCosttemp)],
-          TotDischargingCost: [disChargingCosttemp, computeShare(disChargingCosttemp, total_costs_temp)],
-          TotDischargingICost: [disChargingICosttemp, computeShare(disChargingICosttemp, disChargingCosttemp)],
-          TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
+            TotCurtailment: [curtailmentCosttemp, computeShare(curtailmentCosttemp, total_costs_temp)],
+            TotChargingCost: [chargingCosttemp, computeShare(chargingCosttemp, total_costs_temp)],
+            TotChargingICost: [chargingICosttemp, computeShare(chargingICosttemp, chargingCosttemp)],
+            TotChargingCCost: [chargingCCosttemp, computeShare(chargingCCosttemp, chargingCosttemp)],
+            TotDischargingCost: [disChargingCosttemp, computeShare(disChargingCosttemp, total_costs_temp)],
+            TotDischargingICost: [disChargingICosttemp, computeShare(disChargingICosttemp, disChargingCosttemp)],
+            TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
 
-          TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
+            TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
 
-          TotCycles: totCycles_temp,
-          TotLifespan: totLifespan_temp,
-          RevenueImbalance: [RevenueImbalance_temp, computeShare(RevenueImbalance_temp, total_revenue_temp)],
-          RevenueCongestion: [RevenueCongestion_temp, computeShare(RevenueCongestion_temp, total_revenue_temp)],
-          PowerImbalance: [PowerImbalance_temp, computeShare(PowerImbalance_temp, totalPower_temp)],
-          PowerCongestion: [PowerCongestion_temp, computeShare(PowerCongestion_temp, totalPower_temp)],
-          ChargingGrid: chargingGridtemp,
-          ChargingRenewable: ChargingRenewable,
-          curtailment: curtailment,
-          CumulativeRevenuePerWeek: cumulativeRevenuePerWeek,
-          TotWeeklyRevenue: TotWeeklyRevenue,
+            TotCycles: totCycles_temp,
+            TotLifespan: totLifespan_temp,
+            RevenueImbalance: [RevenueImbalance_temp, computeShare(RevenueImbalance_temp, total_revenue_temp)],
+            RevenueCongestion: [RevenueCongestion_temp, computeShare(RevenueCongestion_temp, total_revenue_temp)],
+            PowerImbalance: [PowerImbalance_temp, computeShare(PowerImbalance_temp, totalPower_temp)],
+            PowerCongestion: [PowerCongestion_temp, computeShare(PowerCongestion_temp, totalPower_temp)],
+            ChargingGrid: chargingGridtemp,
+            ChargingRenewable: ChargingRenewable,
+            curtailment: curtailment,
+            CumulativeRevenuePerWeek: cumulativeRevenuePerWeek,
+            TotWeeklyRevenue: TotWeeklyRevenue,
 
-          bedrijfstijd: bedrijfstijd,
+            bedrijfstijd: bedrijfstijd,
 
-          nettoCharging: nettoCharging,
-          nettoDischarging: nettoDischarging,
-        };
+            nettoCharging: nettoCharging,
+            nettoDischarging: nettoDischarging,
+          };
+        }
+        if (taskInput.transportCostType === 'month') {
+          computedResultsByTaskId[taskId] = {
+            TotRevenue: total_revenue_temp,
+            TotRevenueMW: total_revenue_MW_temp,
+            TotProfits: [total_profits_temp, computeShare(total_profits_temp, total_revenue_temp)],
+            TotProfitsMW: total_profit_MW_temp,
+            TotCosts: [total_costs_temp, computeShare(total_costs_temp, total_revenue_temp)],
+
+            TotCurtailment: [curtailmentCosttemp, computeShare(curtailmentCosttemp, total_costs_temp)],
+            TotChargingCost: [chargingCosttemp, computeShare(chargingCosttemp, total_costs_temp)],
+            TotChargingICost: [chargingICosttemp, computeShare(chargingICosttemp, chargingCosttemp)],
+            TotChargingCCost: [chargingCCosttemp, computeShare(chargingCCosttemp, chargingCosttemp)],
+            TotDischargingCost: [disChargingCosttemp, computeShare(disChargingCosttemp, total_costs_temp)],
+            TotDischargingICost: [disChargingICosttemp, computeShare(disChargingICosttemp, disChargingCosttemp)],
+            TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
+
+            TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
+
+            TotCycles: totCycles_temp,
+            TotLifespan: totLifespan_temp,
+            RevenueImbalance: [RevenueImbalance_temp, computeShare(RevenueImbalance_temp, total_revenue_temp)],
+            RevenueCongestion: [RevenueCongestion_temp, computeShare(RevenueCongestion_temp, total_revenue_temp)],
+            PowerImbalance: [PowerImbalance_temp, computeShare(PowerImbalance_temp, totalPower_temp)],
+            PowerCongestion: [PowerCongestion_temp, computeShare(PowerCongestion_temp, totalPower_temp)],
+            ChargingGrid: chargingGridtemp,
+            ChargingRenewable: ChargingRenewable,
+            curtailment: curtailment,
+            CumulativeRevenuePerMonth: cumulativeRevenuePerMonth,
+            TotMonthlyRevenue: TotMonthlyRevenue,
+
+            bedrijfstijd: bedrijfstijd,
+
+            nettoCharging: nettoCharging,
+            nettoDischarging: nettoDischarging,
+          };
+        }
       }
 
       // Once you have computed all results for each taskId, set the state.
@@ -639,62 +686,124 @@ function WebApp() {
       const charge_peak = taskResults.grid_charge_peak;
       const KWContract = charge_peak * taskInput.KWcontract_costs * 1000;
 
-      const charge_peak_week_temp = taskResults.grid_weekly_charge_peak.map((value) => value * 1000);
-      const totalChargePeakWeek_temp = charge_peak_week_temp.reduce((a, b) => a + b, 0);
-      const KWMax_week = charge_peak_week_temp.map((value) => value * taskInput.KWmax_costs);
-      const maxPeak_temp = Math.max(...charge_peak_week_temp);
+      if (taskInput.transportCostType === 'week') {
 
-      const totalKWMax_temp = KWMax_week.reduce((a, b) => a + b, 0);
+        const charge_peak_week_temp = taskResults.grid_weekly_charge_peak.map((value) => value * 1000);
+        const totalChargePeakWeek_temp = charge_peak_week_temp.reduce((a, b) => a + b, 0);
+        const KWMax_week = charge_peak_week_temp.map((value) => value * taskInput.KWmax_costs);
+        const maxPeak_temp = Math.max(...charge_peak_week_temp);
 
-      const vastrecht_temp = taskInput.vastrecht;
+        const totalKWMax_temp = KWMax_week.reduce((a, b) => a + b, 0);
 
-      const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
+        const vastrecht_temp = taskInput.vastrecht;
 
-      //hypotethical
-      const max_KWMax_potential_temp = Math.max(...KWMax_week) * 52;
-      const max_KWContract_potential_temp = KWContract;
-      const max_Vastrecht_potential_temp = vastrecht_temp;
-      const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp;
-      const peak_size_potential = Math.max(...charge_peak_week_temp) / 1000;
+        const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
 
-      //max possible transport costs
-      const max_KWMax_possible =
-        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWmax_costs * 1000 * 52;
-      const max_KWContract_possible =
-        Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWcontract_costs * 1000;
-      const max_Vastrecht_possible = vastrecht_temp;
-      const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
+        //hypotethical
+        const max_KWMax_potential_temp = Math.max(...KWMax_week) * 52;
+        const max_KWContract_potential_temp = KWContract;
+        const max_Vastrecht_potential_temp = vastrecht_temp;
+        const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp;
+        const peak_size_potential = Math.max(...charge_peak_week_temp) / 1000;
 
-      //KWMax costs reduced due to weeks of lower grid charge
-      const KWMaxcostsreduceddueto_temp = max_KWMax_potential_temp - totalKWMax_temp;
+        //max possible transport costs
+        const max_KWMax_possible =
+          Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWmax_costs * 1000 * 52;
+        const max_KWContract_possible =
+          Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWcontract_costs * 1000;
+        const max_Vastrecht_possible = vastrecht_temp;
+        const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
 
-      calculatedTransportCostsByTaskId[taskId] = {
-        KWContract: [KWContract, computeShare(KWContract, TotTransport_temp)],
-        KWMax: KWMax_week,
-        totalKWMax: [totalKWMax_temp, computeShare(totalKWMax_temp, TotTransport_temp)],
-        Charge_peak_week: charge_peak_week_temp,
-        TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
-        totalChargePeakWeek: totalChargePeakWeek_temp,
-        TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
-        PotKWMax: max_KWMax_potential_temp,
-        MaxPeak: [maxPeak_temp, computeShare(maxPeak_temp, parseFloat(taskInput.power_output) * 1000)],
-        MaxKWMax: Math.max(...KWMax_week),
+        //KWMax costs reduced due to weeks of lower grid charge
+        const KWMaxcostsreduceddueto_temp = max_KWMax_potential_temp - totalKWMax_temp;
 
-        PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
-        PossibleKWContract: [max_KWContract_possible, computeShare(max_KWContract_possible, max_transportcosts_possible)],
-        PossibleVastrecht: [max_Vastrecht_possible, computeShare(max_Vastrecht_possible, max_transportcosts_possible)],
-        PossibleTotTransport: max_transportcosts_possible,
+        calculatedTransportCostsByTaskId[taskId] = {
+          KWContract: [KWContract, computeShare(KWContract, TotTransport_temp)],
+          KWMax: KWMax_week,
+          totalKWMax: [totalKWMax_temp, computeShare(totalKWMax_temp, TotTransport_temp)],
+          Charge_peak_week: charge_peak_week_temp,
+          TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
+          totalChargePeakWeek: totalChargePeakWeek_temp,
+          TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
+          PotKWMax: max_KWMax_potential_temp,
+          MaxPeak: [maxPeak_temp, computeShare(maxPeak_temp, parseFloat(taskInput.power_output) * 1000)],
+          MaxKWMax: Math.max(...KWMax_week),
 
-        PotentialKWMax: [max_KWMax_potential_temp, computeShare(max_KWMax_potential_temp, max_transportcosts_potential)],
-        PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
-        PotentialVastrecht: [max_Vastrecht_potential_temp, computeShare(max_Vastrecht_potential_temp, max_transportcosts_potential)],
-        PotentialTotTransport: max_transportcosts_potential,
-        PotentialPeakSize: peak_size_potential,
+          PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
+          PossibleKWContract: [max_KWContract_possible, computeShare(max_KWContract_possible, max_transportcosts_possible)],
+          PossibleVastrecht: [max_Vastrecht_possible, computeShare(max_Vastrecht_possible, max_transportcosts_possible)],
+          PossibleTotTransport: max_transportcosts_possible,
 
-        KWMaxcostsreduceddueto: KWMaxcostsreduceddueto_temp,
+          PotentialKWMax: [max_KWMax_potential_temp, computeShare(max_KWMax_potential_temp, max_transportcosts_potential)],
+          PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
+          PotentialVastrecht: [max_Vastrecht_potential_temp, computeShare(max_Vastrecht_potential_temp, max_transportcosts_potential)],
+          PotentialTotTransport: max_transportcosts_potential,
+          PotentialPeakSize: peak_size_potential,
 
-        graphLabel: taskInput.label_scenario,
-      };
+          KWMaxcostsreduceddueto: KWMaxcostsreduceddueto_temp,
+
+          graphLabel: taskInput.label_scenario,
+        };
+      }
+      if (taskInput.transportCostType === 'month') {
+
+        const charge_peak_month_temp = taskResults.grid_monthly_charge_peak.map((value) => value * 1000);
+        const totalChargePeakMonth_temp = charge_peak_month_temp.reduce((a, b) => a + b, 0);
+        const KWMax_month = charge_peak_month_temp.map((value) => value * taskInput.KWmax_costs);
+        const maxPeak_temp = Math.max(...charge_peak_month_temp);
+
+        const totalKWMax_temp = KWMax_month.reduce((a, b) => a + b, 0);
+
+        const vastrecht_temp = taskInput.vastrecht;
+
+        const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
+
+        //hypotethical
+        const max_KWMax_potential_temp = Math.max(...KWMax_month) * 12;
+        const max_KWContract_potential_temp = KWContract;
+        const max_Vastrecht_potential_temp = vastrecht_temp;
+        const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp;
+        const peak_size_potential = Math.max(...charge_peak_month_temp) / 1000;
+
+        //max possible transport costs
+        const max_KWMax_possible =
+          Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWmax_costs * 1000 * 12;
+        const max_KWContract_possible =
+          Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWcontract_costs * 1000;
+        const max_Vastrecht_possible = vastrecht_temp;
+        const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
+
+        //KWMax costs reduced due to months of lower grid charge
+        const KWMaxcostsreduceddueto_temp = max_KWMax_potential_temp - totalKWMax_temp;
+
+        calculatedTransportCostsByTaskId[taskId] = {
+          KWContract: [KWContract, computeShare(KWContract, TotTransport_temp)],
+          KWMax: KWMax_month,
+          totalKWMax: [totalKWMax_temp, computeShare(totalKWMax_temp, TotTransport_temp)],
+          Charge_peak_month: charge_peak_month_temp,
+          TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
+          totalChargePeakMonth: totalChargePeakMonth_temp,
+          TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
+          PotKWMax: max_KWMax_potential_temp,
+          MaxPeak: [maxPeak_temp, computeShare(maxPeak_temp, parseFloat(taskInput.power_output) * 1000)],
+          MaxKWMax: Math.max(...KWMax_month),
+
+          PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
+          PossibleKWContract: [max_KWContract_possible, computeShare(max_KWContract_possible, max_transportcosts_possible)],
+          PossibleVastrecht: [max_Vastrecht_possible, computeShare(max_Vastrecht_possible, max_transportcosts_possible)],
+          PossibleTotTransport: max_transportcosts_possible,
+
+          PotentialKWMax: [max_KWMax_potential_temp, computeShare(max_KWMax_potential_temp, max_transportcosts_potential)],
+          PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
+          PotentialVastrecht: [max_Vastrecht_potential_temp, computeShare(max_Vastrecht_potential_temp, max_transportcosts_potential)],
+          PotentialTotTransport: max_transportcosts_potential,
+          PotentialPeakSize: peak_size_potential,
+
+          KWMaxcostsreduceddueto: KWMaxcostsreduceddueto_temp,
+
+          graphLabel: taskInput.label_scenario,
+        };
+      }
     }
 
     // Now you can set the calculated values.
@@ -1202,47 +1311,87 @@ function WebApp() {
 
       for (let taskId in calculatedExpensiveInfo) {
         const taskExpensiveInfo = calculatedExpensiveInfo[taskId];
+        const taskInput = inputSolver[taskId];
         const taskResultsSolver = resultsSolver[taskId];
 
         const allValuesFilled = Object.values(taskExpensiveInfo).every((value) => value !== null);
         const allResultsFilled = Object.values(taskResultsSolver).every((value) => value !== null);
 
         if (allValuesFilled && allResultsFilled && dataset[taskId] !== undefined && dataset[taskId] !== null) {
-          expenseGraphConfigsByTaskId[taskId] = {
-            cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(
-              taskExpensiveInfo.CumulativeRevenuePerWeek,
-              taskExpensiveInfo.TotWeeklyRevenue
-            ),
-            revenueprofit: GraphService.revenueProfitChart(taskResultsSolver.Revenue, taskResultsSolver.Profit_notc, daySelect),
-            socConfig: GraphService.SoCChart(taskResultsSolver.soc, taskExpensiveInfo.nettoCharging, taskExpensiveInfo.nettoDischarging, daySelect),
-            chargingGridRenConfig: GraphService.chargingGridRenewableChart(
-              taskExpensiveInfo.ChargingGrid,
-              taskExpensiveInfo.ChargingRenewable,
-              taskExpensiveInfo.curtailment,
-              dataset[taskId].renewable_generation,
-              dataset[taskId].solar_generation,
-              inputSolver[taskId].windSolarChecked,
-              daySelect
-            ),
-            ImbalanceChargingConfig: GraphService.ChargingChart(
-              taskResultsSolver.charge_i,
-              taskResultsSolver.discharge_i,
-              daySelect,
-              localization.imbalance
-            ),
-            CongestionChargingConfig: GraphService.ChargingChart(
-              taskResultsSolver.charge_c,
-              taskResultsSolver.discharge_c,
-              daySelect,
-              localization.congestion
-            ),
-            revenuePowerMarkets: GraphService.RevenuePowerMarkets(
-              taskExpensiveInfo.RevenueImbalance,
-              taskExpensiveInfo.RevenueCongestion,
-              taskExpensiveInfo.PowerImbalance,
-              taskExpensiveInfo.PowerCongestion
-            ),
-          };
+          if (taskInput.transportCostType === 'week') {
+            expenseGraphConfigsByTaskId[taskId] = {
+              cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(
+                taskExpensiveInfo.CumulativeRevenuePerWeek,
+                taskExpensiveInfo.TotWeeklyRevenue
+              ),
+              revenueprofit: GraphService.revenueProfitChart(taskResultsSolver.Revenue, taskResultsSolver.Profit_notc, daySelect),
+              socConfig: GraphService.SoCChart(taskResultsSolver.soc, taskExpensiveInfo.nettoCharging, taskExpensiveInfo.nettoDischarging, daySelect),
+              chargingGridRenConfig: GraphService.chargingGridRenewableChart(
+                taskExpensiveInfo.ChargingGrid,
+                taskExpensiveInfo.ChargingRenewable,
+                taskExpensiveInfo.curtailment,
+                dataset[taskId].renewable_generation,
+                dataset[taskId].solar_generation,
+                inputSolver[taskId].windSolarChecked,
+                daySelect
+              ),
+              ImbalanceChargingConfig: GraphService.ChargingChart(
+                taskResultsSolver.charge_i,
+                taskResultsSolver.discharge_i,
+                daySelect,
+                localization.imbalance
+              ),
+              CongestionChargingConfig: GraphService.ChargingChart(
+                taskResultsSolver.charge_c,
+                taskResultsSolver.discharge_c,
+                daySelect,
+                localization.congestion
+              ),
+              revenuePowerMarkets: GraphService.RevenuePowerMarkets(
+                taskExpensiveInfo.RevenueImbalance,
+                taskExpensiveInfo.RevenueCongestion,
+                taskExpensiveInfo.PowerImbalance,
+                taskExpensiveInfo.PowerCongestion
+              ),
+            };
+          }
+          if (taskInput.transportCostType === 'month') {
+            expenseGraphConfigsByTaskId[taskId] = {
+              cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(
+                taskExpensiveInfo.CumulativeRevenuePerMonth,
+                taskExpensiveInfo.TotMonthlyRevenue
+              ),
+              revenueprofit: GraphService.revenueProfitChart(taskResultsSolver.Revenue, taskResultsSolver.Profit_notc, daySelect),
+              socConfig: GraphService.SoCChart(taskResultsSolver.soc, taskExpensiveInfo.nettoCharging, taskExpensiveInfo.nettoDischarging, daySelect),
+              chargingGridRenConfig: GraphService.chargingGridRenewableChart(
+                taskExpensiveInfo.ChargingGrid,
+                taskExpensiveInfo.ChargingRenewable,
+                taskExpensiveInfo.curtailment,
+                dataset[taskId].renewable_generation,
+                dataset[taskId].solar_generation,
+                inputSolver[taskId].windSolarChecked,
+                daySelect
+              ),
+              ImbalanceChargingConfig: GraphService.ChargingChart(
+                taskResultsSolver.charge_i,
+                taskResultsSolver.discharge_i,
+                daySelect,
+                localization.imbalance
+              ),
+              CongestionChargingConfig: GraphService.ChargingChart(
+                taskResultsSolver.charge_c,
+                taskResultsSolver.discharge_c,
+                daySelect,
+                localization.congestion
+              ),
+              revenuePowerMarkets: GraphService.RevenuePowerMarkets(
+                taskExpensiveInfo.RevenueImbalance,
+                taskExpensiveInfo.RevenueCongestion,
+                taskExpensiveInfo.PowerImbalance,
+                taskExpensiveInfo.PowerCongestion
+              ),
+            };
+          }
         }
       }
 
