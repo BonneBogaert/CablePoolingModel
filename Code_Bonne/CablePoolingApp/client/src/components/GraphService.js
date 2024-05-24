@@ -63,86 +63,175 @@ class GraphService {
     if (![calculatedTransportCosts].every(isNotNullOrUndefined) || Object.keys(calculatedTransportCosts).length === 0) {
       return null;
     }
-
-    const allDatasets = Object.keys(calculatedTransportCosts)
+    const tCType = Object.keys(calculatedTransportCosts)
       .filter(
-        (taskID) => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_week) && calculatedTransportCosts[taskID].Charge_peak_week.length > 0
-      )
-      .map((taskID, index) => {
-        const charge_peak_week_temp = calculatedTransportCosts[taskID].Charge_peak_week;
-        const cappedArray = charge_peak_week_temp.slice(0, 52);
-        const label = calculatedTransportCosts[taskID].graphLabel;
+        (taskID) => Array.isArray(calculatedTransportCosts[taskID].transportCostType) && calculatedTransportCosts[taskID].transportCostType > 0)
+      .map((taskID) => {
+        const transportCostType = calculatedTransportCosts[taskID].transportCostType;
         return {
-          label: label,
-          data: cappedArray,
-          backgroundColor: getColor(index),
-        };
+          transportCostType: transportCostType
+        }
+      })
+    if (tCType.transportCostType === 'week') {
+      const allDatasets = Object.keys(calculatedTransportCosts)
+        .filter(
+          (taskID) => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_week) && calculatedTransportCosts[taskID].Charge_peak_week.length > 0)
+        .map((taskID, index) => {
+          const charge_peak_week_temp = calculatedTransportCosts[taskID].Charge_peak_week;
+          const cappedArray = charge_peak_week_temp.slice(0, 52);
+          const label = calculatedTransportCosts[taskID].graphLabel;
+          return {
+            label: label,
+            data: cappedArray,
+            backgroundColor: getColor(index),
+          };
+        });
+
+      allDatasets.sort((a, b) => {
+        const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
+        const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
+        return sumA - sumB;
       });
 
-    allDatasets.sort((a, b) => {
-      const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
-      const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
-      return sumA - sumB;
-    });
+      // Check if allDatasets is empty
+      if (allDatasets.length === 0) {
+        return null;
+      }
 
-    // Check if allDatasets is empty
-    if (allDatasets.length === 0) {
-      return null;
-    }
-
-    return {
-      type: "bar",
-      data: {
-        labels: Array.from({ length: 52 }, (_, i) => i + 1), // Assume 52 weeks in a year
-        datasets: allDatasets,
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            title: {
-              display: true,
-              text: localization.chargePeakaxis, // Set the y-axis label here
-              align: "end",
+      return {
+        type: "bar",
+        data: {
+          labels: Array.from({ length: 52 }, (_, i) => i + 1), // Assume 52 weeks in a year
+          datasets: allDatasets,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              title: {
+                display: true,
+                text: localization.chargePeakaxis, // Set the y-axis label here
+                align: "end",
+              },
+              ticks: {
+                callback: function (value) {
+                  return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+                },
+              },
+              beginAtZero: true,
             },
-            ticks: {
-              callback: function (value) {
-                return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+            x: {
+              title: {
+                display: true,
+                text: localization.weeks, // Set the x-axis label here
+                align: "end",
+              },
+              ticks: {
+                maxRotation: 0, // Prevents ticks from rotating
+                minRotation: 0, // Prevents ticks from rotating
               },
             },
-            beginAtZero: true,
           },
-          x: {
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+            },
             title: {
               display: true,
-              text: localization.weeks, // Set the x-axis label here
-              align: "end",
+              text: localization.chargePeakTitle_week,
+              font: {
+                weight: "bold",
+              },
             },
-            ticks: {
-              maxRotation: 0, // Prevents ticks from rotating
-              minRotation: 0, // Prevents ticks from rotating
+            datalabels: {
+              display: false,
             },
           },
         },
-        plugins: {
-          legend: {
-            display: true,
-            position: "top",
-          },
-          title: {
-            display: true,
-            text: localization.chargePeakTitle,
-            font: {
-              weight: "bold",
+      };
+    }
+    if (tCType.transportCostType === 'month') {
+      const allDatasets = Object.keys(calculatedTransportCosts)
+        .filter(
+          (taskID) => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_month) && calculatedTransportCosts[taskID].Charge_peak_month.length > 0)
+        .map((taskID, index) => {
+          const charge_peak_month_temp = calculatedTransportCosts[taskID].Charge_peak_month;
+          const cappedArray = charge_peak_month_temp.slice(0, 12);
+          const label = calculatedTransportCosts[taskID].graphLabel;
+          return {
+            label: label,
+            data: cappedArray,
+            backgroundColor: getColor(index),
+          };
+        });
+
+      allDatasets.sort((a, b) => {
+        const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
+        const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
+        return sumA - sumB;
+      });
+
+      // Check if allDatasets is empty
+      if (allDatasets.length === 0) {
+        return null;
+      }
+
+      return {
+        type: "bar",
+        data: {
+          labels: Array.from({ length: 12 }, (_, i) => i + 1), // Assume 52 weeks in a year
+          datasets: allDatasets,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              title: {
+                display: true,
+                text: localization.chargePeakaxis, // Set the y-axis label here
+                align: "end",
+              },
+              ticks: {
+                callback: function (value) {
+                  return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+                },
+              },
+              beginAtZero: true,
+            },
+            x: {
+              title: {
+                display: true,
+                text: localization.months, // Set the x-axis label here
+                align: "end",
+              },
+              ticks: {
+                maxRotation: 0, // Prevents ticks from rotating
+                minRotation: 0, // Prevents ticks from rotating
+              },
             },
           },
-          datalabels: {
-            display: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+            },
+            title: {
+              display: true,
+              text: localization.chargePeakTitle_month,
+              font: {
+                weight: "bold",
+              },
+            },
+            datalabels: {
+              display: false,
+            },
           },
         },
-      },
-    };
+      };
+    }
   }
 
   static PriceIchargeChart(priceICharge, priceIDischarge, day) {
@@ -880,76 +969,146 @@ class GraphService {
   }
 
   // Method to get the configuration for the KWMax Bar Chart
-  static CumulAndRegularRevenueChart(revenueWeekCumul, revenueWeekRegular) {
-    if (![revenueWeekCumul, revenueWeekRegular].every(isNotNullOrUndefined)) {
+  static CumulAndRegularRevenueChart(revenueCumul, revenueRegular, transportCostType) {
+    if (![revenueCumul, revenueRegular].every(isNotNullOrUndefined)) {
       return null;
     }
-    return {
-      type: "Bar",
-      data: {
-        labels: revenueWeekCumul.map((_, index) => `${index + 1}`),
-        datasets: [
-          {
-            label: localization.cumulRevenueMW,
-            data: revenueWeekCumul,
-            backgroundColor: getColor(1),
-          },
-          {
-            label: localization.revenueMW,
-            data: revenueWeekRegular,
-            backgroundColor: getColor(2), // Assuming getColor function can handle different indexes
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            title: {
-              display: true,
-              text: localization.revenueMWCompUnit, // Set the y-axis label here
-              align: "end",
+    if (transportCostType === 'week') {
+      return {
+        type: "Bar",
+        data: {
+          labels: revenueCumul.map((_, index) => `${index + 1}`),
+          datasets: [
+            {
+              label: localization.cumulRevenueMW,
+              data: revenueCumul,
+              backgroundColor: getColor(1),
             },
-            ticks: {
-              callback: function (value) {
-                return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+            {
+              label: localization.revenueMW,
+              data: revenueRegular,
+              backgroundColor: getColor(2), // Assuming getColor function can handle different indexes
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              title: {
+                display: true,
+                text: localization.revenueMWCompUnit, // Set the y-axis label here
+                align: "end",
+              },
+              ticks: {
+                callback: function (value) {
+                  return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+                },
+              },
+            },
+            x: {
+              title: {
+                display: true,
+                text: localization.weeks, // Set the x-axis label here
+                align: "end",
+              },
+              grid: {
+                drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+              },
+              ticks: {
+                maxRotation: 0, // Prevents ticks from rotating
+                minRotation: 0, // Prevents ticks from rotating
               },
             },
           },
-          x: {
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+            },
             title: {
               display: true,
-              text: localization.weeks, // Set the x-axis label here
-              align: "end",
+              text: localization.revenueTitle_week,
+              font: {
+                weight: "bold",
+              },
             },
-            grid: {
-              drawOnChartArea: false, // this will ensure the vertical lines are not drawn
-            },
-            ticks: {
-              maxRotation: 0, // Prevents ticks from rotating
-              minRotation: 0, // Prevents ticks from rotating
+            datalabels: {
+              display: false,
             },
           },
         },
-        plugins: {
-          legend: {
-            display: true,
-            position: "top",
-          },
-          title: {
-            display: true,
-            text: localization.revenueTitle,
-            font: {
-              weight: "bold",
+      };
+    }
+    if (transportCostType === 'month') {
+      return {
+        type: "Bar",
+        data: {
+          labels: revenueCumul.map((_, index) => `${index + 1}`),
+          datasets: [
+            {
+              label: localization.cumulRevenueMW,
+              data: revenueCumul,
+              backgroundColor: getColor(1),
+            },
+            {
+              label: localization.revenueMW,
+              data: revenueRegular,
+              backgroundColor: getColor(2), // Assuming getColor function can handle different indexes
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              title: {
+                display: true,
+                text: localization.revenueMWCompUnit, // Set the y-axis label here
+                align: "end",
+              },
+              ticks: {
+                callback: function (value) {
+                  return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+                },
+              },
+            },
+            x: {
+              title: {
+                display: true,
+                text: localization.months, // Set the x-axis label here
+                align: "end",
+              },
+              grid: {
+                drawOnChartArea: false, // this will ensure the vertical lines are not drawn
+              },
+              ticks: {
+                maxRotation: 0, // Prevents ticks from rotating
+                minRotation: 0, // Prevents ticks from rotating
+              },
             },
           },
-          datalabels: {
-            display: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+            },
+            title: {
+              display: true,
+              text: localization.revenueTitle_month,
+              font: {
+                weight: "bold",
+              },
+            },
+            datalabels: {
+              display: false,
+            },
           },
         },
-      },
-    };
+      };
+    }
   }
 
   static RevenuePowerMarkets(revI, revC, powI, powC) {
