@@ -553,18 +553,18 @@ function WebApp() {
           else {
             monthLength = [2976, 2784, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976];
           }
-          for (let j = 0; j < monthLength.length; j++) {
-            for (let i = 0; i < taskResults.Revenue.length; i += monthLength[j]) {
-              const chunk = taskResults.Revenue.slice(i, i + monthLength[j]);
-              const monthlyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
+          let j = 0
+          for (let i = 0; i < taskResults.Revenue.length; i += monthLength[j]) {
+            const chunk = taskResults.Revenue.slice(i, i + monthLength[j]);
+            const monthlyRevenue = chunk.reduce((acc, curr) => acc + curr, 0);
 
-              const monthlyRevenuetemp = monthlyRevenue / taskInput.power_output;
+            const monthlyRevenuetemp = monthlyRevenue / taskInput.power_output;
 
-              TotMonthlyRevenue.push(monthlyRevenuetemp);
-              cumulativeRevenuePerMW += monthlyRevenuetemp;
+            TotMonthlyRevenue.push(monthlyRevenuetemp);
+            cumulativeRevenuePerMW += monthlyRevenuetemp;
 
-              cumulativeRevenuePerMonth.push(cumulativeRevenuePerMW);
-            }
+            cumulativeRevenuePerMonth.push(cumulativeRevenuePerMW);
+            j += 1;
           }
         }
 
@@ -726,8 +726,10 @@ function WebApp() {
           KWMax: KWMax_week,
           totalKWMax: [totalKWMax_temp, computeShare(totalKWMax_temp, TotTransport_temp)],
           Charge_peak_week: charge_peak_week_temp,
+          Charge_peak: charge_peak_week_temp,
           TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
           totalChargePeakWeek: totalChargePeakWeek_temp,
+          totalChargePeak: totalChargePeakWeek_temp,
           TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
           PotKWMax: max_KWMax_potential_temp,
           MaxPeak: [maxPeak_temp, computeShare(maxPeak_temp, parseFloat(taskInput.power_output) * 1000)],
@@ -787,8 +789,10 @@ function WebApp() {
           KWMax: KWMax_month,
           totalKWMax: [totalKWMax_temp, computeShare(totalKWMax_temp, TotTransport_temp)],
           Charge_peak_month: charge_peak_month_temp,
+          Charge_peak: charge_peak_month_temp,
           TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
           totalChargePeakMonth: totalChargePeakMonth_temp,
+          totalChargePeak: totalChargePeakMonth_temp,
           TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
           PotKWMax: max_KWMax_potential_temp,
           MaxPeak: [maxPeak_temp, computeShare(maxPeak_temp, parseFloat(taskInput.power_output) * 1000)],
