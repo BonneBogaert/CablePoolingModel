@@ -201,9 +201,11 @@ export const localization = {
   week: "Week",
   months: "Months",
   month: "Month",
-  chargePeak: "Chargepeak(kW)",
-  chargepeakMW: "Chargepeak(MW)",
-  kwMaxCost: "KWmax(€)",
+  periods: "Periods (w/m)",
+  period: "Period",
+  chargePeak: "Charge peak (kW)",
+  chargepeakMW: "Charge peak (MW)",
+  kwMaxCost: "KWmax (€)",
   max: "Max",
   ofPossibleMaxTCs: " - of possible max TCs",
   ofPossibleMaxPeak: " - of possible max peak",
@@ -214,7 +216,7 @@ export const localization = {
   potentialTransportCosts: "Potential transport costs (€): ",
   potentialKWContract: "Potential KWContract (€): ",
   potentialKWMax: "Potential KWMax (€): ",
-  kwMaxReduced: "KWMax reduced due to weeks of lower grid charge (€): ",
+  kwMaxReduced: "KWMax reduced due to weeks/months of lower grid charge (€): ",
 
   //------BATTERY COMPARISON LOCALES------
   batteryPowerComparison: "Battery power comparison",
