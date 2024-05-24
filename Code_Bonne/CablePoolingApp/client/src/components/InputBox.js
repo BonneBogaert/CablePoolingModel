@@ -42,8 +42,8 @@ function InputBox({
 
   const kw_contract_week = [12.38, 13.62, 20.51, 36.76, 0, 36.02, 0, 35.30, 0, 23, 16.73, 1e6];
   const kw_max_week = [0.84, 0.97, 1.46, 2.64, 2.64, 2.59, 2.59, 2.54, 2.54, 2.85, 1.34, 1e6];
-  const kw_contract_month = [0, 62, 21, 3, 0, 42, 0, 1, 0, 1, 8, 1e6];
-  const kw_max_month = [0.84, 0.97, 1.46, 2.64, 2.64, 2.59, 5, 4, 2.54, 2.85, 1.34, 1e6];
+  const kw_contract_month = [24.8, 27.24, 41.04, 73.52, 0, 72.05, 0, 70,61, 0, 1, 8, 1e6];
+  const kw_max_month = [2.42, 2.79, 4.21, 7.62, 7.62, 7.47, 7.47, 7.32, 7.32, 2.85, 1.34, 1e6];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 2760, 2760];
 
   const allowedBessRatios = [0.25, 0.33, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -691,17 +691,17 @@ function InputBox({
 
     const batteryParameters = inputValuesList[scenarioIndex].batteryparams.map((param, i) => {
       if (i === 5) {
-        if (inputValuesList[scenarioIndex].transportCostType == 'week') {
+        if (inputValuesList[scenarioIndex].transportCostType === 'week') {
           return { ...param, placeholder: kw_contract_week[index] };
         }
-        if (inputValuesList[scenarioIndex].transportCostType == 'month') {
+        if (inputValuesList[scenarioIndex].transportCostType === 'month') {
           return { ...param, placeholder: kw_contract_month[index] };
         }
       } else if (i === 6) {
-        if (inputValuesList[scenarioIndex].transportCostType == 'week') {
+        if (inputValuesList[scenarioIndex].transportCostType === 'week') {
           return { ...param, placeholder: kw_max_week[index] };
         }
-        if (inputValuesList[scenarioIndex].transportCostType == 'month') {
+        if (inputValuesList[scenarioIndex].transportCostType === 'month') {
           return { ...param, placeholder: kw_max_month[index] };
         }
       } else if (i === 7) {
