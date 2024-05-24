@@ -332,7 +332,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                                 vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                                 imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
-                                renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, monthly_intervals, monthly_intervals_count, session_label):
+                                renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, monthly_intervals_int, monthly_intervals_count, session_label):
     print(">>>Starting computation for Task ID: ", task_id)
 
     if stop_event.is_set():
@@ -361,7 +361,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
         computation_results = comp.start_computation(
             solver, timesteps, price_i_take, price_i_feed, price_c, volume_c, renewable_generation,
             solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_int, weekly_intervals_count, monthly_intervals, monthly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, task_id)
+            curtailment_cost, weekly_intervals_int, weekly_intervals_count, monthly_intervals_int, monthly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, task_id)
 
         if computation_results is None:
             print(">>> start_computation returned None")
@@ -480,10 +480,19 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
         yearDataset = data.get('yearDataset')
 
-        monthly_intervals = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976]
+        monthly_intervals_bounds = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976]
         if yearDataset % 4 == 0:
-            monthly_intervals[2] = 2784
-        monthly_intervals_count = len(monthly_intervals)
+            monthly_intervals_bounds[2] = 2784
+        # Calculate cumulative sums
+        cumulative_bounds = np.cumsum(monthly_intervals_bounds)
+        # Create the index array
+        indexes = np.arange(np.sum(monthly_intervals_bounds))
+        # Use numpy's split function to divide indexes at cumulative bounds
+        monthly_intervals_int = np.split(indexes, cumulative_bounds[:-1])
+        # Convert numpy arrays to lists
+        monthly_intervals_int = [lst.tolist() for lst in monthly_intervals_int]
+        # Get the count of monthly intervals
+        monthly_intervals_count = len(monthly_intervals_int)
 
         label_scenario = data.get('label_scenario')
         solver = data.get('solver')
@@ -538,7 +547,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                           vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                           imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
-                          renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, monthly_intervals, monthly_intervals_count, session_label))
+                          renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, monthly_intervals_int, monthly_intervals_count, session_label))
 
         if yearDataset not in oneMWAddedForYear and add1MW:
             oneMWAddedForYear.append(yearDataset)
@@ -553,7 +562,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                              charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                              vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                              imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
-                             renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, monthly_intervals, monthly_intervals_count, session_label))
+                             renewable_generation, solar_generation, wind_generation, weekly_intervals_int, weekly_intervals_count, monthly_intervals_int, monthly_intervals_count, session_label))
 
     if success == 1:
         print(f"Successfully created {len(tasks)} tasks.")
