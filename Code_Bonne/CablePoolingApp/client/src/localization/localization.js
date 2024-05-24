@@ -97,8 +97,9 @@ export const localization = {
   hours: "Hours",
   total: "Total",
 
-  chargePeakTitle: "Charge peak per week",
+  chargePeakTitle_week: "Charge peak per week",
   chargePeakaxis: "Charge peak (MW)",
+  chargePeakTitle_month: "Charge peak per month",
 
   imbalanceTitle: ": Imbalance market prices per PTU",
   imbalanceLabel1: "Take price",
@@ -123,7 +124,8 @@ export const localization = {
   revenueTC: "(Revenue - TC)",
   revenueProfitTitle: ": Revenue and profit per PTU",
 
-  revenueTitle: "Revenue/MW per week",
+  revenueTitle_week: "Revenue/MW per week",
+  revenueTitle_month: "Revenue/MW per month",
   cumulRevenueMW: "Cumulative revenue/MW",
   revenueMW: "Revenue/MW",
   profitMW: "Profit/MW",
@@ -197,6 +199,8 @@ export const localization = {
   realisedKWMax: "Realised KWMax (€): ",
   weeks: "Weeks",
   week: "Week",
+  months: "Months",
+  month: "Month",
   chargePeak: "Chargepeak(kW)",
   chargepeakMW: "Chargepeak(MW)",
   kwMaxCost: "KWmax(€)",

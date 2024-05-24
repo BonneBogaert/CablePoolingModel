@@ -621,6 +621,8 @@ function WebApp() {
 
             nettoCharging: nettoCharging,
             nettoDischarging: nettoDischarging,
+
+            transportCostType: taskInput.transportCostType,
           };
         }
         if (taskInput.transportCostType === 'month') {
@@ -657,6 +659,8 @@ function WebApp() {
 
             nettoCharging: nettoCharging,
             nettoDischarging: nettoDischarging,
+
+            transportCostType: taskInput.transportCostType,
           };
         }
       }
@@ -743,6 +747,8 @@ function WebApp() {
           KWMaxcostsreduceddueto: KWMaxcostsreduceddueto_temp,
 
           graphLabel: taskInput.label_scenario,
+
+          transportCostType: taskInput.transportCostType,
         };
       }
       if (taskInput.transportCostType === 'month') {
@@ -802,6 +808,8 @@ function WebApp() {
           KWMaxcostsreduceddueto: KWMaxcostsreduceddueto_temp,
 
           graphLabel: taskInput.label_scenario,
+
+          transportCostType: taskInput.transportCostType,
         };
       }
     }
@@ -1322,7 +1330,8 @@ function WebApp() {
             expenseGraphConfigsByTaskId[taskId] = {
               cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(
                 taskExpensiveInfo.CumulativeRevenuePerWeek,
-                taskExpensiveInfo.TotWeeklyRevenue
+                taskExpensiveInfo.TotWeeklyRevenue,
+                taskInput.transportCostType
               ),
               revenueprofit: GraphService.revenueProfitChart(taskResultsSolver.Revenue, taskResultsSolver.Profit_notc, daySelect),
               socConfig: GraphService.SoCChart(taskResultsSolver.soc, taskExpensiveInfo.nettoCharging, taskExpensiveInfo.nettoDischarging, daySelect),
@@ -1359,7 +1368,8 @@ function WebApp() {
             expenseGraphConfigsByTaskId[taskId] = {
               cumulRevenueConfig: GraphService.CumulAndRegularRevenueChart(
                 taskExpensiveInfo.CumulativeRevenuePerMonth,
-                taskExpensiveInfo.TotMonthlyRevenue
+                taskExpensiveInfo.TotMonthlyRevenue,
+                taskInput.transportCostType
               ),
               revenueprofit: GraphService.revenueProfitChart(taskResultsSolver.Revenue, taskResultsSolver.Profit_notc, daySelect),
               socConfig: GraphService.SoCChart(taskResultsSolver.soc, taskExpensiveInfo.nettoCharging, taskExpensiveInfo.nettoDischarging, daySelect),
