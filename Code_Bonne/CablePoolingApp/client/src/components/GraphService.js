@@ -63,16 +63,17 @@ class GraphService {
     if (![calculatedTransportCosts].every(isNotNullOrUndefined) || Object.keys(calculatedTransportCosts).length === 0) {
       return null;
     }
-    const tCType = Object.keys(calculatedTransportCosts)
-      .filter(
-        (taskID) => Array.isArray(calculatedTransportCosts[taskID].transportCostType) && calculatedTransportCosts[taskID].transportCostType > 0)
-      .map((taskID) => {
-        const transportCostType = calculatedTransportCosts[taskID].transportCostType;
-        return {
-          transportCostType: transportCostType
-        }
-      })
-    if (tCType.transportCostType === 'week') {
+    // if (calculatedTransportCosts.transportCostType === 'week'){
+    // const tCType = Object.keys(calculatedTransportCosts)
+    //   .filter(
+    //     (taskID) => Array.isArray(calculatedTransportCosts[taskID].transportCostType) && calculatedTransportCosts[taskID].transportCostType > 0)
+    //   .map((taskID) => {
+    //     const transportCostType = calculatedTransportCosts[taskID].transportCostType;
+    //     return {
+    //       transportCostType: transportCostType
+    //     }
+    //   })
+    // if (tCType.transportCostType === 'week') {
       const allDatasets = Object.keys(calculatedTransportCosts)
         .filter(
           (taskID) => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_week) && calculatedTransportCosts[taskID].Charge_peak_week.length > 0)
@@ -151,87 +152,87 @@ class GraphService {
           },
         },
       };
-    }
-    if (tCType.transportCostType === 'month') {
-      const allDatasets = Object.keys(calculatedTransportCosts)
-        .filter(
-          (taskID) => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_month) && calculatedTransportCosts[taskID].Charge_peak_month.length > 0)
-        .map((taskID, index) => {
-          const charge_peak_month_temp = calculatedTransportCosts[taskID].Charge_peak_month;
-          const cappedArray = charge_peak_month_temp.slice(0, 12);
-          const label = calculatedTransportCosts[taskID].graphLabel;
-          return {
-            label: label,
-            data: cappedArray,
-            backgroundColor: getColor(index),
-          };
-        });
+    // }
+    // if (calculatedTransportCosts.transportCostType === 'month') {
+    //   const allDatasets = Object.keys(calculatedTransportCosts)
+    //     .filter(
+    //       (taskID) => Array.isArray(calculatedTransportCosts[taskID].Charge_peak_month) && calculatedTransportCosts[taskID].Charge_peak_month.length > 0)
+    //     .map((taskID, index) => {
+    //       const charge_peak_month_temp = calculatedTransportCosts[taskID].Charge_peak_month;
+    //       const cappedArray = charge_peak_month_temp.slice(0, 12);
+    //       const label = calculatedTransportCosts[taskID].graphLabel;
+    //       return {
+    //         label: label,
+    //         data: cappedArray,
+    //         backgroundColor: getColor(index),
+    //       };
+    //     });
 
-      allDatasets.sort((a, b) => {
-        const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
-        const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
-        return sumA - sumB;
-      });
+    //   allDatasets.sort((a, b) => {
+    //     const sumA = a.data.reduce((acc, curr) => acc + curr, 0);
+    //     const sumB = b.data.reduce((acc, curr) => acc + curr, 0);
+    //     return sumA - sumB;
+    //   });
 
-      // Check if allDatasets is empty
-      if (allDatasets.length === 0) {
-        return null;
-      }
+    //   // Check if allDatasets is empty
+    //   if (allDatasets.length === 0) {
+    //     return null;
+    //   }
 
-      return {
-        type: "bar",
-        data: {
-          labels: Array.from({ length: 12 }, (_, i) => i + 1), // Assume 52 weeks in a year
-          datasets: allDatasets,
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: {
-              title: {
-                display: true,
-                text: localization.chargePeakaxis, // Set the y-axis label here
-                align: "end",
-              },
-              ticks: {
-                callback: function (value) {
-                  return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
-                },
-              },
-              beginAtZero: true,
-            },
-            x: {
-              title: {
-                display: true,
-                text: localization.months, // Set the x-axis label here
-                align: "end",
-              },
-              ticks: {
-                maxRotation: 0, // Prevents ticks from rotating
-                minRotation: 0, // Prevents ticks from rotating
-              },
-            },
-          },
-          plugins: {
-            legend: {
-              display: true,
-              position: "top",
-            },
-            title: {
-              display: true,
-              text: localization.chargePeakTitle_month,
-              font: {
-                weight: "bold",
-              },
-            },
-            datalabels: {
-              display: false,
-            },
-          },
-        },
-      };
-    }
+    //   return {
+    //     type: "bar",
+    //     data: {
+    //       labels: Array.from({ length: 12 }, (_, i) => i + 1), // Assume 12 months in a year
+    //       datasets: allDatasets,
+    //     },
+    //     options: {
+    //       responsive: true,
+    //       maintainAspectRatio: false,
+    //       scales: {
+    //         y: {
+    //           title: {
+    //             display: true,
+    //             text: localization.chargePeakaxis, // Set the y-axis label here
+    //             align: "end",
+    //           },
+    //           ticks: {
+    //             callback: function (value) {
+    //               return formatNumbers(value / 1000); // No need for '€' prefix here, since it's set as y-axis label
+    //             },
+    //           },
+    //           beginAtZero: true,
+    //         },
+    //         x: {
+    //           title: {
+    //             display: true,
+    //             text: localization.months, // Set the x-axis label here
+    //             align: "end",
+    //           },
+    //           ticks: {
+    //             maxRotation: 0, // Prevents ticks from rotating
+    //             minRotation: 0, // Prevents ticks from rotating
+    //           },
+    //         },
+    //       },
+    //       plugins: {
+    //         legend: {
+    //           display: true,
+    //           position: "top",
+    //         },
+    //         title: {
+    //           display: true,
+    //           text: localization.chargePeakTitle_month,
+    //           font: {
+    //             weight: "bold",
+    //           },
+    //         },
+    //         datalabels: {
+    //           display: false,
+    //         },
+    //       },
+    //     },
+    //   };
+    // }
   }
 
   static PriceIchargeChart(priceICharge, priceIDischarge, day) {
@@ -968,7 +969,7 @@ class GraphService {
     };
   }
 
-  // Method to get the configuration for the KWMax Bar Chart
+  // Method to get the configuration for the revenue Bar Chart
   static CumulAndRegularRevenueChart(revenueCumul, revenueRegular, transportCostType) {
     if (![revenueCumul, revenueRegular].every(isNotNullOrUndefined)) {
       return null;
