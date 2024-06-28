@@ -100,6 +100,7 @@ export const localization = {
   chargePeakTitle_week: "Charge peak per week",
   chargePeakaxis: "Charge peak (MW)",
   chargePeakTitle_month: "Charge peak per month",
+  chargePeakTitle_period: "Charge peak per period",
 
   imbalanceTitle: ": Imbalance market prices per PTU",
   imbalanceLabel1: "Take price",
