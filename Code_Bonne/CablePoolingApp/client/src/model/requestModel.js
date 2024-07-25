@@ -29,6 +29,8 @@ class requestModel {
     this.grid_connection = data.finalEntries[9];
 
     this.transportCostType = data.transportCostType;
+    this.fixedkWcontract = data.fixedkWcontract;
+    this.kWfixedvalue = data.kWfixedvalue;
 
     this.bess_ratio = data.bess_ratio;
     this.solver = data.solver;
