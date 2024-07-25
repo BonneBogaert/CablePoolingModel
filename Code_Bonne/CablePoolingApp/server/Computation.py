@@ -40,10 +40,18 @@ class Computation:
                 model.grid_charge_peak = pyo.Var(within=pyo.NonNegativeReals, bounds=(0, min(power_output, grid_connection)))
             # The maximum amount of electricity charged from the grid at one PTU every week or every month.
             if transportCostType == 'week':
-                model.grid_weekly_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals,
+                if fixedkWcontract:
+                    model.grid_weekly_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals,
+                                                    bounds=(0, min(kWfixedvalue, power_output, grid_connection)))
+                else:
+                    model.grid_weekly_charge_peak = pyo.Var(range(weekly_intervals_count), within=pyo.NonNegativeReals,
                                                     bounds=(0, min(power_output, grid_connection)))
             elif transportCostType == 'month':
-                model.grid_monthly_charge_peak = pyo.Var(range(monthly_intervals_count), within=pyo.NonNegativeReals,
+                if fixedkWcontract:
+                    model.grid_monthly_charge_peak = pyo.Var(range(monthly_intervals_count), within=pyo.NonNegativeReals,
+                                                         bounds=(0, min(kWfixedvalue, power_output, grid_connection)))
+                else:
+                    model.grid_monthly_charge_peak = pyo.Var(range(monthly_intervals_count), within=pyo.NonNegativeReals,
                                                          bounds=(0, min(power_output, grid_connection)))
 
             if windSolarChecked[WIND] == False:
