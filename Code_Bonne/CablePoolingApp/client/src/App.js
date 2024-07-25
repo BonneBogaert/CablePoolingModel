@@ -689,7 +689,13 @@ function WebApp() {
         return;
       }
 
-      const charge_peak = taskResults.grid_charge_peak;
+      let charge_peak;
+      if (taskInput.fixedkWcontract === true) {
+        charge_peak = taskResults.kWfixedvalue;
+      }
+      if (taskInput.fixedkWcontract === false) {
+        charge_peak = taskResults.grid_charge_peak;
+      }
       const KWContract = charge_peak * taskInput.KWcontract_costs * 1000;
 
       if (taskInput.transportCostType === 'week') {
