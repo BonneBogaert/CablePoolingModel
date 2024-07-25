@@ -328,7 +328,7 @@ def scrape_congestion_data(year):
     }), 500
 
 
-def single_scenario_computation(stop_event, computations, task_id, session_id, label_scenario, efficiency, power_output, bess_ratio, transportCostType,
+def single_scenario_computation(stop_event, computations, task_id, session_id, label_scenario, efficiency, power_output, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue,
                                 charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                                 vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                                 imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
@@ -360,7 +360,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
     try:
         computation_results = comp.start_computation(
             solver, timesteps, price_i_take, price_i_feed, price_c, volume_c, renewable_generation,
-            solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, charge_cost, discharge_cost,
+            solar_generation, wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, charge_cost, discharge_cost,
             curtailment_cost, weekly_intervals_int, weekly_intervals_count, monthly_intervals_int, monthly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, task_id)
 
         if computation_results is None:
@@ -378,7 +378,7 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
 
             result_object = responseModel(solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
                                           windSolarChecked, imbalanceCongestionChecked, price_c, price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht,
-                                          grid_connection, bess_ratio, transportCostType, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label)
+                                          grid_connection, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label)
             if result_object is not None:
                 result = result_object.to_dict()
                 result["status"] = States.COMPLETED.serialize()
@@ -466,7 +466,9 @@ def threaded_compute_session(task_ids, session_id, data_array):
         efficiency = safe_float_convert(data.get('efficiency'))
         bess_ratio = safe_float_convert(data.get('bess_ratio'))
         transportCostType = data.get('transportCostType')
-        # print("-------------------------------------------------------transportCostType", transportCostType)
+        fixedkWcontract = data.get('fixedkWcontract')
+        kWfixedvalue = data.get('kWfixedvalue')
+        print("-------------------------------------------------------fixedkWcontract, kWfixedvalue", fixedkWcontract, kWfixedvalue)
 
         power_output = safe_float_convert(data.get('power_output'))
         charge_cost = safe_float_convert(data.get('charge_cost'))
@@ -521,6 +523,8 @@ def threaded_compute_session(task_ids, session_id, data_array):
             'power_output': power_output,
             'bess_ratio': bess_ratio,
             'transportCostType': transportCostType,
+            'fixedkWcontract': fixedkWcontract,
+            'kWfixedvalue': kWfixedvalue,
             'charge_cost': charge_cost,
             'discharge_cost': discharge_cost,
             'curtailment_cost': curtailment_cost,
@@ -543,7 +547,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
                 break
 
         if success == 1:
-            tasks.append((task_id, session_id, label_scenario, efficiency, power_output, bess_ratio, transportCostType,
+            tasks.append((task_id, session_id, label_scenario, efficiency, power_output, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue,
                           charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                           vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                           imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
@@ -558,7 +562,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
             C_value = tasks[0][5]
             name = f"1MW_{C_value}C-{yearDataset}"
             print(f">>>Adding {name} scenario")
-            tasks.insert(0, (newTaskID, session_id, name, efficiency, 1, C_value, transportCostType, 
+            tasks.insert(0, (newTaskID, session_id, name, efficiency, 1, C_value, transportCostType, fixedkWcontract, kWfixedvalue,
                              charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                              vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                              imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
