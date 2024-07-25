@@ -503,6 +503,8 @@ function InputBox({
             finalEntries: batteryParameters,
             bess_ratio: parseFloat(inputValues.bess_ratio),
             transportCostType: inputValues.transportCostType,
+            fixedkWcontract: inputValues.fixedkWcontract,
+            kWfixedvalue: parseFloat(inputValues.kWfixedvalue),
             solver: solver,
             label_scenario: labelScenarios[index],
             YearDataset: inputValues.YearDataset,
@@ -1067,8 +1069,57 @@ function InputBox({
                         )}
                       </div>
 
+                      </div>
                       
-                    </div>
+                      <div className="button-container">
+                        <label className="button-label">Fixed kWcontract</label>
+
+                        <input
+                          type="checkbox"
+                          id="customCheckboxWind"
+                          className="styled-checkbox"
+                          checked={inputValuesList[scenarioIndex].fixedkWcontract}
+                          onChange={(event) => {
+                            const newInputValuesList = [...inputValuesList];
+
+                            // Get the scenario object at the specified index
+                            const scenario = newInputValuesList[scenarioIndex];
+
+                            // Toggle the fixedkWcontract value
+                            scenario.fixedkWcontract = event.target.checked;
+
+                            setInputValuesList(newInputValuesList)
+
+                          }}
+                        />
+
+                      </div>
+
+                      {inputValuesList[scenarioIndex].fixedkWcontract && (
+                        <div className="field-container">
+                          <label className="label_input">Fixed kWcontract value (MW)</label>
+                          <input
+                            className="entry_input_field"
+                            type="number"
+                            name="amount"
+                            id={`input12`}
+                            placeholder={0}
+                            value={inputValuesList[scenarioIndex].kWfixedvalue || ''}
+                            onChange={(event) => {
+                              const newInputValuesList = [...inputValuesList];
+
+                              // Get the scenario object at the specified index
+                              const scenario = newInputValuesList[scenarioIndex];
+
+                              // Update the kwValue
+                              scenario.kWfixedvalue = event.target.value;
+
+                              // Update the state
+                              setInputValuesList(newInputValuesList);
+                            }}
+                          />
+                        </div>
+                      )}
 
                       <div className="button-container">
                         <label className="button-label">Weekly</label>
