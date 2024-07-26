@@ -468,7 +468,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
         transportCostType = data.get('transportCostType')
         fixedkWcontract = data.get('fixedkWcontract')
         kWfixedvalue = data.get('kWfixedvalue')
-        print("-------------------------------------------------------fixedkWcontract, kWfixedvalue", fixedkWcontract, kWfixedvalue)
+        # print("-------------------------------------------------------fixedkWcontract, kWfixedvalue", fixedkWcontract, kWfixedvalue)
 
         power_output = safe_float_convert(data.get('power_output'))
         charge_cost = safe_float_convert(data.get('charge_cost'))
@@ -562,7 +562,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
             C_value = tasks[0][5]
             name = f"1MW_{C_value}C-{yearDataset}"
             print(f">>>Adding {name} scenario")
-            tasks.insert(0, (newTaskID, session_id, name, efficiency, 1, C_value, transportCostType, fixedkWcontract, kWfixedvalue,
+            tasks.insert(0, (newTaskID, session_id, name, efficiency, 1, C_value, transportCostType, False, kWfixedvalue,
                              charge_cost, discharge_cost, curtailment_cost, KWcontract_costs, KWmax_costs,
                              vastrecht, grid_connection, tot_cycles, yearDataset, solver, windSolarChecked,
                              imbalanceCongestionChecked, timesteps, price_i_take, price_i_feed, price_c, volume_c,
