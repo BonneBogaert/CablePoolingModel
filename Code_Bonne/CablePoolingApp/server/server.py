@@ -484,7 +484,7 @@ def threaded_compute_session(task_ids, session_id, data_array):
 
         monthly_intervals_bounds = [2976, 2688, 2972, 2880, 2976, 2880, 2976, 2976, 2880, 2980, 2880, 2976]
         if yearDataset % 4 == 0:
-            monthly_intervals_bounds[2] = 2784
+            monthly_intervals_bounds[1] = 2784
         # Calculate cumulative sums
         cumulative_bounds = np.cumsum(monthly_intervals_bounds)
         # Create the index array
