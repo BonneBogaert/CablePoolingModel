@@ -236,14 +236,14 @@ class Computation:
 
             # --------------------------------TRANSPORT COST CONSTRAINTS-------------------------------------
             # Maximum grid charge peak constraint (KWContract), keep constant when reaching max
-            if not fixedkWcontract:
-                model.grid_charge_peak_con = pyo.ConstraintList()
-                for t in timesteps:
-                    renewable_gen_temp = 0
-                    if validValue(renewable_generation, t):
-                        renewable_gen_temp = renewable_generation[t]
-                    model.grid_charge_peak_con.add(
-                        model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_charge_peak)
+            # if not fixedkWcontract:
+            model.grid_charge_peak_con = pyo.ConstraintList()
+            for t in timesteps:
+                renewable_gen_temp = 0
+                if validValue(renewable_generation, t):
+                    renewable_gen_temp = renewable_generation[t]
+                model.grid_charge_peak_con.add(
+                    model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_charge_peak)
 
             # Maximum grid charge peak constraint for KWmax costs
             if transportCostType == 'week':
