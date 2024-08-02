@@ -4,13 +4,13 @@ from Utils import validValue
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
                  price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
-                 bess_ratio, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
+                 bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
 
         self.solver_status = solver_results.status
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                                            price_c, price_i_take, price_i_feed, volume_c)
+                                                            price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue)
 
         # Extract inputs
         self.inputs = {
@@ -24,6 +24,9 @@ class responseModel:
             "vastrecht": vastrecht,
             "grid_connection": grid_connection,
             "bess_ratio": bess_ratio,
+            "transportCostType": transportCostType,
+            "fixedkWcontract" : fixedkWcontract,
+            "kWfixedvalue" : kWfixedvalue,
             "tot_cycles": tot_cycles,
 
             "yearDataset": yearDataset,
@@ -47,7 +50,7 @@ class responseModel:
         # Extract solver
         self.solver = solver
 
-    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, volume_c):
+    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue):
         PTU_DIVISOR = 4
 
         def calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c):
@@ -106,26 +109,50 @@ class responseModel:
 
         model_vars = None
         try:
-            model_vars = {
-                "charge_i": [modelConstrained.charge_i[i].value for i in range(len(modelConstrained.charge_i))],
-                "discharge_i": [modelConstrained.discharge_i[i].value for i in range(len(modelConstrained.discharge_i))],
-                "charge_c": [modelConstrained.charge_c[i].value for i in range(len(modelConstrained.charge_c))],
-                "discharge_c": [modelConstrained.discharge_c[i].value for i in range(len(modelConstrained.discharge_c))],
-                "soc": [modelConstrained.soc[i].value for i in range(len(modelConstrained.soc))],
-                "curtail_solar": [modelConstrained.curtail_solar[i].value for i in range(len(modelConstrained.curtail_solar))],
-                "grid_charge_peak": modelConstrained.grid_charge_peak.value,
-                "grid_weekly_charge_peak": [modelConstrained.grid_weekly_charge_peak[i].value for i in
-                                            range(len(modelConstrained.grid_weekly_charge_peak))],
-                'Income_Price_C': [calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c)
-                                   for t in timesteps],
-                'Income_Price_I': [calculate_Income_Price_I(price_i_feed, efficiency, modelConstrained, t, price_i_take)
-                                   for t in timesteps],
-                'Profit_notc': [calculate_Profit_notc(price_i_feed, efficiency, modelConstrained, t, price_i_take,
-                                                      charge_cost, discharge_cost, price_c, volume_c, curtailment_cost)
-                                for t in timesteps],
-                'Revenue': [calculate_Revenue(price_i_feed, efficiency, modelConstrained, t, price_i_take, price_c, volume_c)
-                            for t in timesteps]
-            }
+            if transportCostType == 'week':
+                model_vars = {
+                    "charge_i": [modelConstrained.charge_i[i].value for i in range(len(modelConstrained.charge_i))],
+                    "discharge_i": [modelConstrained.discharge_i[i].value for i in range(len(modelConstrained.discharge_i))],
+                    "charge_c": [modelConstrained.charge_c[i].value for i in range(len(modelConstrained.charge_c))],
+                    "discharge_c": [modelConstrained.discharge_c[i].value for i in range(len(modelConstrained.discharge_c))],
+                    "soc": [modelConstrained.soc[i].value for i in range(len(modelConstrained.soc))],
+                    "curtail_solar": [modelConstrained.curtail_solar[i].value for i in range(len(modelConstrained.curtail_solar))],
+                    "grid_charge_peak": modelConstrained.grid_charge_peak.value,
+                    "grid_weekly_charge_peak": [modelConstrained.grid_weekly_charge_peak[i].value for i in
+                                                range(len(modelConstrained.grid_weekly_charge_peak))],
+                    'Income_Price_C': [calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c)
+                                    for t in timesteps],
+                    'Income_Price_I': [calculate_Income_Price_I(price_i_feed, efficiency, modelConstrained, t, price_i_take)
+                                    for t in timesteps],
+                    'Profit_notc': [calculate_Profit_notc(price_i_feed, efficiency, modelConstrained, t, price_i_take,
+                                                        charge_cost, discharge_cost, price_c, volume_c, curtailment_cost)
+                                    for t in timesteps],
+                    'Revenue': [calculate_Revenue(price_i_feed, efficiency, modelConstrained, t, price_i_take, price_c, volume_c)
+                                for t in timesteps]
+                }
+            elif transportCostType == 'month':
+                model_vars = {
+                    "charge_i": [modelConstrained.charge_i[i].value for i in range(len(modelConstrained.charge_i))],
+                    "discharge_i": [modelConstrained.discharge_i[i].value for i in range(len(modelConstrained.discharge_i))],
+                    "charge_c": [modelConstrained.charge_c[i].value for i in range(len(modelConstrained.charge_c))],
+                    "discharge_c": [modelConstrained.discharge_c[i].value for i in range(len(modelConstrained.discharge_c))],
+                    "soc": [modelConstrained.soc[i].value for i in range(len(modelConstrained.soc))],
+                    "curtail_solar": [modelConstrained.curtail_solar[i].value for i in range(len(modelConstrained.curtail_solar))],
+                    "grid_charge_peak": modelConstrained.grid_charge_peak.value,
+                    "grid_monthly_charge_peak": [modelConstrained.grid_monthly_charge_peak[i].value for i in
+                                                range(len(modelConstrained.grid_monthly_charge_peak))],
+                    'Income_Price_C': [calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c)
+                                    for t in timesteps],
+                    'Income_Price_I': [calculate_Income_Price_I(price_i_feed, efficiency, modelConstrained, t, price_i_take)
+                                    for t in timesteps],
+                    'Profit_notc': [calculate_Profit_notc(price_i_feed, efficiency, modelConstrained, t, price_i_take,
+                                                        charge_cost, discharge_cost, price_c, volume_c, curtailment_cost)
+                                    for t in timesteps],
+                    'Revenue': [calculate_Revenue(price_i_feed, efficiency, modelConstrained, t, price_i_take, price_c, volume_c)
+                                for t in timesteps]
+                }
+            if fixedkWcontract:
+                model_vars['kWfixedvalue'] = kWfixedvalue
         except Exception as e:
             print("Error in compute_model_variables")
             print(e)
