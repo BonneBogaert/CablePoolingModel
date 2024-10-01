@@ -163,7 +163,7 @@ class Computation:
                 if validValue(renewable_generation, t):
                     renewable_gen_temp = renewable_generation[t]
 
-                # Maximal current trough cable to grid, only curtailement for solar, discharge_c is 0 when congestion is not present
+                # Maximal current trough cable to grid, only curtailment for solar, discharge_c is 0 when congestion is not present
                 model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] +
                                                renewable_gen_temp - model.curtail_solar[t] <= grid_connection)
 

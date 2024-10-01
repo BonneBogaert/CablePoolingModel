@@ -3,14 +3,14 @@ from Utils import validValue
 
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
-                 price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
+                 price_i_take, price_i_feed, time_series, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
                  bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
 
         self.solver_status = solver_results.status
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                                            price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue)
+                                                            price_c, price_i_take, price_i_feed, time_series, volume_c, transportCostType, fixedkWcontract, kWfixedvalue)
 
         # Extract inputs
         self.inputs = {
@@ -40,6 +40,7 @@ class responseModel:
             "timesteps": timesteps,
             "price_i_take": price_i_take,
             "price_i_feed": price_i_feed,
+            "time_series": time_series,
             "price_c": price_c,
             "volume_c": volume_c,
             "renewable_generation": renewable_generation,
@@ -50,7 +51,7 @@ class responseModel:
         # Extract solver
         self.solver = solver
 
-    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue):
+    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, time_series, volume_c, transportCostType, fixedkWcontract, kWfixedvalue):
         PTU_DIVISOR = 4
 
         def calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c):

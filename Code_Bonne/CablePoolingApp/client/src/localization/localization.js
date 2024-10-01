@@ -70,6 +70,7 @@ export const localization = {
   importName4: "Volume_C",
   importName5: "Solar_Generation",
   importName6: "Wind_Generation",
+  importName7: "Time_Series",
 
   //------SOLVE STATUS LOCALES------
   solveStatus0: "Ïnput incomplete",

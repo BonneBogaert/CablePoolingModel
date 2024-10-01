@@ -241,6 +241,7 @@ def scrape_imbalance_data(year):
             congestion_filepath = os.path.join(
                 market_data_folder, f"Imbalance_{year}.xlsx")
             df = pd.read_excel(congestion_filepath, engine='openpyxl')
+            df['Time'] = df['Time'].astype('int64')/10**9
 
             df = df.replace({np.nan: None})
 

@@ -292,10 +292,13 @@ function InputBox({
           if (
             data.imbalance.Take === null ||
             data.imbalance.Feed === null ||
+            data.imbalance.Time === null ||
             data.imbalance.Take.length === 0 ||
             data.imbalance.Feed.length === 0 ||
+            data.imbalance.Time.length === 0 ||
             data.imbalance.Take === undefined ||
-            data.imbalance.Feed === undefined
+            data.imbalance.Feed === undefined ||
+            data.imbalance.Time === undefined
           ) {
             throw new Error(localization.serverStatus6);
           }
@@ -313,9 +316,10 @@ function InputBox({
               timesteps: timestepsList,
               price_i_take: data.imbalance.Take.map(convertToNull),
               price_i_feed: data.imbalance.Feed.map(convertToNull),
+              time_series: data.imbalance.Time.map(convertToNull),
               weekly_intervals_int: weeklyIntervalsData,
             },
-          });
+          },console.log(data.imbalance.Time));
 
           //updateResults(data.imbalance.Take, data.imbalance.Feed, null, null, null, null, null, null, null, scenarioIndex);
         } else {
@@ -359,6 +363,7 @@ function InputBox({
 
       let price_i_take_new;
       let price_i_feed_new;
+      let time_series_new;
       let price_c_new;
       let volume_c_new;
 
@@ -366,6 +371,7 @@ function InputBox({
         newImbalanceCongestionChecked,
         inputValuesList[scenarioIndex].dataset.price_i_take,
         inputValuesList[scenarioIndex].dataset.price_i_feed,
+        inputValuesList[scenarioIndex].dataset.time_series,
         inputValuesList[scenarioIndex].dataset.price_c,
         inputValuesList[scenarioIndex].dataset.volume_c
       );
@@ -373,12 +379,13 @@ function InputBox({
       if (result === null) {
         return;
       }
-      [price_i_take_new, price_i_feed_new, price_c_new, volume_c_new] = result;
+      [price_i_take_new, price_i_feed_new, time_series_new, price_c_new, volume_c_new] = result;
 
       changes = {
         dataset: {
           price_i_take: price_i_take_new,
           price_i_feed: price_i_feed_new,
+          time_series: time_series_new,
           price_c: price_c_new,
           volume_c: volume_c_new,
         },
@@ -450,10 +457,11 @@ function InputBox({
     return null;
   };
 
-  const calculateMarkets = (imbalanceCongestionCheckedTemp, take, feed, price_c, volume_c) => {
+  const calculateMarkets = (imbalanceCongestionCheckedTemp, take, feed, time_s, price_c, volume_c) => {
     if (imbalanceCongestionCheckedTemp) {
       let price_i_take_temp = take;
       let price_i_feed_temp = feed;
+      let time_series_temp = time_s;
       let price_c_temp = price_c;
       let volume_c_temp = volume_c;
 
@@ -469,7 +477,7 @@ function InputBox({
         volume_c_temp = volume_c.map((value) => 0);
       }
 
-      return [price_i_take_temp, price_i_feed_temp, price_c_temp, volume_c_temp];
+      return [price_i_take_temp, price_i_feed_temp, time_series_temp, price_c_temp, volume_c_temp];
     } else {
       console.error("Error: imbalanceCongestionCheckedTemp");
       return null;
@@ -731,6 +739,7 @@ function InputBox({
         dataset: {
           price_i_take: null,
           price_i_feed: null,
+          time_series: null,
           price_c: null,
           volume_c: null,
         },
@@ -862,6 +871,7 @@ function InputBox({
             const volume_c = cleanAndExtractData(jsonData, localization.importName4);
             const solar_generation = cleanAndExtractData(jsonData, localization.importName5);
             const wind_generation = cleanAndExtractData(jsonData, localization.importName6);
+            const time_series = cleanAndExtractData(jsonData, localization.importName7);
 
             const weeklyIntervalsData = [];
             const quartersInWeek = 672;
@@ -881,21 +891,23 @@ function InputBox({
 
             let price_i_take_new;
             let price_i_feed_new;
+            let time_series_new;
             let price_c_new;
             let volume_c_new;
-            const result = calculateMarkets(inputValuesList[scenarioIndex].imbalanceCongestionChecked, price_i_take, price_i_feed, price_c, volume_c);
+            const result = calculateMarkets(inputValuesList[scenarioIndex].imbalanceCongestionChecked, price_i_take, price_i_feed, time_series, price_c, volume_c);
 
             if (result === null) {
               console.log("Error null");
               newbuttonText[scenarioIndex] = localization.importButtonText2;
               return;
             }
-            [price_i_take_new, price_i_feed_new, price_c_new, volume_c_new] = result;
+            [price_i_take_new, price_i_feed_new, time_series_new, price_c_new, volume_c_new] = result;
 
             const updatedDataset = {
               timesteps: timestepsList,
               price_i_take: price_i_take_new,
               price_i_feed: price_i_feed_new,
+              time_series: time_series_new,
               price_c: price_c_new,
               volume_c: volume_c_new,
               solar_generation: solar_generation,
@@ -1207,7 +1219,8 @@ function InputBox({
                       (!inputValuesList[scenarioIndex].imbalanceCongestionChecked[0] ||
                         (inputValuesList[scenarioIndex].imbalanceCongestionChecked[0] &&
                           inputValuesList[scenarioIndex].dataset.price_i_take &&
-                          inputValuesList[scenarioIndex].dataset.price_i_feed)) &&
+                          inputValuesList[scenarioIndex].dataset.price_i_feed &&
+                          inputValuesList[scenarioIndex].dataset.time_series)) &&
                       (!inputValuesList[scenarioIndex].imbalanceCongestionChecked[1] ||
                         (inputValuesList[scenarioIndex].imbalanceCongestionChecked[1] &&
                           inputValuesList[scenarioIndex].dataset.price_c &&
