@@ -3,14 +3,14 @@ from Utils import validValue
 
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
-                 price_i_take, price_i_feed, time_series, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
-                 bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
+                 price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
+                 bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
 
         self.solver_status = solver_results.status
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                                            price_c, price_i_take, price_i_feed, time_series, volume_c, transportCostType, fixedkWcontract, kWfixedvalue)
+                                                            price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted)
 
         # Extract inputs
         self.inputs = {
@@ -27,6 +27,7 @@ class responseModel:
             "transportCostType": transportCostType,
             "fixedkWcontract" : fixedkWcontract,
             "kWfixedvalue" : kWfixedvalue,
+            "kWmaxweighted" : kWmaxweighted,
             "tot_cycles": tot_cycles,
 
             "yearDataset": yearDataset,
@@ -40,7 +41,6 @@ class responseModel:
             "timesteps": timesteps,
             "price_i_take": price_i_take,
             "price_i_feed": price_i_feed,
-            "time_series": time_series,
             "price_c": price_c,
             "volume_c": volume_c,
             "renewable_generation": renewable_generation,
@@ -51,7 +51,7 @@ class responseModel:
         # Extract solver
         self.solver = solver
 
-    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, time_series, volume_c, transportCostType, fixedkWcontract, kWfixedvalue):
+    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted):
         PTU_DIVISOR = 4
 
         def calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c):
@@ -129,7 +129,8 @@ class responseModel:
                                                         charge_cost, discharge_cost, price_c, volume_c, curtailment_cost)
                                     for t in timesteps],
                     'Revenue': [calculate_Revenue(price_i_feed, efficiency, modelConstrained, t, price_i_take, price_c, volume_c)
-                                for t in timesteps]
+                                for t in timesteps],
+                    'kWmaxweighted' : kWmaxweighted
                 }
             elif transportCostType == 'month':
                 model_vars = {
@@ -150,7 +151,8 @@ class responseModel:
                                                         charge_cost, discharge_cost, price_c, volume_c, curtailment_cost)
                                     for t in timesteps],
                     'Revenue': [calculate_Revenue(price_i_feed, efficiency, modelConstrained, t, price_i_take, price_c, volume_c)
-                                for t in timesteps]
+                                for t in timesteps],
+                    'kWmaxweighted' : kWmaxweighted
                 }
             if fixedkWcontract:
                 model_vars['kWfixedvalue'] = kWfixedvalue

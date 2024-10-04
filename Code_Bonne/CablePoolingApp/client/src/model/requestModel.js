@@ -32,6 +32,7 @@ class requestModel {
     this.transportCostType = data.transportCostType;
     this.fixedkWcontract = data.fixedkWcontract;
     this.kWfixedvalue = data.kWfixedvalue;
+    this.kWmaxweighted = data.kWmaxweighted;
 
     this.bess_ratio = data.bess_ratio;
     this.solver = data.solver;

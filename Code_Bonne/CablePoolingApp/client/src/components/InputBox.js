@@ -512,6 +512,7 @@ function InputBox({
             bess_ratio: parseFloat(inputValues.bess_ratio),
             transportCostType: inputValues.transportCostType,
             fixedkWcontract: inputValues.fixedkWcontract,
+            kWmaxweighted: inputValues.kWmaxweighted,
             kWfixedvalue: parseFloat(inputValues.kWfixedvalue),
             solver: solver,
             label_scenario: labelScenarios[index],
@@ -1132,6 +1133,30 @@ function InputBox({
                           />
                         </div>
                       )}
+
+                      <div className="button-container">
+                        <label className="button-label">Use kWmaxgewogen</label>
+
+                        <input
+                          type="checkbox"
+                          id="customCheckboxWind"
+                          className="styled-checkbox"
+                          checked={inputValuesList[scenarioIndex].kWmaxweighted}
+                          onChange={(event) => {
+                            const newInputValuesList = [...inputValuesList];
+
+                            // Get the scenario object at the specified index
+                            const scenario = newInputValuesList[scenarioIndex];
+
+                            // Toggle the kWmaxweighted value
+                            scenario.kWmaxweighted = event.target.checked;
+
+                            setInputValuesList(newInputValuesList)
+
+                          }}
+                        />
+
+                      </div>
 
                       <div className="button-container">
                         <label className="button-label">Weekly</label>
