@@ -1,6 +1,8 @@
 import pyomo.environ as pyo
 from Utils import validValue
 from pyomo.environ import SolverManagerFactory
+import os
+import pandas as pd
 
 
 # Class-level constants
@@ -120,8 +122,8 @@ class Computation:
             print(f"General exception: {e}")
             return None
 
-    def define_constraints(self, model, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation, wind_generation, windSolarChecked, 
-                           imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, fixedkWcontract, kWfixedvalue, weekly_intervals, weekly_intervals_count, 
+    def define_constraints(self, model, timesteps, price_c, volume_c, price_i_take, price_i_feed, time_series, renewable_generation, wind_generation, windSolarChecked, 
+                           imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, kWmaxweighted, weekly_intervals, weekly_intervals_count, 
                            monthly_intervals, monthly_intervals_count, grid_connection):
         print("---Defining constraints...")
 
@@ -163,7 +165,7 @@ class Computation:
                 if validValue(renewable_generation, t):
                     renewable_gen_temp = renewable_generation[t]
 
-                # Maximal current trough cable to grid, only curtailement for solar, discharge_c is 0 when congestion is not present
+                # Maximal current trough cable to grid, only curtailment for solar, discharge_c is 0 when congestion is not present
                 model.charge_discharge_con.add(model.discharge_i[t] + model.discharge_c[t] +
                                                renewable_gen_temp - model.curtail_solar[t] <= grid_connection)
 
@@ -244,6 +246,16 @@ class Computation:
                     renewable_gen_temp = renewable_generation[t]
                 model.grid_charge_peak_con.add(
                     model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_charge_peak)
+            
+            if kWmaxweighted:
+                gewogen_folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kWmaxgewogen')
+                weigh_filepath = os.path.join(gewogen_folder, f"table_kWmaxgewogen.csv")
+                factors = pd.read_csv(weigh_filepath, sep = ';', index_col = 'period')
+
+                holiday_filepath = os.path.join(gewogen_folder, f"holidays.csv")
+                holidays = pd.read_csv(holiday_filepath, sep = ';', header = 0, parse_dates=['Holidays'])
+
+                time_series_dates = time_series.date
 
             # Maximum grid charge peak constraint for KWmax costs
             if transportCostType == 'week':
@@ -251,22 +263,45 @@ class Computation:
                 for w in range(weekly_intervals_count):
                     for t in weekly_intervals[w]:
                         renewable_gen_temp = 0
+                        if kWmaxweighted:
+                            month = time_series[t].month
+                            if time_series[t].dayofweek == 5 or time_series[t].dayofweek == 6:
+                                month = 13
+                            if time_series_dates[t] in holidays['Holidays'].values:
+                                month = 13
+                            weight = factors.loc[month].iloc[time_series[t].hour]
                         if validValue(renewable_generation, t):
                             renewable_gen_temp = renewable_generation[t]
                         # The charge peak can never cross the chosen charge peak
-                        model.grid_weekly_charge_peak_con.add(
-                            model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_weekly_charge_peak[w])
+                        if kWmaxweighted:
+                            model.grid_weekly_charge_peak_con.add(
+                                (model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp))*weight <= model.grid_weekly_charge_peak[w])
+                        else:
+                            model.grid_weekly_charge_peak_con.add(
+                                model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_weekly_charge_peak[w])
                         
             if transportCostType == 'month':
                 model.grid_monthly_charge_peak_con = pyo.ConstraintList()
                 for w in range(monthly_intervals_count):
                     for t in monthly_intervals[w]:
                         renewable_gen_temp = 0
+                        if kWmaxweighted:
+                            month = time_series[t].month
+                            if time_series[t].dayofweek == 5 or time_series[t].dayofweek == 6:
+                                month = 13
+                            if time_series.date[t] in holidays['Holidays'].values:
+                                month = 13
+                            weight = factors.loc[month].iloc[time_series[t].hour]
                         if validValue(renewable_generation, t):
                             renewable_gen_temp = renewable_generation[t]
                         # The charge peak can never cross the chosen charge peak
-                        model.grid_monthly_charge_peak_con.add(
-                            model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_monthly_charge_peak[w])
+                        if kWmaxweighted:
+                            model.grid_monthly_charge_peak_con.add(
+                                weight*(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) <= model.grid_monthly_charge_peak[w])
+                        else:
+                            model.grid_weekly_charge_peak_con.add(
+                                model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_weekly_charge_peak[w])
+                        
 
             return model
         except Exception as e:
@@ -335,8 +370,8 @@ class Computation:
                 self.run_status = "Solving not possible"
                 return None
 
-    def start_computation(self, solver, timesteps, price_i_take, price_i_feed, price_c, volume_c, renewable_generation, solar_generation, wind_generation, 
-                          windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, charge_cost, discharge_cost, 
+    def start_computation(self, solver, timesteps, price_i_take, price_i_feed, time_series, price_c, volume_c, renewable_generation, solar_generation, wind_generation, 
+                          windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, charge_cost, discharge_cost, 
                           curtailment_cost, weekly_intervals, weekly_intervals_count, monthly_intervals, monthly_intervals_count, KWcontract_costs, KWmax_costs, 
                           vastrecht, grid_connection, taskId):
         print("//////////////////////////////////////////////////////////////////////////")
@@ -357,8 +392,8 @@ class Computation:
             return None
 
         modelConstrained = self.define_constraints(
-            modelDefined, timesteps, price_c, volume_c, price_i_take, price_i_feed, renewable_generation,
-            wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, fixedkWcontract, kWfixedvalue,
+            modelDefined, timesteps, price_c, volume_c, price_i_take, price_i_feed, time_series, renewable_generation,
+            wind_generation, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, kWmaxweighted,
             weekly_intervals, weekly_intervals_count, monthly_intervals, monthly_intervals_count, grid_connection)
 
         if self.stop_flag:

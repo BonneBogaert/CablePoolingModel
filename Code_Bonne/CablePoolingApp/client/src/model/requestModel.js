@@ -9,6 +9,7 @@ class requestModel {
     this.timesteps = data.timesteps;
     this.price_i_take = data.price_i_take;
     this.price_i_feed = data.price_i_feed;
+    this.time_series = data.time_series;
     this.price_c = data.price_c;
     this.volume_c = data.volume_c;
     this.renewable_generation = data.renewable_generation;
@@ -31,6 +32,7 @@ class requestModel {
     this.transportCostType = data.transportCostType;
     this.fixedkWcontract = data.fixedkWcontract;
     this.kWfixedvalue = data.kWfixedvalue;
+    this.kWmaxweighted = data.kWmaxweighted;
 
     this.bess_ratio = data.bess_ratio;
     this.solver = data.solver;

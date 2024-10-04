@@ -43,12 +43,15 @@ function WebApp() {
     bess_ratio: 0.5,
     transportCostType: "week",
     fixedkWcontract: false,
+    kWmaxweighted: false,
     kWfixedvalue: 0,
     // Empty States for data fetched from the Excel file
     dataset: {
       timesteps: null,
       price_i_take: null,
       price_i_feed: null,
+      time_steps: null,
+      time_series: null,
       price_c: null,
       volume_c: null,
       wind_generation: null,
