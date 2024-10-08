@@ -46,7 +46,7 @@ function InputBox({
   const kw_max_month = [2.42, 2.79, 4.21, 7.62, 7.62, 8.52, 8.52, 7.32, 7.32, 2.85, 1.34, 1e6];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 2760, 2760];
 
-  const allowedBessRatios = [0.125, 0.1875, 0.25, 0.33, 0.5, 0.6, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const allowedBessRatios = [0.125, 0.15, 0.1875, 0.25, 0.33, 0.5, 0.6, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
   const solverOptions = [localization.defaultsolver, localization.secondSolver];
 
