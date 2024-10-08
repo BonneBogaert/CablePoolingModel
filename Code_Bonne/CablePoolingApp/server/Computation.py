@@ -299,8 +299,8 @@ class Computation:
                             model.grid_monthly_charge_peak_con.add(
                                 weight*(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) <= model.grid_monthly_charge_peak[w])
                         else:
-                            model.grid_weekly_charge_peak_con.add(
-                                model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_weekly_charge_peak[w])
+                            model.grid_monthly_charge_peak_con.add(
+                                model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp) <= model.grid_monthly_charge_peak[w])
                         
 
             return model
