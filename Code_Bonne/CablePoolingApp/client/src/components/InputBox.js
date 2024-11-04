@@ -37,14 +37,14 @@ function InputBox({
 
   //For voltage 110kV and 150kV, Tennet
   //TODO: sheet in backend
-  const yearOptions = ['TenneT HS 2021', 'TenneT HS 2022', 'TenneT HS 2023', 'TenneT HS 2024', 'TenneT HS 2024 TDTR', 'TenneT HS 2025', 'TenneT HS 2025 TDTR', 'TenneT HS 2026', 'TenneT HS 2026 TDTR', 'Stedin TS 2025', 'Enexis MS-D', 'Grid charge impossible'];
+  const yearOptions = ['TenneT HS 2021', 'TenneT HS 2022', 'TenneT HS 2023', 'TenneT HS 2024', 'TenneT HS 2024 TDTR', 'TenneT HS 2025', 'TenneT HS 2025 TDTR', 'TenneT HS 2026', 'TenneT HS 2026 TDTR', 'Stedin TS 2025', 'Enexis MS-D 2025', 'Liander MS', 'Grid charge impossible'];
   const yearMarketOptions = [2019, 2020, 2021, 2022, 2023];
 
-  const kw_contract_week = [12.38, 13.62, 20.51, 36.76, 0, 36.81, 0, 35.30, 0, 18.77, 29.28, 1e6];
-  const kw_max_week = [0.84, 0.97, 1.46, 2.64, 2.64, 2.95, 2.95, 2.54, 2.54, 1.4365, 3.71, 1e6];
-  const kw_contract_month = [24.8, 27.24, 41.04, 73.52, 0, 73.61, 0, 70.61, 0, 37.54, 29.28, 1e6];
-  const kw_max_month = [2.42, 2.79, 4.21, 7.62, 7.62, 8.52, 8.52, 7.32, 7.32, 4.15, 3.71, 1e6];
-  const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 2760];
+  const kw_contract_week = [12.38, 13.62, 20.51, 36.76, 0, 36.81, 0, 35.30, 0, 18.77, 29.28, 27, 1e6];
+  const kw_max_week = [0.84, 0.97, 1.46, 2.64, 2.64, 2.95, 2.95, 2.54, 2.54, 1.4365, 3.71, 3.5, 1e6];
+  const kw_contract_month = [24.8, 27.24, 41.04, 73.52, 0, 73.61, 0, 70.61, 0, 37.54, 29.28, 27, 1e6];
+  const kw_max_month = [2.42, 2.79, 4.21, 7.62, 7.62, 8.52, 8.52, 7.32, 7.32, 4.15, 3.71, 3.5, 1e6];
+  const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 441, 2760];
 
   const allowedBessRatios = [0.125, 0.15, 0.1875, 0.25, 0.33, 0.5, 0.6, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
