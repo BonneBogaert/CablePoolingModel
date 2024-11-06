@@ -809,7 +809,7 @@ if __name__ == '__main__':
 
     os.environ['GRB_LICENSE_FILE'] = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), 'gurobi.lic')
-    os.environ['NEOS_EMAIL'] = 'bonne.bogaert@gmail.com'
+    os.environ['NEOS_EMAIL'] = 'matsventolines@gmail.com'
 
     manager = Manager()
     stop_event = manager.Event()
