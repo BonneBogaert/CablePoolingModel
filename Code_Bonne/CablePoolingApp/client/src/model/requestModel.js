@@ -28,6 +28,7 @@ class requestModel {
     this.vastrecht = data.finalEntries[7];
     this.tot_cycles = data.finalEntries[8];
     this.grid_connection = data.finalEntries[9];
+    this.tckWh_cost = data.finalEntries[10];
 
     this.transportCostType = data.transportCostType;
     this.fixedkWcontract = data.fixedkWcontract;

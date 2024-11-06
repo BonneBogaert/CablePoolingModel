@@ -38,6 +38,7 @@ function WebApp() {
       { label: localization.batteryparams8, placeholder: "", value: "" },
       { label: localization.batteryparams9, placeholder: 7000, value: "" },
       { label: localization.batteryparams10, placeholder: 200, value: "" },
+      { label: localization.batteryparams11, placeholder: "", value: "" },
     ],
     // Slider value for the battery ratio
     bess_ratio: 0.5,
@@ -701,6 +702,51 @@ function WebApp() {
       }
       const KWContract = charge_peak * taskInput.KWcontract_costs * 1000;
 
+      let nettoCharging = [];
+      let nettoDischarging = [];
+      const renewableGeneration = dataset[taskId].renewable_generation;
+
+      //The charging that comes from the grid, loop over charge_i
+      const chargingGridtemp = taskResults.charge_i.map((val, index) => {
+        const chargeI = val || 0;
+        const chargeC = taskResults.charge_c[index] || 0;
+        const dischargeI = taskResults.discharge_i[index] || 0;
+        const dischargeC = taskResults.discharge_c[index] || 0;
+
+        // Calculate total charging need.
+        let totalChargeNeed = chargeI + chargeC;
+        nettoCharging.push(totalChargeNeed);
+
+        let totalDischargeNeed = dischargeI + dischargeC;
+        nettoDischarging.push(-totalDischargeNeed);
+
+        //total need
+        let totalNeed = totalChargeNeed - totalDischargeNeed;
+
+        // If there is no charging activity, return 0.
+        if (chargeI === 0 && chargeC === 0) {
+          return 0;
+        }
+
+        //check if total need is negative, then return 0
+        if (totalNeed < 0) {
+          totalNeed = 0;
+        }
+
+        //if no renewable generation, everything from grid
+        if (renewableGeneration === undefined || renewableGeneration === null) {
+          return -totalNeed;
+        }
+
+        // Check if renewable generation can fulfill the charge need, all is in renewable generation
+        if (totalNeed <= renewableGeneration[index]) {
+          return 0; // The grid doesn't need to supply anything.
+        }
+
+        // If renewable generation is not sufficient, charge the remaining from the grid, negative
+        return -(totalNeed - Math.max(0, renewableGeneration[index]));
+      });
+
       if (taskInput.transportCostType === 'week') {
 
         const charge_peak_week_temp = taskResults.grid_weekly_charge_peak.map((value) => value * 1000);
@@ -712,13 +758,20 @@ function WebApp() {
 
         const vastrecht_temp = taskInput.vastrecht;
 
-        const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
+        let kWh_costs = 0;
+
+        if (maxPeak_temp !== 0) {
+          kWh_costs = -sumIgnoreNull(chargingGridtemp) / 4 * taskInput.tckWh_cost * 1000;
+        }
+
+        const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp + kWh_costs;
 
         //hypotethical
         const max_KWMax_potential_temp = Math.max(...KWMax_week) * 52;
         const max_KWContract_potential_temp = KWContract;
         const max_Vastrecht_potential_temp = vastrecht_temp;
-        const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp;
+        const max_kWh_costs_potential_temp = Math.max(...charge_peak_week_temp)/4 * taskInput.tckWh_cost * 1000 * 365*24*7*4;
+        const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp + max_kWh_costs_potential_temp;
         const peak_size_potential = Math.max(...charge_peak_week_temp) / 1000;
 
         //max possible transport costs
@@ -727,7 +780,8 @@ function WebApp() {
         const max_KWContract_possible =
           Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWcontract_costs * 1000;
         const max_Vastrecht_possible = vastrecht_temp;
-        const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
+        const max_kWh_costs_possible = Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.tckWh_cost * 365 * 24 * 7 * 4;
+        const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp + max_kWh_costs_possible;
 
         //KWMax costs reduced due to weeks of lower grid charge
         const KWMaxcostsreduceddueto_temp = max_KWMax_potential_temp - totalKWMax_temp;
@@ -739,6 +793,7 @@ function WebApp() {
           Charge_peak_week: charge_peak_week_temp,
           Charge_peak: charge_peak_week_temp,
           TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
+          TotkWhcost: [kWh_costs, computeShare(kWh_costs, TotTransport_temp)],
           totalChargePeakWeek: totalChargePeakWeek_temp,
           totalChargePeak: totalChargePeakWeek_temp,
           TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
@@ -749,11 +804,13 @@ function WebApp() {
           PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
           PossibleKWContract: [max_KWContract_possible, computeShare(max_KWContract_possible, max_transportcosts_possible)],
           PossibleVastrecht: [max_Vastrecht_possible, computeShare(max_Vastrecht_possible, max_transportcosts_possible)],
+          PossibleKWhcost: [max_kWh_costs_possible, computeShare(max_kWh_costs_possible, max_transportcosts_possible)],
           PossibleTotTransport: max_transportcosts_possible,
 
           PotentialKWMax: [max_KWMax_potential_temp, computeShare(max_KWMax_potential_temp, max_transportcosts_potential)],
           PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
           PotentialVastrecht: [max_Vastrecht_potential_temp, computeShare(max_Vastrecht_potential_temp, max_transportcosts_potential)],
+          PotentialKWhcost: [max_kWh_costs_potential_temp, computeShare(max_kWh_costs_potential_temp, max_transportcosts_potential)],
           PotentialTotTransport: max_transportcosts_potential,
           PotentialPeakSize: peak_size_potential,
 
@@ -775,13 +832,20 @@ function WebApp() {
 
         const vastrecht_temp = taskInput.vastrecht;
 
-        const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp;
+        let kWh_costs = 0;
+
+        if (maxPeak_temp !== 0) {
+          kWh_costs = -sumIgnoreNull(chargingGridtemp) / 4 * taskInput.tckWh_cost * 1000;
+        }
+
+        const TotTransport_temp = KWContract + totalKWMax_temp + vastrecht_temp + kWh_costs;
 
         //hypotethical
         const max_KWMax_potential_temp = Math.max(...KWMax_month) * 12;
         const max_KWContract_potential_temp = KWContract;
         const max_Vastrecht_potential_temp = vastrecht_temp;
-        const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp;
+        const max_kWh_costs_potential_temp = Math.max(...charge_peak_month_temp)/4 * taskInput.tckWh_cost * 1000 * 365*24*7*4;
+        const max_transportcosts_potential = max_KWMax_potential_temp + max_KWContract_potential_temp + vastrecht_temp + max_kWh_costs_potential_temp;
         const peak_size_potential = Math.max(...charge_peak_month_temp) / 1000;
 
         //max possible transport costs
@@ -790,7 +854,8 @@ function WebApp() {
         const max_KWContract_possible =
           Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.KWcontract_costs * 1000;
         const max_Vastrecht_possible = vastrecht_temp;
-        const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp;
+        const max_kWh_costs_possible = Math.min(parseFloat(taskInput.power_output), parseFloat(taskInput.grid_connection)) * taskInput.tckWh_cost * 365 * 24 * 7 * 4;
+        const max_transportcosts_possible = max_KWMax_possible + max_KWContract_possible + vastrecht_temp + max_kWh_costs_possible;
 
         //KWMax costs reduced due to months of lower grid charge
         const KWMaxcostsreduceddueto_temp = max_KWMax_potential_temp - totalKWMax_temp;
@@ -802,6 +867,7 @@ function WebApp() {
           Charge_peak_month: charge_peak_month_temp,
           Charge_peak: charge_peak_month_temp,
           TotVastrecht: [vastrecht_temp, computeShare(vastrecht_temp, TotTransport_temp)],
+          TotkWhcost: [kWh_costs, computeShare(kWh_costs, TotTransport_temp)],
           totalChargePeakMonth: totalChargePeakMonth_temp,
           totalChargePeak: totalChargePeakMonth_temp,
           TotTransport: [TotTransport_temp, computeShare(TotTransport_temp, max_transportcosts_possible)],
@@ -812,11 +878,13 @@ function WebApp() {
           PossibleKWMax: [max_KWMax_possible, computeShare(max_KWMax_possible, max_transportcosts_possible)],
           PossibleKWContract: [max_KWContract_possible, computeShare(max_KWContract_possible, max_transportcosts_possible)],
           PossibleVastrecht: [max_Vastrecht_possible, computeShare(max_Vastrecht_possible, max_transportcosts_possible)],
+          PossibleKWhcost: [max_kWh_costs_possible, computeShare(max_kWh_costs_possible, max_transportcosts_possible)],
           PossibleTotTransport: max_transportcosts_possible,
 
           PotentialKWMax: [max_KWMax_potential_temp, computeShare(max_KWMax_potential_temp, max_transportcosts_potential)],
           PotentialKWContract: [max_KWContract_potential_temp, computeShare(max_KWContract_potential_temp, max_transportcosts_potential)],
           PotentialVastrecht: [max_Vastrecht_potential_temp, computeShare(max_Vastrecht_potential_temp, max_transportcosts_potential)],
+          PotentialKWhcost: [max_kWh_costs_potential_temp, computeShare(max_kWh_costs_potential_temp, max_transportcosts_potential)],
           PotentialTotTransport: max_transportcosts_potential,
           PotentialPeakSize: peak_size_potential,
 

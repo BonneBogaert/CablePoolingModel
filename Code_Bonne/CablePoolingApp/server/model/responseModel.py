@@ -4,13 +4,13 @@ from Utils import validValue
 class responseModel:
     def __init__(self, solver_results, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, windSolarChecked, imbalanceCongestionChecked, price_c,
                  price_i_take, price_i_feed, volume_c, KWcontract_costs, KWmax_costs, vastrecht, grid_connection,
-                 bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label):
+                 bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, yearDataset, renewable_generation, solar_generation, wind_generation, solver, power_output, tot_cycles, label_scenario, session_label, tckWh_cost):
 
         self.solver_status = solver_results.status
 
         # Extract model variables
         self.model_variables = self.compute_model_variables(modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost,
-                                                            price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted)
+                                                            price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, tckWh_cost)
 
         # Extract inputs
         self.inputs = {
@@ -29,6 +29,7 @@ class responseModel:
             "kWfixedvalue" : kWfixedvalue,
             "kWmaxweighted" : kWmaxweighted,
             "tot_cycles": tot_cycles,
+            "tckWh_cost": tckWh_cost,
 
             "yearDataset": yearDataset,
             "label_scenario": label_scenario,
@@ -51,7 +52,7 @@ class responseModel:
         # Extract solver
         self.solver = solver
 
-    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted):
+    def compute_model_variables(self, modelConstrained, timesteps, efficiency, charge_cost, discharge_cost, curtailment_cost, price_c, price_i_take, price_i_feed, volume_c, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, tckWh_cost):
         PTU_DIVISOR = 4
 
         def calculate_Income_Price_C(price_c, efficiency, modelConstrained, t, volume_c):
@@ -107,6 +108,14 @@ class responseModel:
                 print("Error in calculate_Revenue")
                 print(e)
                 return None
+        # def calculate_total_gridc(modelConstrained):
+        #     try:
+        #         return(sum(x for x in (modelConstrained.charge_i.value + modelConstrained.charge_c.value - max(0, modelConstrained.renewable_generation.value)) if x > 0))
+        #     except Exception as e:
+        #         print("Error in calculate_total_gridc")
+        #         print(e)
+        #         return None
+        # print(calculate_total_gridc(modelConstrained))
 
         model_vars = None
         try:

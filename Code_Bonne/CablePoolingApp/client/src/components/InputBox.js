@@ -45,6 +45,7 @@ function InputBox({
   const kw_contract_month = [24.8, 27.24, 41.04, 73.52, 0, 73.61, 0, 70.61, 0, 37.54, 29.28, 27, 31.37, 1e6];
   const kw_max_month = [2.42, 2.79, 4.21, 7.62, 7.62, 8.52, 8.52, 7.32, 7.32, 4.15, 3.71, 3.5, 3.67, 1e6];
   const vastrecht = [2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 2760, 441, 441, 2760, 2760];
+  const tckWh_cost = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.025, 0.0219, 0, 0]
 
   const allowedBessRatios = [0.125, 0.15, 0.1875, 0.25, 0.33, 0.5, 0.6, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
@@ -513,6 +514,7 @@ function InputBox({
             transportCostType: inputValues.transportCostType,
             fixedkWcontract: inputValues.fixedkWcontract,
             kWmaxweighted: inputValues.kWmaxweighted,
+            // tckWh_cost: inputValues.tckWh_cost,
             kWfixedvalue: parseFloat(inputValues.kWfixedvalue),
             solver: solver,
             label_scenario: labelScenarios[index],
@@ -717,6 +719,8 @@ function InputBox({
         }
       } else if (i === 7) {
         return { ...param, placeholder: vastrecht[index] };
+      } else if (i === 10) {
+        return { ...param, placeholder: tckWh_cost[index] };
       }
       return param; // Return unchanged for other params
     });
@@ -1184,6 +1188,8 @@ function InputBox({
                                   return { ...param, placeholder: kw_max_week[index] };
                                 } else if (i === 7) {
                                   return { ...param, placeholder: vastrecht[index] };
+                                } else if (i === 10) {
+                                  return { ...param, placeholder: tckWh_cost[index] };
                                 }
                                 return param; // Return unchanged for other params
                               });
@@ -1217,6 +1223,8 @@ function InputBox({
                                 return { ...param, placeholder: kw_max_month[index] };
                               } else if (i === 7) {
                                 return { ...param, placeholder: vastrecht[index] };
+                              } else if (i === 10) {
+                                return { ...param, placeholder: tckWh_cost[index] };
                               }
                               return param; // Return unchanged for other params
                             });

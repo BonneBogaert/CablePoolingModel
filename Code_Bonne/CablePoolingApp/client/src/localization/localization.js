@@ -19,6 +19,7 @@ export const localization = {
   batteryparams8: "Vastrecht (€/Year)",
   batteryparams9: "Total cycles",
   batteryparams10: "Grid connection (MW)",
+  batteryparams11: "kWh cost (€/kWh)",
 
   sliderName: "Bess ratio ",
   maxSocName: "Maximal state of charge (MWh): ",
@@ -212,6 +213,7 @@ export const localization = {
   ofPossibleMaxTCs: " - of possible max TCs",
   ofPossibleMaxPeak: " - of possible max peak",
   vastrecht: "Vastrecht (€): ",
+  kWhcost: "kWh costs (€):",
   possibleMaxTransportCosts: "Possible max transport costs (€): ",
   possibleMaxKWContract: "Possible max KWContract (€): ",
   possibleMaxKWMax: "Possible max KWMax (€): ",

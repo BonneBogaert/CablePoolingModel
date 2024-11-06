@@ -777,6 +777,10 @@ function ResultBox({
                   <label className="table-label">
                     • {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotVastrecht")}</strong>
                   </label>
+
+                  <label className="table-label">
+                    • {localization.kWhcost} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "TotkWhcost")}</strong>
+                  </label>
                 </div>
 
                 <hr className="hr" />
@@ -801,6 +805,9 @@ function ResultBox({
                   <label className="table-label">
                     • {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleVastrecht")}</strong>
                   </label>
+                  <label className="table-label">
+                    • {localization.kWhcost} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PossibleKWhcost")}</strong>
+                  </label>
                 </div>
 
                 <hr className="hr" />
@@ -820,6 +827,9 @@ function ResultBox({
                   </label>
                   <label className="table-label">
                     • {localization.vastrecht} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialVastrecht")}</strong>
+                  </label>
+                  <label className="table-label">
+                    • {localization.kWhcost} <strong>{safeRetrieveNested(calculatedTransportCosts[activeTaskID], "PotentialKWhcost")}</strong>
                   </label>
                 </div>
 

@@ -21,7 +21,7 @@ class Computation:
 
     def define_model(self, timesteps, price_i_take, price_i_feed, price_c, volume_c, windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc,
                       transportCostType, fixedkWcontract, kWfixedvalue, charge_cost, discharge_cost, curtailment_cost, weekly_intervals_count, monthly_intervals_count, KWcontract_costs, KWmax_costs, 
-                      vastrecht, grid_connection):
+                      vastrecht, grid_connection, renewable_generation, tckWh_cost):
         try:
             print("---Defining model...")
             self.run_status = "Defining model"
@@ -89,6 +89,8 @@ class Computation:
                             - charge_cost * model.charge_c[t]
                             - discharge_cost * model.discharge_c[t]
                         ) / PTU_DIVISOR
+                    
+                    total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_generation[t])) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
 
                     # only curtailment for solar
                     if windSolarChecked[SOLAR]:
@@ -373,7 +375,7 @@ class Computation:
     def start_computation(self, solver, timesteps, price_i_take, price_i_feed, time_series, price_c, volume_c, renewable_generation, solar_generation, wind_generation, 
                           windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, bess_ratio, transportCostType, fixedkWcontract, kWfixedvalue, kWmaxweighted, charge_cost, discharge_cost, 
                           curtailment_cost, weekly_intervals, weekly_intervals_count, monthly_intervals, monthly_intervals_count, KWcontract_costs, KWmax_costs, 
-                          vastrecht, grid_connection, taskId):
+                          vastrecht, grid_connection, taskId, tckWh_cost):
         print("//////////////////////////////////////////////////////////////////////////")
         print("---Starting computation for task: ", taskId)
         self.run_status = "Starting computation"
@@ -386,7 +388,7 @@ class Computation:
         modelDefined = self.define_model(
             timesteps, price_i_take, price_i_feed, price_c, volume_c,
             windSolarChecked, imbalanceCongestionChecked, efficiency, power_output, max_soc, transportCostType, fixedkWcontract, kWfixedvalue, charge_cost, discharge_cost,
-            curtailment_cost, weekly_intervals_count, monthly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection)
+            curtailment_cost, weekly_intervals_count, monthly_intervals_count, KWcontract_costs, KWmax_costs, vastrecht, grid_connection, renewable_generation, tckWh_cost)
 
         if self.stop_flag:
             return None
