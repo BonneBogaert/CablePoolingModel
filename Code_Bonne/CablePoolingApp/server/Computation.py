@@ -72,6 +72,9 @@ class Computation:
 
                 # Iterate through each time step
                 for t in timesteps:
+                    renewable_gen_temp = 0
+                    if validValue(renewable_generation, t):
+                        renewable_gen_temp = renewable_generation[t]
                     # Add common terms to total
                     if imbalanceCongestionChecked[IMBALANCE] and validValue(price_i_take, t) and validValue(price_i_feed, t):
                         total += (
@@ -90,7 +93,7 @@ class Computation:
                             - discharge_cost * model.discharge_c[t]
                         ) / PTU_DIVISOR
                     
-                    total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_generation[t])) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
+                    total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
 
                     # only curtailment for solar
                     if windSolarChecked[SOLAR]:
