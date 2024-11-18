@@ -610,6 +610,7 @@ function WebApp() {
             TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
 
             TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
+            ChargingGrid: -sumIgnoreNull(chargingGridtemp),
 
             TotCycles: totCycles_temp,
             TotLifespan: totLifespan_temp,
@@ -617,7 +618,7 @@ function WebApp() {
             RevenueCongestion: [RevenueCongestion_temp, computeShare(RevenueCongestion_temp, total_revenue_temp)],
             PowerImbalance: [PowerImbalance_temp, computeShare(PowerImbalance_temp, totalPower_temp)],
             PowerCongestion: [PowerCongestion_temp, computeShare(PowerCongestion_temp, totalPower_temp)],
-            ChargingGrid: chargingGridtemp,
+            ChargingGridSum: chargingGridtemp,
             ChargingRenewable: ChargingRenewable,
             curtailment: curtailment,
             CumulativeRevenuePerWeek: cumulativeRevenuePerWeek,
@@ -648,6 +649,7 @@ function WebApp() {
             TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
 
             TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
+            ChargingGridSum: -sumIgnoreNull(chargingGridtemp),
 
             TotCycles: totCycles_temp,
             TotLifespan: totLifespan_temp,
