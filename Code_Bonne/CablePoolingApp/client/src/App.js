@@ -610,7 +610,7 @@ function WebApp() {
             TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
 
             TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
-            ChargingGrid: -sumIgnoreNull(chargingGridtemp),
+            ChargingGrid: -sumIgnoreNull(chargingGridtemp)/4,
 
             TotCycles: totCycles_temp,
             TotLifespan: totLifespan_temp,
@@ -649,7 +649,7 @@ function WebApp() {
             TotDischargingCCost: [disChargingCCosttemp, computeShare(disChargingCCosttemp, disChargingCosttemp)],
 
             TotTransportCost: [transportCosttemp, computeShare(transportCosttemp, total_costs_temp)],
-            ChargingGridSum: -sumIgnoreNull(chargingGridtemp),
+            ChargingGridSum: -sumIgnoreNull(chargingGridtemp)/4,
 
             TotCycles: totCycles_temp,
             TotLifespan: totLifespan_temp,

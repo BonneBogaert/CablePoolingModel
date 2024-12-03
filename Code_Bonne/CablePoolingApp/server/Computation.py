@@ -93,7 +93,10 @@ class Computation:
                             - discharge_cost * model.discharge_c[t]
                         ) / PTU_DIVISOR
                     
-                    total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
+                    if renewable_gen_temp <= 0:
+                        total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
+                    # elif renewable_gen_temp >= power_output:
+                    #     pass
 
                     # only curtailment for solar
                     if windSolarChecked[SOLAR]:
