@@ -39,7 +39,7 @@ function InputBox({
   //TODO: sheet in backend
   const yearOptions = ['TenneT HS 2021', 'TenneT HS 2022', 'TenneT HS 2023', 'TenneT HS 2024', 'TenneT HS 2024 TDTR', 'TenneT HS 2025', 'TenneT HS 2025 TDTR', 'TenneT HS 2026', 'TenneT HS 2026 TDTR',
     'Stedin TS 2025', 'Enexis MS-D 2025', 'Liander MS 2025', 'Enexis TS 2025', 'Stedin MS-D 2025', 'Liander TS/MS 2025', 'Grid charge impossible'];
-  const yearMarketOptions = [2019, 2020, 2021, 2022, 2023];
+  const yearMarketOptions = [2019, 2020, 2021, 2022, 2023, 2024];
 
   const kw_contract_week = [12.38, 13.62, 20.51, 36.76, 0, 36.73, 0, 35.30, 0, 18.77, 29.28, 26.68, 15.69, 24.3, 22.80, 1e6];
   const kw_max_week = [0.84, 0.97, 1.46, 2.64, 2.64, 2.95, 2.94, 2.54, 2.54, 1.4365, 3.71, 3.46, 1.27, 3.1, 2.0462, 1e6];
