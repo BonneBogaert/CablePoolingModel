@@ -76,12 +76,20 @@ class Computation:
                     if validValue(renewable_generation, t):
                         renewable_gen_temp = renewable_generation[t]
                     # Add common terms to total
+                    # Check if there is a regulation state 2. For regulation state 2, there will be a net position of zero.
                     if imbalanceCongestionChecked[IMBALANCE] and validValue(price_i_take, t) and validValue(price_i_feed, t):
-                        total += (
-                            price_i_feed[t] * efficiency * model.discharge_i[t]
-                            - price_i_take[t] * efficiency * model.charge_i[t]
-                            - charge_cost * model.charge_i[t]
-                            - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
+                        if price_i_take[t] == price_i_feed[t]:
+                            total += (
+                                price_i_feed[t] * efficiency * model.discharge_i[t]
+                                - price_i_take[t] * efficiency * model.charge_i[t]
+                                - charge_cost * model.charge_i[t]
+                                - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
+                        else:
+                            total += (
+                                -1e7 * efficiency * model.discharge_i[t]
+                                -1e7 * efficiency * model.charge_i[t]
+                                - charge_cost * model.charge_i[t]
+                                - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
 
                     # If both price_c and volume_c are available, add additional terms
                     if imbalanceCongestionChecked[CONGESTION] and validValue(price_c, t) and validValue(volume_c, t):
