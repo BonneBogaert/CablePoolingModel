@@ -352,8 +352,8 @@ def single_scenario_computation(stop_event, computations, task_id, session_id, l
     # Store the computation object for each task ID in the Session ID
     computations[session_id][task_id] = comp
 
-    print("comp object", comp)
-    print("computations list, why no comp here?", computations)
+    #print("comp object", comp)
+    #print("computations list, why no comp here?", computations)
     # print("computations11", computations[session_id][task_id])
 
     efficiency /= 100  # Convert to fit between 0 and 1

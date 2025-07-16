@@ -30,6 +30,9 @@ def equalize_list_lengths(model, max_length):
 def validValue(value, t):
     if value is None:
         return False
+    # Check if the index t is within bounds
+    if t >= len(value):
+        return False
     # Check if the value is None or a string (including empty string)
     if value[t] is None or isinstance(value[t], str):
         return False

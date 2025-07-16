@@ -24,6 +24,7 @@ class Computation:
                       vastrecht, grid_connection, renewable_generation, tckWh_cost):
         try:
             print("---Defining model...")
+
             self.run_status = "Defining model"
             # Define the Pyomo model
             model = pyo.ConcreteModel()
@@ -69,46 +70,65 @@ class Computation:
             def objective_rule(model):
                 # Initialize your sum accumulator
                 total = 0
+                
+                # Validate timesteps and renewable_generation compatibility
+                if timesteps is None:
+                    print("ERROR: timesteps is None")
+                    return 0
+                    
+                if len(timesteps) == 0:
+                    print("ERROR: timesteps is empty")
+                    return 0
 
                 # Iterate through each time step
-                for t in timesteps:
-                    renewable_gen_temp = 0
-                    if validValue(renewable_generation, t):
-                        renewable_gen_temp = renewable_generation[t]
-                    # Add common terms to total
-                    # Check if there is a regulation state 2. For regulation state 2, there will be a net position of zero.
-                    if imbalanceCongestionChecked[IMBALANCE] and validValue(price_i_take, t) and validValue(price_i_feed, t):
-                        if price_i_take[t] == price_i_feed[t]:
-                            total += (
-                                price_i_feed[t] * efficiency * model.discharge_i[t]
-                                - price_i_take[t] * efficiency * model.charge_i[t]
-                                - charge_cost * model.charge_i[t]
-                                - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
-                        else:
-                            total += (
-                                -1e7 * efficiency * model.discharge_i[t]
-                                -1e7 * efficiency * model.charge_i[t]
-                                - charge_cost * model.charge_i[t]
-                                - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
+                for i, t in enumerate(timesteps):
+                    try:
+                        renewable_gen_temp = 0
+                        # Add bounds checking for renewable_generation access
+                        if validValue(renewable_generation, t):
+                            renewable_gen_temp = renewable_generation[t]
+                        # Add common terms to total
+                        # Check if there is a regulation state 2. For regulation state 2, there will be a net position of zero.
+                        if imbalanceCongestionChecked[IMBALANCE] and validValue(price_i_take, t) and validValue(price_i_feed, t):
+                            if price_i_take[t] == price_i_feed[t]:
+                                total += (
+                                    price_i_feed[t] * efficiency * model.discharge_i[t]
+                                    - price_i_take[t] * efficiency * model.charge_i[t]
+                                    - charge_cost * model.charge_i[t]
+                                    - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
+                            else:
+                                total += (
+                                    -1e7 * efficiency * model.discharge_i[t]
+                                    -1e7 * efficiency * model.charge_i[t]
+                                    - charge_cost * model.charge_i[t]
+                                    - discharge_cost * model.discharge_i[t]) / PTU_DIVISOR
 
-                    # If both price_c and volume_c are available, add additional terms
-                    if imbalanceCongestionChecked[CONGESTION] and validValue(price_c, t) and validValue(volume_c, t):
-                        # Add additional terms to total
-                        total += (
-                            price_c[t] * efficiency * model.discharge_c[t]
-                            - price_c[t] * efficiency * model.charge_c[t]
-                            - charge_cost * model.charge_c[t]
-                            - discharge_cost * model.discharge_c[t]
-                        ) / PTU_DIVISOR
-                    
-                    if renewable_gen_temp <= 0:
-                        total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
-                    # elif renewable_gen_temp >= power_output:
-                    #     pass
+                        # If both price_c and volume_c are available, add additional terms
+                        if imbalanceCongestionChecked[CONGESTION] and validValue(price_c, t) and validValue(volume_c, t):
+                            # Add additional terms to total
+                            total += (
+                                price_c[t] * efficiency * model.discharge_c[t]
+                                - price_c[t] * efficiency * model.charge_c[t]
+                                - charge_cost * model.charge_c[t]
+                                - discharge_cost * model.discharge_c[t]
+                            ) / PTU_DIVISOR
+                        
+                        if renewable_gen_temp <= 0:
+                            total += -(model.charge_i[t] + model.charge_c[t] - max(0, renewable_gen_temp)) / PTU_DIVISOR * (tckWh_cost*MWTOKW_MULTIPLIER)
+                        # elif renewable_gen_temp >= power_output:
+                        #     pass
 
-                    # only curtailment for solar
-                    if windSolarChecked[SOLAR]:
-                        total -= (curtailment_cost * model.curtail_solar[t]) / PTU_DIVISOR
+                        # only curtailment for solar
+                        if windSolarChecked[SOLAR]:
+                            total -= (curtailment_cost * model.curtail_solar[t]) / PTU_DIVISOR
+
+                    except IndexError as ie:
+                        print(f"ERROR: IndexError at timestep {i} (value {t}): {ie}")
+                        print(f"DEBUG: Checking data lengths - price_i_take: {len(price_i_take) if price_i_take else 'None'}")
+                        print(f"DEBUG: price_i_feed: {len(price_i_feed) if price_i_feed else 'None'}")
+                        print(f"DEBUG: price_c: {len(price_c) if price_c else 'None'}")
+                        print(f"DEBUG: volume_c: {len(volume_c) if volume_c else 'None'}")
+                        raise ie
 
                 # Subtract transport costs
                 if fixedkWcontract:
@@ -128,14 +148,17 @@ class Computation:
             model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)
 
             return model
+        except IndexError as ie:
+            print(f"IndexError in define_model: {ie}")
+            return None
         except AttributeError as ae:
-            print(f"AttributeError: {ae}")
+            print(f"AttributeError in define_model: {ae}")
             return None
         except TypeError as te:
-            print(f"TypeError: {te}")
+            print(f"TypeError in define_model: {te}")
             return None
         except Exception as e:
-            print(f"General exception: {e}")
+            print(f"General exception in define_model: {e}")
             return None
 
     def define_constraints(self, model, timesteps, price_c, volume_c, price_i_take, price_i_feed, time_series, renewable_generation, wind_generation, windSolarChecked, 
@@ -178,6 +201,7 @@ class Computation:
                     model.charge_discharge_con.add(model.charge_c[t] + model.discharge_c[t] <= power_output)
 
                 renewable_gen_temp = 0
+                # Add bounds checking for renewable_generation access
                 if validValue(renewable_generation, t):
                     renewable_gen_temp = renewable_generation[t]
 
@@ -224,7 +248,11 @@ class Computation:
             if windSolarChecked[SOLAR]:
                 # Rule 0: curtail_solar should be less than or equal to renewable_generation - wind_generation, or zero if the former is negative.
                 def curtailment_rule(model, t):
-                    if not validValue(wind_generation, t) or not validValue(renewable_generation, t) or renewable_generation[t]-wind_generation[t] < 0:
+                    # Add bounds checking for renewable_generation and wind_generation access
+                    renewable_valid = validValue(renewable_generation, t)
+                    wind_valid = validValue(wind_generation, t)
+                    
+                    if not wind_valid or not renewable_valid or renewable_generation[t]-wind_generation[t] < 0:
                         return model.curtail_solar[t] == 0
                     else:
                         return model.curtail_solar[t] <= renewable_generation[t]-wind_generation[t]
@@ -258,6 +286,7 @@ class Computation:
             model.grid_charge_peak_con = pyo.ConstraintList()
             for t in timesteps:
                 renewable_gen_temp = 0
+                # Add bounds checking for renewable_generation access
                 if validValue(renewable_generation, t):
                     renewable_gen_temp = renewable_generation[t]
                 model.grid_charge_peak_con.add(
@@ -286,6 +315,7 @@ class Computation:
                             if time_series_dates[t] in holidays['Holidays'].values:
                                 month = 13
                             weight = factors.loc[month].iloc[time_series[t].hour]
+                        # Add bounds checking for renewable_generation access
                         if validValue(renewable_generation, t):
                             renewable_gen_temp = renewable_generation[t]
                         # The charge peak can never cross the chosen charge peak
@@ -308,6 +338,7 @@ class Computation:
                             if time_series.date[t] in holidays['Holidays'].values:
                                 month = 13
                             weight = factors.loc[month].iloc[time_series[t].hour]
+                        # Add bounds checking for renewable_generation access
                         if validValue(renewable_generation, t):
                             renewable_gen_temp = renewable_generation[t]
                         # The charge peak can never cross the chosen charge peak
