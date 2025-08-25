@@ -490,6 +490,10 @@ function ResultBox({
                 </label>
 
                 <label className="table-label">
+                  {localization.averagecycles} <strong>{(safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotCycles")/365).toFixed(2)}</strong>
+                </label>
+
+                <label className="table-label">
                   {localization.lifespan} <strong>{safeRetrieveNested(calculatedExpensiveInfo[activeTaskID], "TotLifespan")}</strong>
                 </label>
 

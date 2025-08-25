@@ -186,6 +186,7 @@ export const localization = {
   totalTransportCosts: "Total transport costs (€): ",
   operatingTime: "Bedrijfstijd, 600h norm (h): ",
   cycles: "Cycles: ",
+  averagecycles: "Average cycles per day: ",
   years: "Years",
   lifespan: "Lifespan (years): ",
   revenueImbalance: "Revenue imbalance (€): ",
